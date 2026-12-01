@@ -128,11 +128,11 @@ export const DEFAULT_BANK_SYARIAH: BankConfig = {
   accountNo:
     process.env.NEXT_PUBLIC_BANK_SYARIAH_ACCOUNT_NO ||
     process.env.BANK_SYARIAH_ACCOUNT_NO ||
-    "7234891023",
+    "7350300672",
   accountHolder:
     process.env.NEXT_PUBLIC_BANK_SYARIAH_ACCOUNT_HOLDER ||
     process.env.BANK_SYARIAH_ACCOUNT_HOLDER ||
-    "KaryaKita Studio / Novita Rani (CFO)",
+    "Syauqi Muhammad Al Fatih (CEO)",
 };
 
 export interface BusinessUnitInfo {
@@ -215,6 +215,11 @@ export interface PublicOrderDTO {
     recordingUrl?: string;
     projectFilesUrl?: string;
     message?: string;
+    selectedPaymentMethod?: string;
+    gatewayProvider?: string;
+    paymentLinkUrl?: string;
+    gatewayMode?: string;
+    sandboxSimulated?: boolean;
   } | null;
   createdAt: string;
   updatedAt: string;

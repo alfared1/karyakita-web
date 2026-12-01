@@ -10,6 +10,7 @@ import { AcademySpotlight } from "@/components/sections/AcademySpotlight";
 import { PricingSection } from "@/components/sections/PricingSection";
 import { PortfolioShowcase } from "@/components/sections/PortfolioShowcase";
 import { ProcessSteps } from "@/components/sections/ProcessSteps";
+import { PaymentShowcaseSection } from "@/components/sections/PaymentShowcaseSection";
 import { TeamSection } from "@/components/sections/TeamSection";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { FinalCta } from "@/components/sections/FinalCta";
@@ -68,6 +69,9 @@ export default function Home() {
 
         {/* 7. Alur Kolaborasi & Akad Syariah (4 Langkah) */}
         <ProcessSteps />
+
+        {/* 7.5 Metode Pembayaran & Arsitektur Gateway */}
+        <PaymentShowcaseSection />
 
         {/* 8. Tim 7 Pendiri KaryaKita (Grid 4+3 + Modal Bio) */}
         <TeamSection />

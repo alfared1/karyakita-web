@@ -75,6 +75,7 @@ export function isKaryaKitaRelevant(text: string, fromNumber?: string): boolean 
     "harga", "price", "pricelist", "daftar harga", "tarif", "biaya",
     "ongkos", "bayar berapa", "berapaan", "fee", "order", "pesan",
     "booking", "pembayaran", "bayar", "rekening", "norek", "bsi", "transfer",
+    "qris", "gopay", "dana", "ovo", "shopeepay", "linkaja", "bca", "bri", "mandiri", "bni", "virtual account",
     "invoice", "dp", "down payment", "portofolio", "portfolio", "contoh karya",
     "akad", "syariah", "ijarah", "riba",
 
@@ -157,7 +158,7 @@ Halo ${nameTag}! Untuk menjamin transparansi akad dan keamanan transaksi, seluru
    👉 https://karyakita-ai.vercel.app/order
    Pilih unit layanan yang Anda butuhkan (*WebTech, Design, Assist & Data, Media, atau Bundling*).
 2️⃣ *Akad Syariah DP 50% di Awal:*
-   Transfer komitmen DP 50% (Akad Ijarah bi al-'Amal) ke rekening resmi BSI Studio (an. *KaryaKita Studio / Novita Rani CFO*). Transaksi bebas gharar & tanpa denda bunga riba!
+   Transfer komitmen DP 50% (Akad Ijarah bi al-'Amal) melalui *BSI 7350300672 a.n. Syauqi Muhammad Al Fatih (CEO)* atau pilih *QRIS, GoPay, DANA, OVO, ShopeePay, LinkAja & VA Bank* di portal pembayaran resmi! Transaksi bebas gharar & tanpa denda bunga riba!
 3️⃣ *Akses Portal Monitoring Real-Time:*
    Setelah verifikasi pembayaran, Anda akan langsung mendapatkan tautan monitoring live (https://karyakita-ai.vercel.app/monitor/[orderCode]) yang tersinkronisasi langsung dengan sistem *KaryaKita Hub OS* untuk memantau progres pengerjaan, status perbaikan/revisi, dan serah terima hasil akhir.
 
@@ -366,13 +367,14 @@ https://karyakita-ai.vercel.app/order?unit=bundle`;
 https://karyakita-ai.vercel.app/order`;
   }
 
-  // 10. Intent: Pembayaran / Rekening / Transfer / Skema Syariah
+  // 10. Intent: Pembayaran / Rekening / Transfer / Skema Syariah / E-Wallet / QRIS
   const paymentKeywords = [
     "pembayaran", "bayar", "rekening", "bsi", "transfer", "invoice",
-    "akad", "syariah", "ijarah", "dp", "denda", "bunga", "riba", "norek"
+    "akad", "syariah", "ijarah", "dp", "denda", "bunga", "riba", "norek",
+    "qris", "gopay", "dana", "ovo", "shopeepay", "linkaja", "bca", "bri", "mandiri", "bni", "virtual account"
   ];
   if (paymentKeywords.some((k) => norm.includes(k))) {
-    return `🛡️ *Tata Cara Pembayaran & Skema Syariah KaryaKita*
+    return `🛡️ *Tata Cara Pembayaran & Metode Resmi KaryaKita*
 
 KaryaKita menjalankan prinsip *Akad Ijarah bi al-'Amal* (jasa kerja profesional) yang adil dan transparan:
 
@@ -380,12 +382,17 @@ KaryaKita menjalankan prinsip *Akad Ijarah bi al-'Amal* (jasa kerja profesional)
 2. *Pelunasan 50%*: Ditransfer setelah hasil pengerjaan selesai dan Anda setujui.
 3. *Zero Riba*: Bebas dari denda bunga keterlambatan.
 
-💳 *Rekening Resmi Perusahaan:*
-• Bank: *Bank Syariah Indonesia (BSI)*
-• Atas Nama: *KaryaKita Studio / Novita Rani (CFO)*
-• No. Rekening: *7234891023*
+💳 *Rekening Resmi Utama (Bebas Biaya Admin 0%):*
+• Bank: *Bank Syariah Indonesia (BSI · Kode 451)*
+• No. Rekening: *7350300672*
+• Atas Nama: *Syauqi Muhammad Al Fatih (CEO)*
 
-⚠️ *Penting:* Untuk kemudahan verifikasi otomatis dan mendapatkan kode tiket pesanan resmi, silakan submit pesanan Anda melalui portal:
+⚡ *Metode Multi-Kanal & Payment Gateway yang Tersedia:*
+• *QRIS Nasional* (Scan semua aplikasi)
+• *E-Wallet*: GoPay, DANA, OVO, ShopeePay, LinkAja
+• *Bank Negara & Swasta*: BRI, Mandiri, BNI, BTN, BCA, Permata, dll.
+
+⚠️ *Penting:* Untuk mendapatkan kode tiket pesanan resmi & instruksi pembayaran sesuai kanal pilihan Anda, silakan submit pesanan melalui portal:
 https://karyakita-ai.vercel.app/order`;
   }
 

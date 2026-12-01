@@ -17,9 +17,11 @@ import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import {
   PaymentProgressStepper,
   BankTransferCard,
+  PaymentMethodPicker,
   PaymentProofUploader,
 } from "@/components/payment-gate";
 import { formatRupiah } from "@/types/payment-gate";
+import { PaymentMethodCode } from "@/config/payment-methods";
 
 export default function DaftarAIAcademyPage() {
   const router = useRouter();
@@ -30,6 +32,8 @@ export default function DaftarAIAcademyPage() {
   const [email, setEmail] = useState("");
   const [institution, setInstitution] = useState("Mahasiswa");
   const [ticketOption, setTicketOption] = useState<"batch1_promo" | "regular">("batch1_promo");
+  const [preferredMethod, setPreferredMethod] =
+    useState<PaymentMethodCode>("BSI_DIRECT");
 
   // Flow State
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,6 +71,7 @@ export default function DaftarAIAcademyPage() {
           scheme: "PUBLIC_FULL_100",
           contractValueIdr: ticketPrice,
           requiredAmountIdr: ticketPrice,
+          preferredPaymentMethod: preferredMethod,
           notes: `Tiket AI Academy: ${
             ticketOption === "batch1_promo" ? "Batch 1 Early Bird Diskon" : "Reguler"
           } (Status: ${institution})`,
@@ -318,6 +323,13 @@ export default function DaftarAIAcademyPage() {
                       </select>
                     </div>
 
+                    {/* Pilih Metode Pembayaran */}
+                    <PaymentMethodPicker
+                      value={preferredMethod}
+                      onChange={setPreferredMethod}
+                      amountIdr={ticketPrice}
+                    />
+
                     {errorMessage && (
                       <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
                         {errorMessage}
@@ -371,11 +383,12 @@ export default function DaftarAIAcademyPage() {
               requiredAmountIdr={createdOrder.requiredAmountIdr}
             />
 
-            {/* Kartu Bank Syariah */}
+            {/* Kartu Bank Syariah & Payment Gateway */}
             <BankTransferCard
               orderCode={createdOrder.orderCode}
               requiredAmountIdr={createdOrder.requiredAmountIdr}
-              title="Instruksi Transfer Tiket AI Academy"
+              initialMethodCode={preferredMethod}
+              title="Instruksi Pembayaran Tiket AI Academy"
             />
 
             {/* Form Unggah Bukti */}

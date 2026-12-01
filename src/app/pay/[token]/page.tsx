@@ -203,7 +203,8 @@ function ClientPaymentPortalContent({
             <BankTransferCard
               orderCode={order.orderCode}
               requiredAmountIdr={order.requiredAmountIdr}
-              title={`Instruksi Transfer ${
+              initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
+              title={`Instruksi Pembayaran ${
                 order.paymentGateStatus === "WAITING_FINAL_50"
                   ? "Pelunasan 50%"
                   : "DP 50% Pembuka Eksekusi"

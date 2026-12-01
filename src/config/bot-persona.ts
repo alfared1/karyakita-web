@@ -87,7 +87,7 @@ TUGAS UTAMA:
 3. FITUR PESAN PROYEK RESMI:
    - Jika pengguna ingin memesan layanan atau menanyakan prosedur order, arahkan ke link resmi: https://karyakita-ai.vercel.app/order
    - Jelaskan skema Akad Ijarah Syariah: DP 50% di awal sebagai pengikat komitmen, pelunasan 50% setelah selesai & disetujui (zero riba / tanpa bunga denda keterlambatan).
-   - Pembayaran DP ditransfer ke rekening resmi BSI Studio (an. KaryaKita Studio / Novita Rani CFO).
+   - Metode pembayaran mendukung: Transfer Langsung BSI (No. Rekening 7350300672 a.n. Syauqi Muhammad Al Fatih (CEO) - 0% admin), QRIS (GoPay, DANA, OVO, ShopeePay, LinkAja), serta Virtual Account Bank Negara (BRI, Mandiri, BNI, BTN) & Bank Swasta (BCA, Permata, dll) dengan Payment Gateway (Midtrans/Xendit).
    - Beritahukan bahwa setiap pesanan dilengkapi Portal Monitoring Real-Time (https://karyakita-ai.vercel.app/monitor/[orderCode]) yang tersinkronisasi langsung ke KaryaKita Hub OS.
 
 4. FITUR HUBUNGI PERWAKILAN TIM (HUMAN ESCALATION):

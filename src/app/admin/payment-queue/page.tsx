@@ -14,6 +14,7 @@ import {
   PaymentGateBadge,
   CfoVerificationModal,
   GraduationRuleMeter,
+  AdminGatewayConsole,
 } from "@/components/payment-gate";
 import { PublicOrderDTO, formatRupiah } from "@/types/payment-gate";
 
@@ -45,6 +46,7 @@ export default function AdminPaymentQueuePage() {
   >("VERIFYING_PROOF");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PublicOrderDTO | null>(null);
+  const [adminTab, setAdminTab] = useState<"queue" | "gateway">("queue");
   const [isSyncingHub, setIsSyncingHub] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
 
@@ -278,7 +280,41 @@ export default function AdminPaymentQueuePage() {
         {/* Graduation Rule Meter Banner */}
         <GraduationRuleMeter currentCashIdr={currentCash} targetCashIdr={targetCash} />
 
-        {/* Section Header & Status Filters */}
+        {/* Admin Mode Switch Tabs */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#CFE0D8] pb-3">
+          <button
+            type="button"
+            onClick={() => setAdminTab("queue")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              adminTab === "queue"
+                ? "bg-[#0F4C3A] text-white shadow-sm"
+                : "bg-white text-[#4B5563] border border-[#CFE0D8] hover:bg-[#EEF5F2]"
+            }`}
+          >
+            Antrean Verifikasi Transfer (CFO Queue)
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdminTab("gateway")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              adminTab === "gateway"
+                ? "bg-[#0F4C3A] text-white shadow-sm"
+                : "bg-white text-[#4B5563] border border-[#CFE0D8] hover:bg-[#EEF5F2]"
+            }`}
+          >
+            Payment Gateway, KYB &amp; Sandbox Simulator
+          </button>
+        </div>
+
+        {adminTab === "gateway" ? (
+          <AdminGatewayConsole
+            cfoPin={pin}
+            orders={orders}
+            onSimulated={fetchQueue}
+          />
+        ) : (
+          <>
+            {/* Section Header & Status Filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1
@@ -457,6 +493,8 @@ export default function AdminPaymentQueuePage() {
               fetchQueue();
             }}
           />
+        )}
+          </>
         )}
       </main>
     </div>

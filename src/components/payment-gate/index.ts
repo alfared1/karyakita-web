@@ -2,6 +2,8 @@ export * from "./PaymentGateBadge";
 export * from "./PaymentGateLockBanner";
 export * from "./PaymentProgressStepper";
 export * from "./BankTransferCard";
+export * from "./PaymentMethodPicker";
 export * from "./PaymentProofUploader";
 export * from "./CfoVerificationModal";
 export * from "./GraduationRuleMeter";
+export * from "./AdminGatewayConsole";

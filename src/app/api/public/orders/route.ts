@@ -21,6 +21,7 @@ const createOrderSchema = z.object({
   requiredAmountIdr: z.number().int().positive("Nominal tagihan harus lebih dari 0"),
   organization: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
+  preferredPaymentMethod: z.string().optional().default("BSI_DIRECT"),
 });
 
 export async function POST(req: NextRequest) {
@@ -67,13 +68,18 @@ export async function POST(req: NextRequest) {
         contractValueIdr: BigInt(data.contractValueIdr),
         requiredAmountIdr: BigInt(data.requiredAmountIdr),
         paymentGateStatus: initialStatus,
+        fulfillmentJson: {
+          selectedPaymentMethod: data.preferredPaymentMethod || "BSI_DIRECT",
+        },
         auditLogs: {
           create: {
             actorName: data.customerName,
             action: "CREATE_ORDER",
             beforeStatus: null,
             afterStatus: initialStatus,
-            note: `Pesanan dibuat oleh klien (${data.scheme})`,
+            note: `Pesanan dibuat oleh klien (${data.scheme}) via kanal ${
+              data.preferredPaymentMethod || "BSI_DIRECT"
+            }`,
           },
         },
       },

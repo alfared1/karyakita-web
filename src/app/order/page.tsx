@@ -15,6 +15,8 @@ import {
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import { BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
 import { buildWhatsAppUrl } from "@/config/contacts";
+import { PaymentMethodPicker } from "@/components/payment-gate";
+import { PaymentMethodCode } from "@/config/payment-methods";
 
 interface ServicePreset {
   id: string;
@@ -87,6 +89,8 @@ function OrderFormContent() {
   const [email, setEmail] = useState("");
   const [deadline, setDeadline] = useState("Standar (7-14 Hari)");
   const [notes, setNotes] = useState("");
+  const [preferredMethod, setPreferredMethod] =
+    useState<PaymentMethodCode>("BSI_DIRECT");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -130,6 +134,7 @@ function OrderFormContent() {
           scheme: "B2B_SPLIT_50_50",
           contractValueIdr: contractValue,
           requiredAmountIdr: dpAmount,
+          preferredPaymentMethod: preferredMethod,
           notes: `Paket: ${selectedPackage.name} | Target Waktu: ${deadline}${
             notes.trim() ? " | Catatan: " + notes.trim() : ""
           }`,
@@ -344,6 +349,13 @@ function OrderFormContent() {
                       className="w-full px-3.5 py-2.5 rounded-xl border border-[#CFE0D8] text-sm focus:outline-none focus:ring-2 focus:ring-[#0F4C3A] bg-[#F8FAF9]"
                     />
                   </div>
+
+                  {/* Pilih Metode Pembayaran */}
+                  <PaymentMethodPicker
+                    value={preferredMethod}
+                    onChange={setPreferredMethod}
+                    amountIdr={Math.round(selectedPackage.price / 2)}
+                  />
 
                   {errorMessage && (
                     <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">

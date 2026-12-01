@@ -407,6 +407,7 @@ function OrderStatusContent({
             <BankTransferCard
               orderCode={order.orderCode}
               requiredAmountIdr={order.requiredAmountIdr}
+              initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
             />
 
             <PaymentProofUploader
@@ -423,6 +424,7 @@ function OrderStatusContent({
             <BankTransferCard
               orderCode={order.orderCode}
               requiredAmountIdr={order.requiredAmountIdr}
+              initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
             />
 
             <PaymentProofUploader
