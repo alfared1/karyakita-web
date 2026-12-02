@@ -130,12 +130,38 @@ function ProjectMonitoringContent({
   };
 
   useEffect(() => {
-    fetchData();
-    // Auto-refresh data monitoring setiap 30 detik
-    const timer = setInterval(() => {
-      fetchData();
-    }, 30000);
-    return () => clearInterval(timer);
+    let active = true;
+    const syncMonitor = () => {
+      fetch(`/api/public/orders/${orderCode}/monitor`)
+        .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+        .then(({ ok, json }) => {
+          if (!active) return;
+          if (!ok) {
+            setErrorMsg(json.error || "Gagal memuat data monitoring");
+          } else {
+            setData(json);
+            setLastRefreshedAt(new Date());
+            setErrorMsg(null);
+          }
+        })
+        .catch((err: unknown) => {
+          if (active) {
+            setErrorMsg(
+              err instanceof Error ? err.message : "Kesalahan koneksi ke server"
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setIsLoading(false);
+        });
+    };
+
+    syncMonitor();
+    const timer = setInterval(syncMonitor, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [orderCode]);
 
   const handleSendRevision = async (e: React.FormEvent) => {

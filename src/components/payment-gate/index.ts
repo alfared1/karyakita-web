@@ -9,3 +9,4 @@ export * from "./GraduationRuleMeter";
 export * from "./AdminGatewayConsole";
 export * from "./CancelPaymentButton";
 export * from "./PaymentCountdownTimer";
+export * from "./MidtransPayButton";

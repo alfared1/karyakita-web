@@ -11,7 +11,8 @@ export type PaymentGateStatus =
   | "WAITING_FINAL_50"
   | "PAID_100_VERIFIED"
   | "REJECTED_PROOF"
-  | "CANCELLED";
+  | "CANCELLED"
+  | "EXPIRED";
 
 export type PaymentScheme = "B2B_SPLIT_50_50" | "PUBLIC_FULL_100";
 
@@ -125,6 +126,18 @@ export const STATUS_CONFIG: Record<PaymentGateStatus, StatusMeta> = {
     iconName: "XCircle",
     description: "Pesanan dan tagihan pembayaran telah dibatalkan oleh klien atau admin.",
   },
+  EXPIRED: {
+    code: "EXPIRED",
+    label: "Batas Waktu Habis (Expired)",
+    bgClass: "bg-[#FEF2F2]",
+    textClass: "text-[#991B1B]",
+    borderClass: "border-[#FCA5A5]",
+    hexBg: "#FEF2F2",
+    hexText: "#991B1B",
+    hexBorder: "#FCA5A5",
+    iconName: "AlertTriangle",
+    description: "Batas waktu pembayaran berakhir. Silakan buat sesi pembayaran ulang.",
+  },
 };
 
 export interface BankConfig {
@@ -221,6 +234,11 @@ export interface PublicOrderDTO {
   rejectionReason?: string | null;
   verifiedById?: string | null;
   verifiedAt?: string | null;
+  snapToken?: string | null;
+  snapRedirectUrl?: string | null;
+  paymentType?: string | null;
+  midtransTransactionId?: string | null;
+  paidAt?: string | null;
   fulfillmentJson?: {
     zoomLink?: string;
     waGroupLink?: string;

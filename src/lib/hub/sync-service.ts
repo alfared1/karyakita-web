@@ -86,7 +86,7 @@ export async function syncOrderToHub(
     const todayStr = new Date().toISOString().split("T")[0];
     const isVerified =
       currentStatus === "DP_50_VERIFIED" || currentStatus === "PAID_100_VERIFIED";
-    const isCancelled = currentStatus === "CANCELLED";
+    const isCancelled = currentStatus === "CANCELLED" || currentStatus === "EXPIRED";
 
     // Muat main_state dari database studio_state
     const row = await db.studioState.findUnique({

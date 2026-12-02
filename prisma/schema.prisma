@@ -17,6 +17,7 @@ enum PaymentGateStatus {
   PAID_100_VERIFIED
   REJECTED_PROOF
   CANCELLED
+  EXPIRED
 }
 
 enum PaymentScheme {
@@ -42,9 +43,14 @@ model PublicOrder {
   proofAmountIdr    BigInt?
   proofSubmittedAt  DateTime?
   rejectionReason   String?
-  verifiedById      String?
-  verifiedAt        DateTime?
-  fulfillmentJson   Json?
+  verifiedById          String?
+  verifiedAt            DateTime?
+  snapToken             String?
+  snapRedirectUrl       String?           @db.Text
+  paymentType           String?
+  midtransTransactionId String?
+  paidAt                DateTime?
+  fulfillmentJson       Json?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

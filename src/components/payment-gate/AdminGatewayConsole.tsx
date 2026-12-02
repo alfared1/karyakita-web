@@ -64,9 +64,8 @@ export function AdminGatewayConsole({
       o.paymentGateStatus === "WAITING_FINAL_50" ||
       o.paymentGateStatus === "VERIFYING_PROOF"
   );
-  const [selectedOrderCode, setSelectedOrderCode] = useState(
-    waitingOrders[0]?.orderCode || ""
-  );
+  const [selectedOrderCode, setSelectedOrderCode] = useState("");
+  const effectiveOrderCode = selectedOrderCode || waitingOrders[0]?.orderCode || "";
   const [simMethod, setSimMethod] = useState<PaymentMethodCode>("GOPAY");
   const [isSimulating, setIsSimulating] = useState(false);
   const [simResult, setSimResult] = useState<{
@@ -91,18 +90,27 @@ export function AdminGatewayConsole({
   };
 
   useEffect(() => {
-    loadGatewayStatus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let active = true;
+    fetch("/api/admin/gateway", {
+      headers: { "x-cfo-pin": cfoPin },
+    })
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (active && ok && json.status) {
+          setStatus(json.status);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [cfoPin]);
 
-  useEffect(() => {
-    if (!selectedOrderCode && waitingOrders.length > 0) {
-      setSelectedOrderCode(waitingOrders[0].orderCode);
-    }
-  }, [waitingOrders, selectedOrderCode]);
-
   const handleRunSandboxTest = async () => {
-    if (!selectedOrderCode) return;
+    if (!effectiveOrderCode) return;
     setIsSimulating(true);
     setSimResult(null);
     try {
@@ -113,7 +121,7 @@ export function AdminGatewayConsole({
           "x-cfo-pin": cfoPin,
         },
         body: JSON.stringify({
-          orderCode: selectedOrderCode,
+          orderCode: effectiveOrderCode,
           methodCode: simMethod,
           pin: cfoPin,
         }),
@@ -124,7 +132,7 @@ export function AdminGatewayConsole({
       }
       setSimResult({
         ok: true,
-        message: `Sandbox Settlement Sukses untuk ${selectedOrderCode} (${simMethod}) → Status: ${json.afterStatus}. Tersinkron ke KaryaKita Hub!`,
+        message: `Sandbox Settlement Sukses untuk ${effectiveOrderCode} (${simMethod}) → Status: ${json.afterStatus}. Tersinkron ke KaryaKita Hub!`,
       });
       onSimulated();
     } catch (err: unknown) {
@@ -268,7 +276,7 @@ export function AdminGatewayConsole({
                 Pilih Order Tiket (Menunggu Bayar / Verifikasi):
               </label>
               <select
-                value={selectedOrderCode}
+                value={effectiveOrderCode}
                 onChange={(e) => setSelectedOrderCode(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#CFE0D8] bg-[#F8FAF9] font-mono"
               >
@@ -304,7 +312,7 @@ export function AdminGatewayConsole({
             <button
               type="button"
               onClick={handleRunSandboxTest}
-              disabled={!selectedOrderCode || isSimulating}
+              disabled={!effectiveOrderCode || isSimulating}
               className="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 transition shadow-sm"
             >
               {isSimulating ? (

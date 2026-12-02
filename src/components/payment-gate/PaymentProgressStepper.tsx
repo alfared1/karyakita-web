@@ -19,7 +19,8 @@ export function PaymentProgressStepper({
   requiredAmountIdr = 75000,
   className = "",
 }: PaymentProgressStepperProps) {
-  if (status === "CANCELLED") {
+  if (status === "CANCELLED" || status === "EXPIRED") {
+    const isExpiredStatus = status === "EXPIRED";
     return (
       <div className={`w-full rounded-2xl bg-red-50/70 border border-red-200 p-5 sm:p-6 shadow-xs ${className}`}>
         <div className="flex items-center gap-3">
@@ -28,10 +29,14 @@ export function PaymentProgressStepper({
           </div>
           <div>
             <p className="text-xs font-bold text-red-900 uppercase tracking-wider">
-              Transaksi &amp; Pembayaran Dibatalkan
+              {isExpiredStatus
+                ? "Batas Waktu Pembayaran Habis (Expired)"
+                : "Transaksi & Pembayaran Dibatalkan"}
             </p>
             <p className="text-xs text-red-700 mt-0.5">
-              Tagihan sebesar <b className="tabular-nums">{formatRupiah(requiredAmountIdr)}</b> telah dibatalkan. Anda tidak perlu melakukan transfer apa pun untuk tiket ini.
+              {isExpiredStatus
+                ? `Sesi pembayaran untuk tagihan ${formatRupiah(requiredAmountIdr)} telah kedaluwarsa. Anda dapat membuat transaksi pembayaran ulang kapan saja.`
+                : `Tagihan sebesar ${formatRupiah(requiredAmountIdr)} telah dibatalkan. Anda tidak perlu melakukan transfer apa pun untuk tiket ini.`}
             </p>
           </div>
         </div>

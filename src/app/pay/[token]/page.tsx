@@ -11,6 +11,8 @@ import {
   Loader2,
   ExternalLink,
   XCircle,
+  Zap,
+  Building2,
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import {
@@ -20,6 +22,8 @@ import {
   BankTransferCard,
   PaymentProofUploader,
   CancelPaymentButton,
+  MidtransPayButton,
+  PaymentCountdownTimer,
 } from "@/components/payment-gate";
 import { PublicOrderDTO, BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
 import { resolveOrderExpiresAt } from "@/lib/payment/expiry";
@@ -34,6 +38,7 @@ function ClientPaymentPortalContent({
   const [order, setOrder] = useState<PublicOrderDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [paymentModeTab, setPaymentModeTab] = useState<"midtrans" | "manual">("midtrans");
 
   const fetchOrder = async () => {
     try {
@@ -203,24 +208,93 @@ function ClientPaymentPortalContent({
         {/* Kondisi 1: Menunggu Bukti Transfer / Ditolak */}
         {isWaitingProof && (
           <div className="space-y-6">
-            <BankTransferCard
-              orderCode={order.orderCode}
-              requiredAmountIdr={order.requiredAmountIdr}
-              initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
-              initialExpiresAt={resolveOrderExpiresAt(order)}
-              onExpiryRenewed={fetchOrder}
-              title={`Instruksi Pembayaran ${
-                order.paymentGateStatus === "WAITING_FINAL_50"
-                  ? "Pelunasan 50%"
-                  : "DP 50% Pembuka Eksekusi"
-              }`}
-            />
+            {/* Switcher Kanal Utama Midtrans vs Cadangan Manual BSI */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPaymentModeTab("midtrans")}
+                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                  paymentModeTab === "midtrans"
+                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
+                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
+                }`}
+              >
+                <Zap className={`w-4 h-4 shrink-0 ${paymentModeTab === "midtrans" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
+                <div>
+                  <p className="text-xs font-bold">Bayar Instan (Otomatis)</p>
+                  <p className={`text-[10px] ${paymentModeTab === "midtrans" ? "text-emerald-100" : "text-gray-500"}`}>
+                    QRIS · E-Wallet · VA Bank via Midtrans Snap
+                  </p>
+                </div>
+              </button>
 
-            <PaymentProofUploader
-              orderCode={order.orderCode}
-              expectedAmountIdr={order.requiredAmountIdr}
-              onSuccess={fetchOrder}
-            />
+              <button
+                type="button"
+                onClick={() => setPaymentModeTab("manual")}
+                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                  paymentModeTab === "manual"
+                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
+                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
+                }`}
+              >
+                <Building2 className={`w-4 h-4 shrink-0 ${paymentModeTab === "manual" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
+                <div>
+                  <p className="text-xs font-bold">Transfer Manual Bank Syariah</p>
+                  <p className={`text-[10px] ${paymentModeTab === "manual" ? "text-emerald-100" : "text-gray-500"}`}>
+                    BSI 7350300672 (0% Admin · Unggah Bukti)
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            {paymentModeTab === "midtrans" ? (
+              <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
+                <PaymentCountdownTimer
+                  orderCode={order.orderCode}
+                  expiresAtIso={resolveOrderExpiresAt(order)}
+                  methodCode="BSI_DIRECT"
+                  methodShortName="Midtrans Snap"
+                  onRenewed={() => fetchOrder()}
+                />
+
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-[#1F2937]">
+                    Bayar Instan {order.paymentGateStatus === "WAITING_FINAL_50" ? "Pelunasan 50%" : "DP 50%"} (QRIS / E-Wallet / VA — Otomatis)
+                  </h3>
+                  <p className="text-xs text-[#4B5563]">
+                    Nominal tagihan: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Hanya kanal tunai/debit bebas riba yang diizinkan, dan gerbang pengerjaan KaryaKita Hub akan terbuka otomatis setelah settlement.
+                  </p>
+                </div>
+
+                <MidtransPayButton
+                  orderCode={order.orderCode}
+                  portalToken={order.portalToken}
+                  amountIdr={order.requiredAmountIdr}
+                  onFallbackToManual={() => setPaymentModeTab("manual")}
+                />
+              </div>
+            ) : (
+              <>
+                <BankTransferCard
+                  orderCode={order.orderCode}
+                  requiredAmountIdr={order.requiredAmountIdr}
+                  initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
+                  initialExpiresAt={resolveOrderExpiresAt(order)}
+                  onExpiryRenewed={fetchOrder}
+                  title={`Instruksi Pembayaran ${
+                    order.paymentGateStatus === "WAITING_FINAL_50"
+                      ? "Pelunasan 50%"
+                      : "DP 50% Pembuka Eksekusi"
+                  }`}
+                />
+
+                <PaymentProofUploader
+                  orderCode={order.orderCode}
+                  expectedAmountIdr={order.requiredAmountIdr}
+                  onSuccess={fetchOrder}
+                />
+              </>
+            )}
 
             {(order.paymentGateStatus === "LOCKED_WAITING_DP" ||
               order.paymentGateStatus === "REJECTED_PROOF") && (
@@ -230,6 +304,31 @@ function ClientPaymentPortalContent({
                 onCancelled={fetchOrder}
               />
             )}
+          </div>
+        )}
+
+        {/* Kondisi: Sesi Pembayaran Kedaluwarsa (Expired) */}
+        {order.paymentGateStatus === "EXPIRED" && (
+          <div className="rounded-2xl border border-red-200 bg-white p-6 sm:p-8 space-y-4 shadow-xs">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-[#1F2937]">
+                  Batas Waktu Pembayaran Berakhir (Expired)
+                </h3>
+                <p className="text-xs text-[#4B5563]">
+                  Anda dapat langsung membuat transaksi Midtrans Snap baru untuk tiket <span className="font-mono font-bold">{order.orderCode}</span> atau membuat pesanan baru.
+                </p>
+              </div>
+            </div>
+            <MidtransPayButton
+              orderCode={order.orderCode}
+              portalToken={order.portalToken}
+              amountIdr={order.requiredAmountIdr}
+              label={`Buat Transaksi Ulang via Midtrans (${formatRupiah(order.requiredAmountIdr)})`}
+            />
           </div>
         )}
 

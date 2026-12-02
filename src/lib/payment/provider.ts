@@ -19,6 +19,10 @@ import {
   getMethodExpiryMinutes,
   computePaymentExpiresAt,
 } from "@/lib/payment/expiry";
+import {
+  SHARIA_ALLOWED_ENABLED_PAYMENTS,
+  verifyMidtransSignature as verifyMidtransSignatureClient,
+} from "@/lib/midtrans/client";
 
 export type PaymentMode = "MANUAL_BANK_SYARIAH" | "AUTO_GATEWAY";
 export type GatewayOperationalState =
@@ -115,12 +119,6 @@ function mapMethodToMidtransPayments(methodCode: PaymentMethodCode): string[] {
       return ["gopay"];
     case "SHOPEEPAY":
       return ["shopeepay"];
-    case "DANA":
-      return ["dana"];
-    case "OVO":
-      return ["ovo"];
-    case "LINKAJA":
-      return ["linkaja"];
     case "VA_BRI":
       return ["bri_va"];
     case "VA_MANDIRI":
@@ -130,12 +128,12 @@ function mapMethodToMidtransPayments(methodCode: PaymentMethodCode): string[] {
     case "VA_BCA":
       return ["bca_va"];
     case "VA_PERMATA":
-      return ["permata_va", "other_va"];
+      return ["permata_va"];
     case "VA_BTN":
     case "VA_BSI":
-      return ["other_va", "permata_va"];
+      return ["permata_va", "bni_va", "bri_va", "bca_va"];
     default:
-      return ["gopay", "shopeepay", "bca_va", "bni_va", "bri_va", "echannel"];
+      return [...SHARIA_ALLOWED_ENABLED_PAYMENTS];
   }
 }
 
@@ -358,23 +356,7 @@ export function verifyMidtransSignature(payload: {
   gross_amount?: string;
   signature_key?: string;
 }): boolean {
-  const serverKey = process.env.MIDTRANS_SERVER_KEY?.trim();
-  if (!serverKey) return false;
-  if (!payload.order_id || !payload.status_code || !payload.gross_amount || !payload.signature_key) {
-    return false;
-  }
-
-  const rawString = `${payload.order_id}${payload.status_code}${payload.gross_amount}${serverKey}`;
-  const expectedSig = crypto.createHash("sha512").update(rawString).digest("hex");
-
-  try {
-    return crypto.timingSafeEqual(
-      Buffer.from(expectedSig, "utf8"),
-      Buffer.from(payload.signature_key, "utf8")
-    );
-  } catch {
-    return false;
-  }
+  return verifyMidtransSignatureClient(payload);
 }
 
 /**

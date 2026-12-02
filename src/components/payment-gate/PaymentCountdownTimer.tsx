@@ -35,11 +35,16 @@ export function PaymentCountdownTimer({
   const [renewError, setRenewError] = useState<string | null>(null);
 
   useEffect(() => {
-    setNowMs(Date.now());
+    const initTick = setTimeout(() => {
+      setNowMs(Date.now());
+    }, 0);
     const interval = setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initTick);
+      clearInterval(interval);
+    };
   }, [expiresAtIso]);
 
   const effectiveNowMs = nowMs ?? new Date(expiresAtIso).getTime() - 1000;

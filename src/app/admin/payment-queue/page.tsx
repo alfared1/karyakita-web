@@ -199,7 +199,8 @@ export default function AdminPaymentQueuePage() {
     if (activeFilter === "all") return true;
     if (activeFilter === "VERIFYING_PROOF") return o.paymentGateStatus === "VERIFYING_PROOF";
     if (activeFilter === "REJECTED_PROOF") return o.paymentGateStatus === "REJECTED_PROOF";
-    if (activeFilter === "CANCELLED") return o.paymentGateStatus === "CANCELLED";
+    if (activeFilter === "CANCELLED")
+      return o.paymentGateStatus === "CANCELLED" || o.paymentGateStatus === "EXPIRED";
     if (activeFilter === "waiting")
       return (
         o.paymentGateStatus === "WAITING_FULL_100" ||

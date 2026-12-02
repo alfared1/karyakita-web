@@ -12,6 +12,8 @@ import {
   ArrowRight,
   Loader2,
   CheckCircle,
+  Zap,
+  Building2,
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import {
@@ -20,6 +22,8 @@ import {
   PaymentMethodPicker,
   PaymentProofUploader,
   CancelPaymentButton,
+  MidtransPayButton,
+  PaymentCountdownTimer,
 } from "@/components/payment-gate";
 import { formatRupiah } from "@/types/payment-gate";
 import { PaymentMethodCode } from "@/config/payment-methods";
@@ -37,6 +41,7 @@ export default function DaftarAIAcademyPage() {
     useState<PaymentMethodCode>("BSI_DIRECT");
 
   // Flow State
+  const [paymentTab, setPaymentTab] = useState<"midtrans" | "manual">("midtrans");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<{
@@ -46,6 +51,20 @@ export default function DaftarAIAcademyPage() {
   } | null>(null);
 
   const ticketPrice = ticketOption === "batch1_promo" ? 25000 : 75000;
+
+  const validateFormFields = (): string | null => {
+    if (name.trim().length < 2) {
+      return "Nama lengkap wajib diisi minimal 2 karakter.";
+    }
+    const cleanWa = whatsapp.trim().replace(/[-\s]/g, "");
+    if (!cleanWa.startsWith("08") && !cleanWa.startsWith("628") && !cleanWa.startsWith("+628")) {
+      return "Nomor WhatsApp wajib menggunakan format Indonesia (contoh: 081234567890).";
+    }
+    if (!email.trim().includes("@")) {
+      return "Alamat email aktif wajib diisi dengan benar.";
+    }
+    return null;
+  };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -339,11 +358,52 @@ export default function DaftarAIAcademyPage() {
                       </div>
                     )}
 
-                    <div className="pt-2">
+                    {/* Pilihan Metode Pembayaran Utama vs Manual */}
+                    <div className="pt-2 space-y-3">
+                      <div className="rounded-xl bg-[#EEF5F2] border border-[#CFE0D8] p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#0F4C3A] flex items-center gap-1.5">
+                            <Zap className="w-4 h-4 text-[#B45309]" />
+                            <span>Opsi 1 (Utama): Bayar Instan (QRIS / E-Wallet / VA — Otomatis)</span>
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0F4C3A] text-white">
+                            Otomatis
+                          </span>
+                        </div>
+                        <MidtransPayButton
+                          amountIdr={ticketPrice}
+                          label={`Bayar Instan via Midtrans (${formatRupiah(ticketPrice)})`}
+                          validateBeforeSubmit={validateFormFields}
+                          createOrderPayload={{
+                            scheme: "PUBLIC_FULL_100",
+                            unitCode: "academy",
+                            customerName: name.trim(),
+                            customerWhatsapp: whatsapp.trim().replace(/[-\s]/g, ""),
+                            customerEmail: email.trim().toLowerCase(),
+                            organization: institution,
+                            batchId: ticketOption,
+                            notes: `Tiket AI Academy: ${
+                              ticketOption === "batch1_promo" ? "Batch 1 Early Bird Diskon" : "Reguler"
+                            } (Status: ${institution})`,
+                          }}
+                          onFallbackToManual={() => {
+                            setPaymentTab("manual");
+                          }}
+                        />
+                      </div>
+
+                      <div className="relative flex py-1 items-center">
+                        <div className="flex-grow border-t border-gray-200" />
+                        <span className="flex-shrink mx-3 text-[11px] font-semibold text-gray-400 uppercase">
+                          Atau Transfer Manual
+                        </span>
+                        <div className="flex-grow border-t border-gray-200" />
+                      </div>
+
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full min-h-[44px] py-3 px-5 rounded-xl text-sm font-bold bg-[#0F4C3A] hover:bg-[#1A6B52] disabled:opacity-50 text-white shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
+                        className="w-full min-h-[44px] py-2.5 px-5 rounded-xl text-xs sm:text-sm font-bold border border-[#0F4C3A] text-[#0F4C3A] bg-white hover:bg-[#EEF5F2] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
                       >
                         {isSubmitting ? (
                           <>
@@ -352,7 +412,8 @@ export default function DaftarAIAcademyPage() {
                           </>
                         ) : (
                           <>
-                            <span>Lanjut ke Instruksi Pembayaran ({formatRupiah(ticketPrice)})</span>
+                            <Building2 className="w-4 h-4" />
+                            <span>Transfer Manual Bank Syariah BSI (0% Admin · {formatRupiah(ticketPrice)})</span>
                             <ArrowRight className="w-4 h-4" />
                           </>
                         )}
@@ -386,23 +447,90 @@ export default function DaftarAIAcademyPage() {
               requiredAmountIdr={createdOrder.requiredAmountIdr}
             />
 
-            {/* Kartu Bank Syariah & Payment Gateway */}
-            <BankTransferCard
-              orderCode={createdOrder.orderCode}
-              requiredAmountIdr={createdOrder.requiredAmountIdr}
-              initialMethodCode={preferredMethod}
-              initialExpiresAt={createdOrder.paymentExpiresAt}
-              title="Instruksi Pembayaran Tiket AI Academy"
-            />
+            {/* Switcher Tab: Bayar Instan Midtrans vs Transfer Manual BSI */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPaymentTab("midtrans")}
+                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                  paymentTab === "midtrans"
+                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
+                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
+                }`}
+              >
+                <Zap className={`w-4 h-4 shrink-0 ${paymentTab === "midtrans" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
+                <div>
+                  <p className="text-xs font-bold">Bayar Instan (Otomatis)</p>
+                  <p className={`text-[10px] ${paymentTab === "midtrans" ? "text-emerald-100" : "text-gray-500"}`}>
+                    QRIS · E-Wallet · Virtual Account
+                  </p>
+                </div>
+              </button>
 
-            {/* Form Unggah Bukti */}
-            <PaymentProofUploader
-              orderCode={createdOrder.orderCode}
-              expectedAmountIdr={createdOrder.requiredAmountIdr}
-              onSuccess={() => {
-                router.push(`/status/${createdOrder.orderCode}`);
-              }}
-            />
+              <button
+                type="button"
+                onClick={() => setPaymentTab("manual")}
+                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                  paymentTab === "manual"
+                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
+                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
+                }`}
+              >
+                <Building2 className={`w-4 h-4 shrink-0 ${paymentTab === "manual" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
+                <div>
+                  <p className="text-xs font-bold">Transfer Manual Bank Syariah</p>
+                  <p className={`text-[10px] ${paymentTab === "manual" ? "text-emerald-100" : "text-gray-500"}`}>
+                    BSI 7350300672 (0% Admin)
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            {paymentTab === "midtrans" ? (
+              <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
+                {createdOrder.paymentExpiresAt && (
+                  <PaymentCountdownTimer
+                    orderCode={createdOrder.orderCode}
+                    expiresAtIso={createdOrder.paymentExpiresAt}
+                    methodCode="BSI_DIRECT"
+                    methodShortName="Midtrans Snap"
+                  />
+                )}
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-[#1F2937]">
+                    Bayar Instan (QRIS / E-Wallet / VA — Otomatis)
+                  </h3>
+                  <p className="text-xs text-[#4B5563]">
+                    Setelah pembayaran selesai, akses WhatsApp Group &amp; Google Meet akan langsung terbuka otomatis di halaman status Anda.
+                  </p>
+                </div>
+                <MidtransPayButton
+                  orderCode={createdOrder.orderCode}
+                  amountIdr={createdOrder.requiredAmountIdr}
+                  onFallbackToManual={() => setPaymentTab("manual")}
+                />
+              </div>
+            ) : (
+              <>
+                {/* Kartu Bank Syariah & Payment Gateway */}
+                <BankTransferCard
+                  orderCode={createdOrder.orderCode}
+                  requiredAmountIdr={createdOrder.requiredAmountIdr}
+                  initialMethodCode={preferredMethod}
+                  initialExpiresAt={createdOrder.paymentExpiresAt}
+                  title="Instruksi Pembayaran Tiket AI Academy"
+                />
+
+                {/* Form Unggah Bukti */}
+                <PaymentProofUploader
+                  orderCode={createdOrder.orderCode}
+                  expectedAmountIdr={createdOrder.requiredAmountIdr}
+                  onSuccess={() => {
+                    router.push(`/status/${createdOrder.orderCode}`);
+                  }}
+                />
+              </>
+            )}
 
             {/* Opsi Batalkan Pembayaran */}
             <CancelPaymentButton

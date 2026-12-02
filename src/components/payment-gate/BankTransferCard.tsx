@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Copy,
   Check,
@@ -97,30 +97,18 @@ export function BankTransferCard({
   const [isLoadingGateway, setIsLoadingGateway] = useState(false);
   const [gatewaySession, setGatewaySession] =
     useState<GatewaySessionResponse | null>(null);
-  const [expiresAtIso, setExpiresAtIso] = useState<string>(
-    () =>
-      initialExpiresAt ||
-      computePaymentExpiresAt(getMethodExpiryMinutes(initialDef.code))
+  const [customExpiresAt, setCustomExpiresAt] = useState<string | null>(null);
+  const [fallbackExpiresAt] = useState<string>(() =>
+    computePaymentExpiresAt(getMethodExpiryMinutes(initialDef.code))
   );
 
+  const expiresAtIso = customExpiresAt || initialExpiresAt || fallbackExpiresAt;
   const activeDef = getPaymentMethodByCode(selectedMethod);
   const feeInfo = estimateGatewayFee(requiredAmountIdr, selectedMethod);
   const formattedAccountNo = bankConfig.accountNo.replace(
     /(\d{4})(?=\d)/g,
     "$1 "
   );
-
-  useEffect(() => {
-    const def = getPaymentMethodByCode(initialMethodCode);
-    setActiveCategory(def.category);
-    setSelectedMethod(def.code);
-  }, [initialMethodCode]);
-
-  useEffect(() => {
-    if (initialExpiresAt) {
-      setExpiresAtIso(initialExpiresAt);
-    }
-  }, [initialExpiresAt]);
 
   const syncMethodWithGateway = async (methodCode: PaymentMethodCode) => {
     setSelectedMethod(methodCode);
@@ -140,7 +128,7 @@ export function BankTransferCard({
       if (res.ok && json.instructions) {
         setGatewaySession(json.instructions);
         if (json.instructions.expiresAt) {
-          setExpiresAtIso(json.instructions.expiresAt);
+          setCustomExpiresAt(json.instructions.expiresAt);
         }
       } else {
         setGatewaySession(null);
@@ -267,7 +255,7 @@ export function BankTransferCard({
             methodCode={selectedMethod}
             methodShortName={activeDef.shortName}
             onRenewed={(newExpiresAt) => {
-              setExpiresAtIso(newExpiresAt);
+              setCustomExpiresAt(newExpiresAt);
               onExpiryRenewed?.();
             }}
           />

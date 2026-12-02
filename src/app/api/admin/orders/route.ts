@@ -55,6 +55,11 @@ export async function GET(req: NextRequest) {
       rejectionReason: o.rejectionReason,
       verifiedById: o.verifiedById,
       verifiedAt: o.verifiedAt?.toISOString() || null,
+      snapToken: o.snapToken,
+      snapRedirectUrl: o.snapRedirectUrl,
+      paymentType: o.paymentType,
+      midtransTransactionId: o.midtransTransactionId,
+      paidAt: o.paidAt?.toISOString() || null,
       fulfillmentJson: o.fulfillmentJson,
       createdAt: o.createdAt.toISOString(),
       updatedAt: o.updatedAt.toISOString(),
@@ -87,7 +92,9 @@ export async function GET(req: NextRequest) {
             o.paymentGateStatus === "PAID_100_VERIFIED"
         ).length,
         rejected: formattedOrders.filter((o) => o.paymentGateStatus === "REJECTED_PROOF").length,
-        cancelled: formattedOrders.filter((o) => o.paymentGateStatus === "CANCELLED").length,
+        cancelled: formattedOrders.filter(
+          (o) => o.paymentGateStatus === "CANCELLED" || o.paymentGateStatus === "EXPIRED"
+        ).length,
       },
     });
   } catch (err: unknown) {

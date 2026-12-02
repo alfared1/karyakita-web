@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, use, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Clock,
   CheckCircle2,
@@ -16,6 +17,8 @@ import {
   Sparkles,
   Layers,
   XCircle,
+  Zap,
+  Building2,
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import {
@@ -24,8 +27,10 @@ import {
   BankTransferCard,
   PaymentProofUploader,
   CancelPaymentButton,
+  MidtransPayButton,
+  PaymentCountdownTimer,
 } from "@/components/payment-gate";
-import { PublicOrderDTO, BUSINESS_UNITS } from "@/types/payment-gate";
+import { PublicOrderDTO, BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
 import { buildWhatsAppUrl } from "@/config/contacts";
 import { resolveOrderExpiresAt } from "@/lib/payment/expiry";
 
@@ -35,11 +40,15 @@ function OrderStatusContent({
   params: Promise<{ orderCode: string }>;
 }) {
   const { orderCode } = use(params);
+  const searchParams = useSearchParams();
+  const paymentCallbackState = searchParams.get("payment");
 
   const [order, setOrder] = useState<PublicOrderDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [paymentModeTab, setPaymentModeTab] = useState<"midtrans" | "manual">("midtrans");
+  const [autoPollRemainingSec, setAutoPollRemainingSec] = useState(60);
 
   const fetchOrder = async (isManualRefresh = false) => {
     try {
@@ -85,6 +94,34 @@ function OrderStatusContent({
     };
   }, [orderCode]);
 
+  // Auto-polling ringan setiap 4 detik (maks 60 detik) saat status masih pending / memverifikasi webhook Midtrans
+  const shouldAutoPoll =
+    Boolean(order) &&
+    (order!.paymentGateStatus === "WAITING_FULL_100" ||
+      order!.paymentGateStatus === "LOCKED_WAITING_DP" ||
+      order!.paymentGateStatus === "WAITING_FINAL_50" ||
+      order!.paymentGateStatus === "VERIFYING_PROOF") &&
+    autoPollRemainingSec > 0;
+
+  useEffect(() => {
+    if (!shouldAutoPoll) return;
+
+    const pollInterval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/public/orders/${orderCode}`);
+        const json = await res.json();
+        if (res.ok && !json.error) {
+          setOrder(json);
+        }
+      } catch {
+        // Silent retry on next tick
+      }
+      setAutoPollRemainingSec((prev) => Math.max(0, prev - 4));
+    }, 4000);
+
+    return () => clearInterval(pollInterval);
+  }, [shouldAutoPoll, orderCode]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F8FAF9] flex items-center justify-center p-4">
@@ -122,6 +159,7 @@ function OrderStatusContent({
   const isVerifying = order.paymentGateStatus === "VERIFYING_PROOF";
   const isRejected = order.paymentGateStatus === "REJECTED_PROOF";
   const isCancelled = order.paymentGateStatus === "CANCELLED";
+  const isExpired = order.paymentGateStatus === "EXPIRED";
   const isWaiting =
     order.paymentGateStatus === "WAITING_FULL_100" ||
     order.paymentGateStatus === "LOCKED_WAITING_DP" ||
@@ -198,6 +236,41 @@ function OrderStatusContent({
           contractValueIdr={order.contractValueIdr}
           requiredAmountIdr={order.requiredAmountIdr}
         />
+
+        {/* Banner Verifikasi Webhook Otomatis Setelah Redirect dari Snap */}
+        {(paymentCallbackState === "verifying" || paymentCallbackState === "pending") &&
+          !isPaid &&
+          !isDpVerified &&
+          !isCancelled &&
+          !isExpired && (
+            <div className="rounded-2xl border border-sky-300 bg-sky-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Loader2 className="w-5 h-5 text-sky-700 animate-spin shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-bold text-sky-950">
+                    {paymentCallbackState === "verifying"
+                      ? "Memverifikasi pembayaran otomatis dengan Midtrans..."
+                      : "Menunggu penyelesaian pembayaran di kanal Midtrans..."}
+                  </p>
+                  <p className="text-[11px] text-sky-800 mt-0.5">
+                    {shouldAutoPoll
+                      ? `Halaman ini memeriksa status webhook server otomatis setiap 4 detik (${autoPollRemainingSec}d tersisa) — akses terbuka otomatis setelah settlement masuk.`
+                      : "Klik tombol Segarkan Status di kanan bila Anda baru saja menyelesaikan pembayaran."}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAutoPollRemainingSec(60);
+                  fetchOrder(true);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shrink-0"
+              >
+                Cek Sekarang
+              </button>
+            </div>
+          )}
 
         {/* KONDISI 1: PAID_100_VERIFIED -> INSTANT FULFILLMENT CARD */}
         {isPaid && (
@@ -441,19 +514,87 @@ function OrderStatusContent({
         {/* KONDISI 5: WAITING (BELUM BAYAR) */}
         {isWaiting && (
           <div className="space-y-6">
-            <BankTransferCard
-              orderCode={order.orderCode}
-              requiredAmountIdr={order.requiredAmountIdr}
-              initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
-              initialExpiresAt={resolveOrderExpiresAt(order)}
-              onExpiryRenewed={() => fetchOrder(true)}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPaymentModeTab("midtrans")}
+                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                  paymentModeTab === "midtrans"
+                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
+                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
+                }`}
+              >
+                <Zap className={`w-4 h-4 shrink-0 ${paymentModeTab === "midtrans" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
+                <div>
+                  <p className="text-xs font-bold">Bayar Instan (Otomatis)</p>
+                  <p className={`text-[10px] ${paymentModeTab === "midtrans" ? "text-emerald-100" : "text-gray-500"}`}>
+                    QRIS · E-Wallet · VA Bank via Midtrans Snap
+                  </p>
+                </div>
+              </button>
 
-            <PaymentProofUploader
-              orderCode={order.orderCode}
-              expectedAmountIdr={order.requiredAmountIdr}
-              onSuccess={() => fetchOrder(true)}
-            />
+              <button
+                type="button"
+                onClick={() => setPaymentModeTab("manual")}
+                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                  paymentModeTab === "manual"
+                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
+                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
+                }`}
+              >
+                <Building2 className={`w-4 h-4 shrink-0 ${paymentModeTab === "manual" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
+                <div>
+                  <p className="text-xs font-bold">Transfer Manual Bank Syariah</p>
+                  <p className={`text-[10px] ${paymentModeTab === "manual" ? "text-emerald-100" : "text-gray-500"}`}>
+                    BSI 7350300672 (0% Admin · Unggah Bukti)
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            {paymentModeTab === "midtrans" ? (
+              <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
+                <PaymentCountdownTimer
+                  orderCode={order.orderCode}
+                  expiresAtIso={resolveOrderExpiresAt(order)}
+                  methodCode="BSI_DIRECT"
+                  methodShortName="Midtrans Snap"
+                  onRenewed={() => fetchOrder(true)}
+                />
+
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-[#1F2937]">
+                    Bayar Instan (QRIS / E-Wallet / VA — Otomatis)
+                  </h3>
+                  <p className="text-xs text-[#4B5563]">
+                    Tagihan resmi: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Hanya metode pembayaran tunai/debit bebas riba yang aktif.
+                  </p>
+                </div>
+
+                <MidtransPayButton
+                  orderCode={order.orderCode}
+                  portalToken={order.portalToken}
+                  amountIdr={order.requiredAmountIdr}
+                  onFallbackToManual={() => setPaymentModeTab("manual")}
+                />
+              </div>
+            ) : (
+              <>
+                <BankTransferCard
+                  orderCode={order.orderCode}
+                  requiredAmountIdr={order.requiredAmountIdr}
+                  initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
+                  initialExpiresAt={resolveOrderExpiresAt(order)}
+                  onExpiryRenewed={() => fetchOrder(true)}
+                />
+
+                <PaymentProofUploader
+                  orderCode={order.orderCode}
+                  expectedAmountIdr={order.requiredAmountIdr}
+                  onSuccess={() => fetchOrder(true)}
+                />
+              </>
+            )}
 
             {order.paymentGateStatus !== "WAITING_FINAL_50" && (
               <CancelPaymentButton
@@ -465,25 +606,37 @@ function OrderStatusContent({
           </div>
         )}
 
-        {/* KONDISI 6: CANCELLED */}
-        {isCancelled && (
+        {/* KONDISI 6: CANCELLED / EXPIRED */}
+        {(isCancelled || isExpired) && (
           <div className="rounded-2xl border border-gray-300 bg-white p-6 sm:p-8 text-center space-y-4 shadow-xs">
             <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
               <XCircle className="w-6 h-6" />
             </div>
             <div className="space-y-1">
               <h3 className="text-lg font-bold text-[#1F2937]">
-                Pembayaran &amp; Pesanan Dibatalkan
+                {isExpired
+                  ? "Batas Waktu Pembayaran Habis (Expired)"
+                  : "Pembayaran & Pesanan Dibatalkan"}
               </h3>
               {order.fulfillmentJson?.cancelReason && (
                 <p className="text-xs text-[#4B5563]">
-                  Alasan pembatalan: <b>&quot;{order.fulfillmentJson.cancelReason}&quot;</b>
+                  Keterangan: <b>&quot;{order.fulfillmentJson.cancelReason}&quot;</b>
                 </p>
               )}
               <p className="text-xs text-[#6B7280] max-w-md mx-auto">
-                Pesanan dengan kode <span className="font-mono font-bold">{order.orderCode}</span> telah dibatalkan. Anda tidak perlu melanjutkan pembayaran untuk tiket ini.
+                Pesanan dengan kode <span className="font-mono font-bold">{order.orderCode}</span> saat ini tidak aktif. Anda dapat membuat transaksi pembayaran ulang atau membuat pesanan baru.
               </p>
             </div>
+            {isExpired && (
+              <div className="max-w-md mx-auto pt-1">
+                <MidtransPayButton
+                  orderCode={order.orderCode}
+                  portalToken={order.portalToken}
+                  amountIdr={order.requiredAmountIdr}
+                  label={`Buat Transaksi Ulang via Midtrans (${formatRupiah(order.requiredAmountIdr)})`}
+                />
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
                 href={order.unitCode === "academy" ? "/daftar/ai-academy" : "/order"}
