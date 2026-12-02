@@ -11,7 +11,7 @@ import { POST as handleWebhookPost } from "@/app/api/webhooks/payment/route";
 
 const simulateSchema = z.object({
   orderCode: z.string().min(4),
-  methodCode: z.string().default("QRIS"),
+  methodCode: z.string().default("GOPAY"),
   pin: z.string().optional(),
 });
 

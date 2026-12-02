@@ -3,9 +3,10 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp/client";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
+import { computePaymentExpiresAt } from "@/lib/payment/expiry";
 
 const verifySchema = z.object({
-  action: z.enum(["APPROVE", "REJECT", "REQUEST_FINAL_50"]),
+  action: z.enum(["APPROVE", "REJECT", "REQUEST_FINAL_50", "CANCEL"]),
   rejectionReason: z.string().optional(),
   pin: z.string().optional(),
 });
@@ -54,7 +55,15 @@ export async function POST(
       (log) => log.afterStatus === "DP_50_VERIFIED"
     );
 
-    if (action === "REQUEST_FINAL_50") {
+    if (action === "CANCEL") {
+      if (existingOrder.paymentGateStatus === "PAID_100_VERIFIED") {
+        return NextResponse.json(
+          { error: "Pesanan yang sudah Lunas 100% tidak dapat dibatalkan." },
+          { status: 400 }
+        );
+      }
+      afterStatus = "CANCELLED";
+    } else if (action === "REQUEST_FINAL_50") {
       afterStatus = "WAITING_FINAL_50";
     } else if (action === "APPROVE") {
       if (existingOrder.scheme === "PUBLIC_FULL_100") {
@@ -88,14 +97,39 @@ export async function POST(
         ? "APPROVE_PAYMENT"
         : action === "REQUEST_FINAL_50"
         ? "REQUEST_FINAL_50"
+        : action === "CANCEL"
+        ? "CANCEL_PAYMENT_BY_CFO"
         : "REJECT_PAYMENT";
+
+    const cancelReasonText = rejectionReason?.trim() || "Dibatalkan oleh CFO / Admin";
 
     const auditNote =
       action === "APPROVE"
         ? `Pembayaran (${afterStatus}) disahkan sebesar Rp${Number(existingOrder.requiredAmountIdr).toLocaleString("id-ID")}`
         : action === "REQUEST_FINAL_50"
         ? "Tahap pengerjaan selesai; gerbang tagihan pelunasan 50% dibuka untuk klien."
+        : action === "CANCEL"
+        ? `Pesanan/pembayaran dibatalkan oleh CFO. Alasan: ${cancelReasonText}`
         : `Bukti ditolak: ${rejectionReason}`;
+
+    const existingFulfillment =
+      (existingOrder.fulfillmentJson as Record<string, unknown> | null) || {};
+    const nextFulfillment =
+      action === "CANCEL"
+        ? {
+            ...existingFulfillment,
+            paymentLinkUrl: null,
+            cancelledAt: new Date().toISOString(),
+            cancelReason: cancelReasonText,
+            cancelledBy: "Novita Rani (CFO)",
+          }
+        : action === "REQUEST_FINAL_50"
+        ? {
+            ...existingFulfillment,
+            paymentExpiresAt: computePaymentExpiresAt(1440),
+            paymentExpiryMinutes: 1440,
+          }
+        : fulfillmentPayload || existingOrder.fulfillmentJson || undefined;
 
     // Eksekusi Transaction di Prisma
     const updatedOrder = await db.$transaction(async (tx) => {
@@ -104,9 +138,15 @@ export async function POST(
         data: {
           paymentGateStatus: afterStatus,
           rejectionReason: action === "REJECT" ? rejectionReason || "Bukti transfer tidak valid" : null,
-          verifiedById: action === "REQUEST_FINAL_50" ? existingOrder.verifiedById : "Novita Rani (CFO)",
-          verifiedAt: action === "REQUEST_FINAL_50" ? existingOrder.verifiedAt : new Date(),
-          fulfillmentJson: fulfillmentPayload || existingOrder.fulfillmentJson || undefined,
+          verifiedById:
+            action === "REQUEST_FINAL_50" || action === "CANCEL"
+              ? existingOrder.verifiedById
+              : "Novita Rani (CFO)",
+          verifiedAt:
+            action === "REQUEST_FINAL_50" || action === "CANCEL"
+              ? existingOrder.verifiedAt
+              : new Date(),
+          fulfillmentJson: nextFulfillment as never,
           auditLogs: {
             create: {
               actorName: "Novita Rani (CFO)",
@@ -148,7 +188,11 @@ export async function POST(
 
     // Notifikasi Otomatis via WhatsApp (Graceful Skip bila belum terpasang)
     try {
-      if (process.env.WHATSAPP_ACCESS_TOKEN && existingOrder.customerWhatsapp) {
+      if (
+        process.env.WHATSAPP_ACCESS_TOKEN &&
+        existingOrder.customerWhatsapp &&
+        (action === "APPROVE" || action === "REJECT")
+      ) {
         const cleanPhone = existingOrder.customerWhatsapp.replace(/\D/g, "");
         const msgText =
           action === "APPROVE"

@@ -35,6 +35,38 @@ export async function POST(
       return NextResponse.json({ error: "Pesanan tidak ditemukan" }, { status: 404 });
     }
 
+    if (existingOrder.paymentGateStatus === "CANCELLED") {
+      return NextResponse.json(
+        { error: "Pesanan ini telah dibatalkan. Silakan buat pesanan baru jika ingin melanjutkan." },
+        { status: 400 }
+      );
+    }
+
+    const fulfillment =
+      (existingOrder.fulfillmentJson as Record<string, unknown> | null) || {};
+    const expiresAtStr = fulfillment.paymentExpiresAt as string | undefined;
+    const isWaitingStatus =
+      existingOrder.paymentGateStatus === "LOCKED_WAITING_DP" ||
+      existingOrder.paymentGateStatus === "WAITING_FULL_100" ||
+      existingOrder.paymentGateStatus === "WAITING_FINAL_50" ||
+      existingOrder.paymentGateStatus === "REJECTED_PROOF";
+
+    if (
+      isWaitingStatus &&
+      expiresAtStr &&
+      !Number.isNaN(new Date(expiresAtStr).getTime()) &&
+      new Date(expiresAtStr).getTime() <= Date.now()
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Batas waktu pembayaran telah berakhir (Expired). Klik 'Perbarui Batas Waktu' terlebih dahulu sebelum mengunggah bukti transfer.",
+          code: "PAYMENT_EXPIRED",
+        },
+        { status: 400 }
+      );
+    }
+
     const beforeStatus = existingOrder.paymentGateStatus;
     const afterStatus = "VERIFYING_PROOF";
 

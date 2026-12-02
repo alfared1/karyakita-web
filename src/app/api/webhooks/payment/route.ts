@@ -78,6 +78,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
+    if (order.paymentGateStatus === "CANCELLED") {
+      return NextResponse.json({
+        received: true,
+        ignored: true,
+        message: "Order was previously cancelled",
+      });
+    }
+
     const isSuccess =
       transactionStatus === "settlement" ||
       transactionStatus === "paid" ||

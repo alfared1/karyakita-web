@@ -1,10 +1,9 @@
 import { DEFAULT_BANK_SYARIAH } from "@/types/payment-gate";
 
-export type PaymentCategoryId = "bsi_direct" | "qris" | "ewallet" | "va_bank";
+export type PaymentCategoryId = "bsi_direct" | "ewallet" | "va_bank";
 
 export type PaymentMethodCode =
   | "BSI_DIRECT"
-  | "QRIS"
   | "GOPAY"
   | "DANA"
   | "OVO"
@@ -26,7 +25,6 @@ export interface GatewayProviderProfile {
   ecosystem: string;
   strength: string;
   mdrRates: {
-    qris: string;
     ewallet: string;
     virtualAccount: string;
   };
@@ -60,9 +58,8 @@ export const PAYMENT_PROVIDERS: GatewayProviderProfile[] = [
     name: "Midtrans",
     ecosystem: "Bagian dari ekosistem GoTo Financial",
     strength:
-      "Dokumentasi API/Snap sangat rapi, dukungan QRIS, GoPay, ShopeePay, dan Virtual Account bank besar Indonesia paling stabil.",
+      "Dokumentasi API/Snap sangat rapi, dukungan GoPay, ShopeePay, dan Virtual Account bank besar Indonesia paling stabil.",
     mdrRates: {
-      qris: "0,7%",
       ewallet: "1,5% – 2%",
       virtualAccount: "Rp4.000 / transaksi",
     },
@@ -76,9 +73,8 @@ export const PAYMENT_PROVIDERS: GatewayProviderProfile[] = [
     name: "Xendit",
     ecosystem: "Infrastruktur API & Disbursement Asia Tenggara",
     strength:
-      "Unggul untuk integrasi REST API fleksibel, Payment Link otomatis, QRIS, DANA, OVO, LinkAja, hingga transfer massal (disbursement) bagi hasil Syirkah.",
+      "Unggul untuk integrasi REST API fleksibel, Payment Link otomatis, DANA, OVO, LinkAja, hingga transfer massal (disbursement) bagi hasil Syirkah.",
     mdrRates: {
-      qris: "0,7%",
       ewallet: "1,5% – 2%",
       virtualAccount: "Rp4.000 – Rp4.500 / transaksi",
     },
@@ -94,7 +90,6 @@ export const PAYMENT_PROVIDERS: GatewayProviderProfile[] = [
     strength:
       "Penyedia mapan berlisensi Bank Indonesia dengan dukungan bank swasta, Himbara, hingga gerai ritel untuk bisnis skala menengah-besar.",
     mdrRates: {
-      qris: "0,7%",
       ewallet: "1,5% – 2%",
       virtualAccount: "Rp4.000 – Rp4.500 / transaksi",
     },
@@ -110,7 +105,6 @@ export const PAYMENT_PROVIDERS: GatewayProviderProfile[] = [
     strength:
       "Keandalan tinggi untuk transaksi Virtual Account perbankan negara & swasta bernilai kontrak besar (B2B).",
     mdrRates: {
-      qris: "0,7%",
       ewallet: "1,5% – 2%",
       virtualAccount: "Rp4.000 – Rp4.500 / transaksi",
     },
@@ -142,29 +136,6 @@ export const PAYMENT_METHODS: PaymentMethodDefinition[] = [
     ],
     stepsGatewayAuto: [
       `Transfer langsung ke rekening utama ${DEFAULT_BANK_SYARIAH.bankName} ${DEFAULT_BANK_SYARIAH.accountNo} a.n. ${DEFAULT_BANK_SYARIAH.accountHolder}.`,
-    ],
-  },
-  {
-    code: "QRIS",
-    name: "QRIS Nasional (Scan Semua E-Wallet & Mobile Banking)",
-    shortName: "QRIS",
-    category: "qris",
-    providerBadge: "MDR ~0,7% · GoPay, DANA, OVO, ShopeePay, m-Banking",
-    feeType: "PERCENT",
-    feePercent: 0.7,
-    feeLabel: "MDR ~0,7%",
-    accentBg: "bg-indigo-50",
-    accentText: "text-indigo-800",
-    accentBorder: "border-indigo-300",
-    stepsDirectFallback: [
-      `Pilih menu Transfer ke Bank dari aplikasi E-Wallet/m-Banking Anda (GoPay, DANA, OVO, ShopeePay, LinkAja, atau Bank).`,
-      `Tujuan: Bank Syariah Indonesia (BSI · Kode 451) No. Rekening ${DEFAULT_BANK_SYARIAH.accountNo} a.n. ${DEFAULT_BANK_SYARIAH.accountHolder}.`,
-      `Setelah transfer berhasil, unggah tangkapan layar bukti transaksi untuk konfirmasi otomatis/CFO.`,
-    ],
-    stepsGatewayAuto: [
-      `Klik tombol Buat Kode QRIS / Bayar Sekarang untuk memunculkan kode QRIS dinamis resmi.`,
-      `Buka aplikasi GoPay, DANA, OVO, ShopeePay, LinkAja, atau Mobile Banking berlogo QRIS dan pindai QR.`,
-      `Status pembayaran akan terverifikasi otomatis oleh webhook tanpa perlu unggah bukti manual.`,
     ],
   },
   {
@@ -238,7 +209,7 @@ export const PAYMENT_METHODS: PaymentMethodDefinition[] = [
     name: "ShopeePay",
     shortName: "ShopeePay",
     category: "ewallet",
-    providerBadge: "E-Wallet · QRIS & Deeplink (MDR ~1,5%–2%)",
+    providerBadge: "E-Wallet · Deeplink & Aplikasi Shopee (MDR ~1,5%–2%)",
     feeType: "PERCENT",
     feePercent: 2.0,
     feeLabel: "MDR ~1,5% – 2%",
@@ -471,7 +442,7 @@ export const GATEWAY_ACTIVATION_STAGES = [
     title: "Pengujian di Mode Sandbox (Simulasi)",
     duration: "Aktif Sekarang (Siap Diuji)",
     description:
-      "Simulasi transaksi QRIS, GoPay, DANA, OVO, ShopeePay, LinkAja, dan Virtual Account beserta callback webhook ke KaryaKita Hub sebelum Go-Live.",
+      "Simulasi transaksi GoPay, DANA, OVO, ShopeePay, LinkAja, dan Virtual Account beserta callback webhook ke KaryaKita Hub sebelum Go-Live.",
   },
   {
     step: 3,

@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Sparkles,
   Layers,
+  XCircle,
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import {
@@ -22,9 +23,11 @@ import {
   PaymentProgressStepper,
   BankTransferCard,
   PaymentProofUploader,
+  CancelPaymentButton,
 } from "@/components/payment-gate";
 import { PublicOrderDTO, BUSINESS_UNITS } from "@/types/payment-gate";
 import { buildWhatsAppUrl } from "@/config/contacts";
+import { resolveOrderExpiresAt } from "@/lib/payment/expiry";
 
 function OrderStatusContent({
   params,
@@ -118,6 +121,7 @@ function OrderStatusContent({
   const isDpVerified = order.paymentGateStatus === "DP_50_VERIFIED";
   const isVerifying = order.paymentGateStatus === "VERIFYING_PROOF";
   const isRejected = order.paymentGateStatus === "REJECTED_PROOF";
+  const isCancelled = order.paymentGateStatus === "CANCELLED";
   const isWaiting =
     order.paymentGateStatus === "WAITING_FULL_100" ||
     order.paymentGateStatus === "LOCKED_WAITING_DP" ||
@@ -367,24 +371,32 @@ function OrderStatusContent({
 
         {/* KONDISI 3: VERIFYING_PROOF */}
         {isVerifying && (
-          <div className="rounded-2xl border border-sky-200 bg-sky-50 p-6 text-center space-y-3">
-            <div className="w-12 h-12 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center mx-auto">
-              <Clock className="w-6 h-6 animate-pulse" />
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-sky-200 bg-sky-50 p-6 text-center space-y-3">
+              <div className="w-12 h-12 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center mx-auto">
+                <Clock className="w-6 h-6 animate-pulse" />
+              </div>
+              <h3 className="text-base font-bold text-sky-950">
+                Bukti Pembayaran Sedang Diverifikasi CFO
+              </h3>
+              <p className="text-xs text-sky-800 max-w-lg mx-auto">
+                Novita (CFO) sedang memeriksa mutasi Bank Syariah Indonesia (BSI). Estimasi verifikasi &lt; 30 detik pada jam kerja. Begitu disahkan, kotak akses materi akan otomatis terbuka di halaman ini.
+              </p>
+              <button
+                onClick={() => fetchOrder(true)}
+                disabled={isRefreshing}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#0F4C3A] text-white hover:bg-[#1A6B52] transition-all inline-flex items-center gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+                <span>Muat Ulang Status</span>
+              </button>
             </div>
-            <h3 className="text-base font-bold text-sky-950">
-              Bukti Pembayaran Sedang Diverifikasi CFO
-            </h3>
-            <p className="text-xs text-sky-800 max-w-lg mx-auto">
-              Novita (CFO) sedang memeriksa mutasi Bank Syariah Indonesia (BSI). Estimasi verifikasi &lt; 30 detik pada jam kerja. Begitu disahkan, kotak akses materi akan otomatis terbuka di halaman ini.
-            </p>
-            <button
-              onClick={() => fetchOrder(true)}
-              disabled={isRefreshing}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-[#0F4C3A] text-white hover:bg-[#1A6B52] transition-all inline-flex items-center gap-1.5"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
-              <span>Muat Ulang Status</span>
-            </button>
+
+            <CancelPaymentButton
+              orderCode={order.orderCode}
+              portalToken={order.portalToken}
+              onCancelled={() => fetchOrder(true)}
+            />
           </div>
         )}
 
@@ -408,12 +420,20 @@ function OrderStatusContent({
               orderCode={order.orderCode}
               requiredAmountIdr={order.requiredAmountIdr}
               initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
+              initialExpiresAt={resolveOrderExpiresAt(order)}
+              onExpiryRenewed={() => fetchOrder(true)}
             />
 
             <PaymentProofUploader
               orderCode={order.orderCode}
               expectedAmountIdr={order.requiredAmountIdr}
               onSuccess={() => fetchOrder(true)}
+            />
+
+            <CancelPaymentButton
+              orderCode={order.orderCode}
+              portalToken={order.portalToken}
+              onCancelled={() => fetchOrder(true)}
             />
           </div>
         )}
@@ -425,6 +445,8 @@ function OrderStatusContent({
               orderCode={order.orderCode}
               requiredAmountIdr={order.requiredAmountIdr}
               initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
+              initialExpiresAt={resolveOrderExpiresAt(order)}
+              onExpiryRenewed={() => fetchOrder(true)}
             />
 
             <PaymentProofUploader
@@ -432,6 +454,50 @@ function OrderStatusContent({
               expectedAmountIdr={order.requiredAmountIdr}
               onSuccess={() => fetchOrder(true)}
             />
+
+            {order.paymentGateStatus !== "WAITING_FINAL_50" && (
+              <CancelPaymentButton
+                orderCode={order.orderCode}
+                portalToken={order.portalToken}
+                onCancelled={() => fetchOrder(true)}
+              />
+            )}
+          </div>
+        )}
+
+        {/* KONDISI 6: CANCELLED */}
+        {isCancelled && (
+          <div className="rounded-2xl border border-gray-300 bg-white p-6 sm:p-8 text-center space-y-4 shadow-xs">
+            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+              <XCircle className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-[#1F2937]">
+                Pembayaran &amp; Pesanan Dibatalkan
+              </h3>
+              {order.fulfillmentJson?.cancelReason && (
+                <p className="text-xs text-[#4B5563]">
+                  Alasan pembatalan: <b>&quot;{order.fulfillmentJson.cancelReason}&quot;</b>
+                </p>
+              )}
+              <p className="text-xs text-[#6B7280] max-w-md mx-auto">
+                Pesanan dengan kode <span className="font-mono font-bold">{order.orderCode}</span> telah dibatalkan. Anda tidak perlu melanjutkan pembayaran untuk tiket ini.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href={order.unitCode === "academy" ? "/daftar/ai-academy" : "/order"}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#0F4C3A] hover:bg-[#1A6B52] text-white transition"
+              >
+                Buat Pesanan Baru
+              </Link>
+              <Link
+                href="/"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold border border-[#CFE0D8] text-[#0F4C3A] hover:bg-[#EEF5F2] transition"
+              >
+                Kembali ke Beranda
+              </Link>
+            </div>
           </div>
         )}
       </main>

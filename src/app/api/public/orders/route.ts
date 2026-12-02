@@ -7,6 +7,10 @@ import {
   checkRateLimit,
 } from "@/lib/payment/order-utils";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
+import {
+  getMethodExpiryMinutes,
+  computePaymentExpiresAt,
+} from "@/lib/payment/expiry";
 
 const createOrderSchema = z.object({
   customerName: z.string().min(2, "Nama minimal 2 karakter"),
@@ -53,6 +57,8 @@ export async function POST(req: NextRequest) {
     // Default status: WAITING_FULL_100 untuk publik, LOCKED_WAITING_DP untuk B2B
     const initialStatus =
       data.scheme === "PUBLIC_FULL_100" ? "WAITING_FULL_100" : "LOCKED_WAITING_DP";
+    const expiryMinutes = getMethodExpiryMinutes(data.preferredPaymentMethod);
+    const paymentExpiresAt = computePaymentExpiresAt(expiryMinutes);
 
     const order = await db.publicOrder.create({
       data: {
@@ -70,6 +76,8 @@ export async function POST(req: NextRequest) {
         paymentGateStatus: initialStatus,
         fulfillmentJson: {
           selectedPaymentMethod: data.preferredPaymentMethod || "BSI_DIRECT",
+          paymentExpiresAt,
+          paymentExpiryMinutes: expiryMinutes,
         },
         auditLogs: {
           create: {
@@ -98,6 +106,8 @@ export async function POST(req: NextRequest) {
       portalToken: order.portalToken,
       paymentGateStatus: order.paymentGateStatus,
       requiredAmountIdr: Number(order.requiredAmountIdr),
+      paymentExpiresAt,
+      paymentExpiryMinutes: expiryMinutes,
     });
   } catch (err: unknown) {
     console.error("[Create Order API Error]:", err);

@@ -12,6 +12,7 @@ const validMethodCodes = PAYMENT_METHODS.map((m) => m.code) as [
 const gatewayRequestSchema = z.object({
   methodCode: z.enum(validMethodCodes),
   preferredGateway: z.enum(["midtrans", "xendit", "doku", "faspay"]).optional(),
+  renewExpiry: z.boolean().optional(),
 });
 
 /**
@@ -42,7 +43,14 @@ export async function POST(
       return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
     }
 
-    const { methodCode, preferredGateway } = parsed.data;
+    if (order.paymentGateStatus === "CANCELLED") {
+      return NextResponse.json(
+        { error: "Pembayaran untuk pesanan ini sudah dibatalkan." },
+        { status: 400 }
+      );
+    }
+
+    const { methodCode, preferredGateway, renewExpiry } = parsed.data;
 
     const instructions = await createGatewayPaymentSession({
       orderCode: order.orderCode,
@@ -55,9 +63,19 @@ export async function POST(
       preferredGateway,
     });
 
-    // Simpan preferensi kanal pembayaran klien di fulfillmentJson
+    // Simpan preferensi kanal pembayaran klien & batas waktu pembayaran di fulfillmentJson
     const existingFulfillment =
       (order.fulfillmentJson as Record<string, unknown> | null) || {};
+    const existingExpiresAt = existingFulfillment.paymentExpiresAt as string | undefined;
+    const isExistingExpired =
+      !existingExpiresAt || new Date(existingExpiresAt).getTime() <= Date.now();
+    const shouldRefreshExpiry =
+      Boolean(renewExpiry) ||
+      isExistingExpired ||
+      existingFulfillment.selectedPaymentMethod !== methodCode;
+    const finalExpiresAt = shouldRefreshExpiry
+      ? instructions.expiresAt
+      : existingExpiresAt!;
 
     await db.publicOrder.update({
       where: { orderCode: code },
@@ -68,14 +86,32 @@ export async function POST(
           gatewayProvider: instructions.provider,
           paymentLinkUrl: instructions.paymentLinkUrl || existingFulfillment.paymentLinkUrl || null,
           gatewayMode: instructions.operationalState,
+          paymentExpiresAt: finalExpiresAt,
+          paymentExpiryMinutes: instructions.expiryMinutes,
         } as never,
+        ...(renewExpiry
+          ? {
+              auditLogs: {
+                create: {
+                  actorName: order.customerName,
+                  action: "RENEW_PAYMENT_EXPIRY",
+                  beforeStatus: order.paymentGateStatus,
+                  afterStatus: order.paymentGateStatus,
+                  note: `Klien memperbarui batas waktu pembayaran (${methodCode}) hingga ${finalExpiresAt}`,
+                },
+              },
+            }
+          : {}),
       },
     });
 
     return NextResponse.json({
       success: true,
       orderCode: order.orderCode,
-      instructions,
+      instructions: {
+        ...instructions,
+        expiresAt: finalExpiresAt,
+      },
     });
   } catch (err: unknown) {
     console.error("[Gateway Session API Error]:", err);

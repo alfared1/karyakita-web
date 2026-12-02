@@ -15,6 +15,10 @@ import {
   getPaymentMethodByCode,
   estimateGatewayFee,
 } from "@/config/payment-methods";
+import {
+  getMethodExpiryMinutes,
+  computePaymentExpiresAt,
+} from "@/lib/payment/expiry";
 
 export type PaymentMode = "MANUAL_BANK_SYARIAH" | "AUTO_GATEWAY";
 export type GatewayOperationalState =
@@ -41,8 +45,6 @@ export interface PaymentInstructions {
   methodName: string;
   isLiveGateway: boolean;
   bank: BankConfig;
-  qrisUrl?: string;
-  qrisString?: string;
   vaNumber?: string;
   paymentLinkUrl?: string;
   snapToken?: string;
@@ -52,6 +54,7 @@ export interface PaymentInstructions {
     label: string;
   };
   expiryMinutes: number;
+  expiresAt: string;
   message: string;
   steps: string[];
 }
@@ -108,8 +111,6 @@ export function getGatewayEnvironmentStatus(): GatewayEnvironmentStatus {
 
 function mapMethodToMidtransPayments(methodCode: PaymentMethodCode): string[] {
   switch (methodCode) {
-    case "QRIS":
-      return ["other_qris", "qris"];
     case "GOPAY":
       return ["gopay"];
     case "SHOPEEPAY":
@@ -134,14 +135,12 @@ function mapMethodToMidtransPayments(methodCode: PaymentMethodCode): string[] {
     case "VA_BSI":
       return ["other_va", "permata_va"];
     default:
-      return ["other_qris", "gopay", "shopeepay", "bca_va", "bni_va", "bri_va", "echannel"];
+      return ["gopay", "shopeepay", "bca_va", "bni_va", "bri_va", "echannel"];
   }
 }
 
 function mapMethodToXenditMethods(methodCode: PaymentMethodCode): string[] {
   switch (methodCode) {
-    case "QRIS":
-      return ["QRIS"];
     case "GOPAY":
       return ["GOPAY"];
     case "DANA":
@@ -165,7 +164,7 @@ function mapMethodToXenditMethods(methodCode: PaymentMethodCode): string[] {
     case "VA_PERMATA":
       return ["PERMATA"];
     default:
-      return ["QRIS", "DANA", "OVO", "SHOPEEPAY", "LINKAJA", "BRI", "MANDIRI", "BNI", "BCA", "BSI", "PERMATA"];
+      return ["DANA", "OVO", "SHOPEEPAY", "LINKAJA", "BRI", "MANDIRI", "BNI", "BCA", "BSI", "PERMATA"];
   }
 }
 
@@ -177,6 +176,8 @@ export async function createGatewayPaymentSession(
   const envStatus = getGatewayEnvironmentStatus();
   const feeEstimate = estimateGatewayFee(params.amountIdr, methodCode);
   const bankConfig = envStatus.settlementAccount;
+  const expiryMinutes = getMethodExpiryMinutes(methodCode);
+  const expiresAt = computePaymentExpiresAt(expiryMinutes);
 
   // 1. Jika memilih Transfer Langsung BSI (Selalu aktif 0% biaya)
   if (methodCode === "BSI_DIRECT") {
@@ -189,7 +190,8 @@ export async function createGatewayPaymentSession(
       isLiveGateway: false,
       bank: bankConfig,
       feeEstimate,
-      expiryMinutes: 1440,
+      expiryMinutes,
+      expiresAt,
       message: `Transfer tepat sejumlah Rp${params.amountIdr.toLocaleString(
         "id-ID"
       )} ke ${bankConfig.bankName} No. Rekening ${bankConfig.accountNo} a.n. ${bankConfig.accountHolder} (0% biaya gateway).`,
@@ -236,6 +238,10 @@ export async function createGatewayPaymentSession(
             },
           ],
           custom_field1: params.orderCode,
+          expiry: {
+            unit: "minute",
+            duration: expiryMinutes,
+          },
         }),
       });
 
@@ -252,7 +258,8 @@ export async function createGatewayPaymentSession(
           paymentLinkUrl: snapJson.redirect_url,
           snapToken: snapJson.token,
           feeEstimate,
-          expiryMinutes: 60,
+          expiryMinutes,
+          expiresAt,
           message: `Payment Link resmi via Midtrans untuk metode ${methodDef.shortName} telah dibuat.`,
           steps: methodDef.stepsGatewayAuto,
         };
@@ -280,6 +287,7 @@ export async function createGatewayPaymentSession(
           description: params.description,
           currency: "IDR",
           payment_methods: mapMethodToXenditMethods(methodCode),
+          invoice_duration: expiryMinutes * 60,
           customer: {
             given_names: params.customerName,
             email: params.customerEmail,
@@ -306,7 +314,8 @@ export async function createGatewayPaymentSession(
           bank: bankConfig,
           paymentLinkUrl: xenditJson.invoice_url,
           feeEstimate,
-          expiryMinutes: 1440,
+          expiryMinutes,
+          expiresAt,
           message: `Payment Link Xendit untuk ${methodDef.shortName} berhasil diterbitkan.`,
           steps: methodDef.stepsGatewayAuto,
         };
@@ -333,7 +342,8 @@ export async function createGatewayPaymentSession(
     bank: bankConfig,
     vaNumber: simulatedVa,
     feeEstimate,
-    expiryMinutes: 1440,
+    expiryMinutes,
+    expiresAt,
     message: `Saat integrasi otomatis ${methodDef.shortName} sedang menuntaskan proses aktivasi KYB/KYC, Anda dapat langsung membayar via aplikasi ${methodDef.shortName} menuju rekening utama BSI ${bankConfig.accountNo} a.n. ${bankConfig.accountHolder}.`,
     steps: methodDef.stepsDirectFallback,
   };

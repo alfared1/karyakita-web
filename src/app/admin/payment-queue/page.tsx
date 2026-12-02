@@ -39,10 +39,11 @@ export default function AdminPaymentQueuePage() {
     waiting: 0,
     verified: 0,
     rejected: 0,
+    cancelled: 0,
   });
 
   const [activeFilter, setActiveFilter] = useState<
-    "all" | "VERIFYING_PROOF" | "waiting" | "verified" | "REJECTED_PROOF"
+    "all" | "VERIFYING_PROOF" | "waiting" | "verified" | "REJECTED_PROOF" | "CANCELLED"
   >("VERIFYING_PROOF");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PublicOrderDTO | null>(null);
@@ -198,6 +199,7 @@ export default function AdminPaymentQueuePage() {
     if (activeFilter === "all") return true;
     if (activeFilter === "VERIFYING_PROOF") return o.paymentGateStatus === "VERIFYING_PROOF";
     if (activeFilter === "REJECTED_PROOF") return o.paymentGateStatus === "REJECTED_PROOF";
+    if (activeFilter === "CANCELLED") return o.paymentGateStatus === "CANCELLED";
     if (activeFilter === "waiting")
       return (
         o.paymentGateStatus === "WAITING_FULL_100" ||
@@ -373,6 +375,17 @@ export default function AdminPaymentQueuePage() {
               }`}
             >
               Ditolak ({counts.rejected})
+            </button>
+
+            <button
+              onClick={() => setActiveFilter("CANCELLED")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                activeFilter === "CANCELLED"
+                  ? "bg-gray-700 text-white"
+                  : "bg-white text-[#6B7280] border border-[#CFE0D8] hover:bg-gray-50"
+              }`}
+            >
+              Dibatalkan ({counts.cancelled})
             </button>
 
             <button

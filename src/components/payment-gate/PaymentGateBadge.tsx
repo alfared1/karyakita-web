@@ -9,6 +9,7 @@ import {
   Hourglass,
   CheckCircle2,
   AlertTriangle,
+  XCircle,
 } from "lucide-react";
 import { PaymentGateStatus, STATUS_CONFIG } from "@/types/payment-gate";
 
@@ -44,6 +45,8 @@ export function PaymentGateBadge({
         return <CheckCircle2 className={iconSize} />;
       case "AlertTriangle":
         return <AlertTriangle className={iconSize} />;
+      case "XCircle":
+        return <XCircle className={iconSize} />;
       default:
         return <Clock className={iconSize} />;
     }

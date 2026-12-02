@@ -54,7 +54,7 @@ export function AdminGatewayConsole({
 
   // Calculator State
   const [calcAmount, setCalcAmount] = useState("1250000");
-  const [calcMethod, setCalcMethod] = useState<PaymentMethodCode>("QRIS");
+  const [calcMethod, setCalcMethod] = useState<PaymentMethodCode>("GOPAY");
 
   // Sandbox Simulator State
   const waitingOrders = orders.filter(
@@ -67,7 +67,7 @@ export function AdminGatewayConsole({
   const [selectedOrderCode, setSelectedOrderCode] = useState(
     waitingOrders[0]?.orderCode || ""
   );
-  const [simMethod, setSimMethod] = useState<PaymentMethodCode>("QRIS");
+  const [simMethod, setSimMethod] = useState<PaymentMethodCode>("GOPAY");
   const [isSimulating, setIsSimulating] = useState(false);
   const [simResult, setSimResult] = useState<{
     ok: boolean;
@@ -257,7 +257,7 @@ export function AdminGatewayConsole({
                 Uji Coba Mode Sandbox (Simulasi Webhook Settlement)
               </h3>
               <p className="text-[11px] text-[#6B7280]">
-                Simulasikan notifikasi sukses dari QRIS / E-Wallet / Virtual Account untuk menguji sinkronisasi ke KaryaKita Hub.
+                Simulasikan notifikasi sukses dari E-Wallet / Virtual Account untuk menguji sinkronisasi ke KaryaKita Hub.
               </p>
             </div>
           </div>
@@ -343,7 +343,7 @@ export function AdminGatewayConsole({
                 Kalkulator Estimasi MDR &amp; Settlement Bersih
               </h3>
               <p className="text-[11px] text-[#6B7280]">
-                Hitung estimasi potongan Merchant Discount Rate (MDR) untuk QRIS 0,7%, E-Wallet 1,5%–2%, &amp; VA Rp4.000–Rp4.500.
+                Hitung estimasi potongan Merchant Discount Rate (MDR) untuk E-Wallet 1,5%–2% &amp; VA Rp4.000–Rp4.500.
               </p>
             </div>
           </div>
@@ -433,7 +433,6 @@ export function AdminGatewayConsole({
                 {p.strength}
               </p>
               <div className="pt-2 border-t border-gray-200 text-[10px] space-y-0.5 text-gray-600">
-                <p>• QRIS: <b>{p.mdrRates.qris}</b></p>
                 <p>• E-Wallet: <b>{p.mdrRates.ewallet}</b></p>
                 <p>• VA Bank: <b>{p.mdrRates.virtualAccount}</b></p>
                 <p>• Settlement: <b>{p.settlementSla}</b></p>

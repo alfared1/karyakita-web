@@ -87,6 +87,7 @@ export async function GET(req: NextRequest) {
             o.paymentGateStatus === "PAID_100_VERIFIED"
         ).length,
         rejected: formattedOrders.filter((o) => o.paymentGateStatus === "REJECTED_PROOF").length,
+        cancelled: formattedOrders.filter((o) => o.paymentGateStatus === "CANCELLED").length,
       },
     });
   } catch (err: unknown) {

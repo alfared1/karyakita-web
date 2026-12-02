@@ -222,6 +222,7 @@ function ProjectMonitoringContent({
     data.paymentGateStatus === "PAID_100_VERIFIED" ||
     data.paymentGateStatus === "WAITING_FINAL_50";
   const isPaid100 = data.paymentGateStatus === "PAID_100_VERIFIED";
+  const isCancelled = data.paymentGateStatus === "CANCELLED";
 
   return (
     <div className="min-h-screen bg-[#F8FAF9] text-[#1F2937] flex flex-col">
@@ -276,14 +277,18 @@ function ProjectMonitoringContent({
                 </span>
                 <span
                   className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                    isPaid100
+                    isCancelled
+                      ? "bg-red-100 text-red-800"
+                      : isPaid100
                       ? "bg-emerald-100 text-emerald-800"
                       : isDpVerified
                       ? "bg-sky-100 text-sky-800"
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {isPaid100
+                  {isCancelled
+                    ? "Pembayaran Dibatalkan"
+                    : isPaid100
                     ? "Lunas 100% (Handoff Ready)"
                     : isDpVerified
                     ? "DP 50% Disahkan (Pengerjaan Aktif)"

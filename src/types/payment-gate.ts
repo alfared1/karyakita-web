@@ -10,7 +10,8 @@ export type PaymentGateStatus =
   | "DP_50_VERIFIED"
   | "WAITING_FINAL_50"
   | "PAID_100_VERIFIED"
-  | "REJECTED_PROOF";
+  | "REJECTED_PROOF"
+  | "CANCELLED";
 
 export type PaymentScheme = "B2B_SPLIT_50_50" | "PUBLIC_FULL_100";
 
@@ -23,7 +24,7 @@ export interface StatusMeta {
   hexBg: string;
   hexText: string;
   hexBorder: string;
-  iconName: "Lock" | "Clock" | "FileSearch" | "ShieldCheck" | "Hourglass" | "CheckCircle2" | "AlertTriangle";
+  iconName: "Lock" | "Clock" | "FileSearch" | "ShieldCheck" | "Hourglass" | "CheckCircle2" | "AlertTriangle" | "XCircle";
   description: string;
 }
 
@@ -111,6 +112,18 @@ export const STATUS_CONFIG: Record<PaymentGateStatus, StatusMeta> = {
     hexBorder: "#F87171",
     iconName: "AlertTriangle",
     description: "Bukti transfer tidak cocok atau buram. Silakan unggah bukti yang benar.",
+  },
+  CANCELLED: {
+    code: "CANCELLED",
+    label: "Pembayaran Dibatalkan",
+    bgClass: "bg-[#F3F4F6]",
+    textClass: "text-[#4B5563]",
+    borderClass: "border-[#D1D5DB]",
+    hexBg: "#F3F4F6",
+    hexText: "#4B5563",
+    hexBorder: "#D1D5DB",
+    iconName: "XCircle",
+    description: "Pesanan dan tagihan pembayaran telah dibatalkan oleh klien atau admin.",
   },
 };
 
@@ -220,6 +233,11 @@ export interface PublicOrderDTO {
     paymentLinkUrl?: string;
     gatewayMode?: string;
     sandboxSimulated?: boolean;
+    paymentExpiresAt?: string;
+    paymentExpiryMinutes?: number;
+    cancelledAt?: string;
+    cancelReason?: string;
+    cancelledBy?: string;
   } | null;
   createdAt: string;
   updatedAt: string;

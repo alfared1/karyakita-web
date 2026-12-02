@@ -19,6 +19,7 @@ import {
   BankTransferCard,
   PaymentMethodPicker,
   PaymentProofUploader,
+  CancelPaymentButton,
 } from "@/components/payment-gate";
 import { formatRupiah } from "@/types/payment-gate";
 import { PaymentMethodCode } from "@/config/payment-methods";
@@ -41,6 +42,7 @@ export default function DaftarAIAcademyPage() {
   const [createdOrder, setCreatedOrder] = useState<{
     orderCode: string;
     requiredAmountIdr: number;
+    paymentExpiresAt?: string;
   } | null>(null);
 
   const ticketPrice = ticketOption === "batch1_promo" ? 25000 : 75000;
@@ -86,6 +88,7 @@ export default function DaftarAIAcademyPage() {
       setCreatedOrder({
         orderCode: json.orderCode,
         requiredAmountIdr: json.requiredAmountIdr,
+        paymentExpiresAt: json.paymentExpiresAt,
       });
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Terjadi kesalahan sistem");
@@ -388,6 +391,7 @@ export default function DaftarAIAcademyPage() {
               orderCode={createdOrder.orderCode}
               requiredAmountIdr={createdOrder.requiredAmountIdr}
               initialMethodCode={preferredMethod}
+              initialExpiresAt={createdOrder.paymentExpiresAt}
               title="Instruksi Pembayaran Tiket AI Academy"
             />
 
@@ -396,6 +400,14 @@ export default function DaftarAIAcademyPage() {
               orderCode={createdOrder.orderCode}
               expectedAmountIdr={createdOrder.requiredAmountIdr}
               onSuccess={() => {
+                router.push(`/status/${createdOrder.orderCode}`);
+              }}
+            />
+
+            {/* Opsi Batalkan Pembayaran */}
+            <CancelPaymentButton
+              orderCode={createdOrder.orderCode}
+              onCancelled={() => {
                 router.push(`/status/${createdOrder.orderCode}`);
               }}
             />

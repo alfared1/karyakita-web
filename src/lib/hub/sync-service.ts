@@ -86,6 +86,7 @@ export async function syncOrderToHub(
     const todayStr = new Date().toISOString().split("T")[0];
     const isVerified =
       currentStatus === "DP_50_VERIFIED" || currentStatus === "PAID_100_VERIFIED";
+    const isCancelled = currentStatus === "CANCELLED";
 
     // Muat main_state dari database studio_state
     const row = await db.studioState.findUnique({
@@ -166,7 +167,7 @@ export async function syncOrderToHub(
       targetUnitId: unitInfo.hubUnitId,
       estimatedValueIdr: contractValue,
       picId: unitInfo.defaultPicId,
-      stage: isVerified ? "CONVERTED" : "NEGOTIATION",
+      stage: isVerified ? "CONVERTED" : isCancelled ? "CANCELLED" : "NEGOTIATION",
       contactName: order.customerName,
       contactEmail: order.customerEmail,
       contactPhone: order.customerWhatsapp,
@@ -224,8 +225,16 @@ export async function syncOrderToHub(
     // 4. Catat Audit Log di Hub OS
     state.auditLogs.unshift({
       id: `aud-sync-${now}-${Math.random().toString(36).slice(2, 6)}`,
-      actorName: isVerified ? "Novita Rani (CFO)" : "Sistem Integrasi Web",
-      action: isVerified ? "PAYMENT_GATE_VERIFIED" : "PROJECT_SYNCED",
+      actorName: isVerified
+        ? "Novita Rani (CFO)"
+        : isCancelled
+        ? "Klien / CFO"
+        : "Sistem Integrasi Web",
+      action: isVerified
+        ? "PAYMENT_GATE_VERIFIED"
+        : isCancelled
+        ? "PAYMENT_CANCELLED"
+        : "PROJECT_SYNCED",
       entity: `Project: ${projectData.title}`,
       details: `Sinkronisasi otomatis portal web: status ${currentStatus}, nilai Rp${contractValue.toLocaleString(
         "id-ID"

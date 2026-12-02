@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check, Download, Sparkles } from "lucide-react";
+import { Check, Download, Sparkles, XCircle } from "lucide-react";
 import { PaymentGateStatus, PaymentScheme, formatRupiah } from "@/types/payment-gate";
 
 interface PaymentProgressStepperProps {
@@ -19,6 +19,26 @@ export function PaymentProgressStepper({
   requiredAmountIdr = 75000,
   className = "",
 }: PaymentProgressStepperProps) {
+  if (status === "CANCELLED") {
+    return (
+      <div className={`w-full rounded-2xl bg-red-50/70 border border-red-200 p-5 sm:p-6 shadow-xs ${className}`}>
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+            <XCircle className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-red-900 uppercase tracking-wider">
+              Transaksi &amp; Pembayaran Dibatalkan
+            </p>
+            <p className="text-xs text-red-700 mt-0.5">
+              Tagihan sebesar <b className="tabular-nums">{formatRupiah(requiredAmountIdr)}</b> telah dibatalkan. Anda tidak perlu melakukan transfer apa pun untuk tiket ini.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (scheme === "PUBLIC_FULL_100") {
     // Mode Publik 2 Langkah (AI Academy)
     const isStep1Done =

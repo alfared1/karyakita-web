@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Building2, QrCode, Wallet, Landmark, ShieldCheck } from "lucide-react";
+import { Building2, Wallet, Landmark, ShieldCheck } from "lucide-react";
 import {
   PAYMENT_METHODS,
   PaymentMethodCode,
@@ -27,8 +27,6 @@ export function PaymentMethodPicker({
     switch (cat) {
       case "bsi_direct":
         return Building2;
-      case "qris":
-        return QrCode;
       case "ewallet":
         return Wallet;
       default:

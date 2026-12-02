@@ -15,8 +15,9 @@ import {
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import { BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
 import { buildWhatsAppUrl } from "@/config/contacts";
-import { PaymentMethodPicker } from "@/components/payment-gate";
+import { PaymentMethodPicker, CancelPaymentButton } from "@/components/payment-gate";
 import { PaymentMethodCode } from "@/config/payment-methods";
+import { formatDeadlineWib } from "@/lib/payment/expiry";
 
 interface ServicePreset {
   id: string;
@@ -99,6 +100,7 @@ function OrderFormContent() {
     portalToken: string;
     contractValueIdr: number;
     requiredAmountIdr: number;
+    paymentExpiresAt?: string;
   } | null>(null);
 
   const handleUnitChange = (unitKey: string) => {
@@ -151,6 +153,7 @@ function OrderFormContent() {
         portalToken: json.portalToken,
         contractValueIdr: contractValue,
         requiredAmountIdr: dpAmount,
+        paymentExpiresAt: json.paymentExpiresAt,
       });
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Terjadi kesalahan sistem");
@@ -420,6 +423,14 @@ function OrderFormContent() {
                 {formatRupiah(successData.requiredAmountIdr)}
               </span>
             </div>
+            {successData.paymentExpiresAt && (
+              <div className="flex justify-between items-center pb-3 border-b border-gray-200">
+                <span className="text-xs text-gray-500">Batas Waktu Pembayaran:</span>
+                <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                  {formatDeadlineWib(successData.paymentExpiresAt)}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between items-center">
               <span className="text-xs text-gray-500">Tautan Portal Pembayaran Klien:</span>
               <Link
@@ -459,6 +470,14 @@ function OrderFormContent() {
                 <span>Pantau Status Tiket Order</span>
               </Link>
             )}
+
+            <CancelPaymentButton
+              variant="button"
+              orderCode={successData.orderCode}
+              portalToken={successData.portalToken}
+              onCancelled={() => setSuccessData(null)}
+              className="w-full sm:w-auto min-h-[44px]"
+            />
           </div>
         </div>
       )}

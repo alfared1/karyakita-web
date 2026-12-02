@@ -6,7 +6,6 @@ import {
   Check,
   Building2,
   ShieldCheck,
-  QrCode,
   Wallet,
   Landmark,
   ExternalLink,
@@ -22,6 +21,8 @@ import {
   estimateGatewayFee,
   getPaymentMethodByCode,
 } from "@/config/payment-methods";
+import { PaymentCountdownTimer } from "./PaymentCountdownTimer";
+import { computePaymentExpiresAt, getMethodExpiryMinutes } from "@/lib/payment/expiry";
 
 interface GatewaySessionResponse {
   mode: string;
@@ -30,6 +31,7 @@ interface GatewaySessionResponse {
   isLiveGateway: boolean;
   paymentLinkUrl?: string;
   vaNumber?: string;
+  expiresAt?: string;
   message: string;
   steps: string[];
 }
@@ -41,6 +43,8 @@ interface BankTransferCardProps {
   title?: string;
   allowGatewayTab?: boolean;
   initialMethodCode?: string | null;
+  initialExpiresAt?: string | null;
+  onExpiryRenewed?: () => void;
 }
 
 const CATEGORY_TABS: Array<{
@@ -54,12 +58,6 @@ const CATEGORY_TABS: Array<{
     label: "BSI Direct",
     subLabel: "0% Admin",
     icon: Building2,
-  },
-  {
-    id: "qris",
-    label: "QRIS",
-    subLabel: "Semua App",
-    icon: QrCode,
   },
   {
     id: "ewallet",
@@ -82,6 +80,8 @@ export function BankTransferCard({
   title = "Instruksi Pembayaran Resmi KaryaKita",
   allowGatewayTab = true,
   initialMethodCode = "BSI_DIRECT",
+  initialExpiresAt = null,
+  onExpiryRenewed,
 }: BankTransferCardProps) {
   const initialDef = getPaymentMethodByCode(initialMethodCode);
   const [activeCategory, setActiveCategory] = useState<PaymentCategoryId>(
@@ -97,6 +97,11 @@ export function BankTransferCard({
   const [isLoadingGateway, setIsLoadingGateway] = useState(false);
   const [gatewaySession, setGatewaySession] =
     useState<GatewaySessionResponse | null>(null);
+  const [expiresAtIso, setExpiresAtIso] = useState<string>(
+    () =>
+      initialExpiresAt ||
+      computePaymentExpiresAt(getMethodExpiryMinutes(initialDef.code))
+  );
 
   const activeDef = getPaymentMethodByCode(selectedMethod);
   const feeInfo = estimateGatewayFee(requiredAmountIdr, selectedMethod);
@@ -111,9 +116,15 @@ export function BankTransferCard({
     setSelectedMethod(def.code);
   }, [initialMethodCode]);
 
+  useEffect(() => {
+    if (initialExpiresAt) {
+      setExpiresAtIso(initialExpiresAt);
+    }
+  }, [initialExpiresAt]);
+
   const syncMethodWithGateway = async (methodCode: PaymentMethodCode) => {
     setSelectedMethod(methodCode);
-    if (!orderCode || methodCode === "BSI_DIRECT") {
+    if (!orderCode) {
       setGatewaySession(null);
       return;
     }
@@ -128,6 +139,9 @@ export function BankTransferCard({
       const json = await res.json();
       if (res.ok && json.instructions) {
         setGatewaySession(json.instructions);
+        if (json.instructions.expiresAt) {
+          setExpiresAtIso(json.instructions.expiresAt);
+        }
       } else {
         setGatewaySession(null);
       }
@@ -172,7 +186,7 @@ export function BankTransferCard({
           <div>
             <h3 className="text-sm font-bold text-[#0F4C3A]">{title}</h3>
             <p className="text-[11px] text-[#4B5563]">
-              Rekening Utama BSI · QRIS · GoPay, DANA, OVO, ShopeePay, LinkAja · VA Bank
+              Rekening Utama BSI · GoPay, DANA, OVO, ShopeePay, LinkAja · VA Bank Negara &amp; Swasta
             </p>
           </div>
         </div>
@@ -185,7 +199,7 @@ export function BankTransferCard({
 
       {/* Category Switch Tabs */}
       {allowGatewayTab && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-[#CFE0D8] bg-[#F8FAF9]">
+        <div className="grid grid-cols-3 border-b border-[#CFE0D8] bg-[#F8FAF9]">
           {CATEGORY_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeCategory === tab.id;
@@ -243,6 +257,20 @@ export function BankTransferCard({
               })}
             </div>
           </div>
+        )}
+
+        {/* Live Payment Expiry / Countdown Timer */}
+        {orderCode && (
+          <PaymentCountdownTimer
+            orderCode={orderCode}
+            expiresAtIso={expiresAtIso}
+            methodCode={selectedMethod}
+            methodShortName={activeDef.shortName}
+            onRenewed={(newExpiresAt) => {
+              setExpiresAtIso(newExpiresAt);
+              onExpiryRenewed?.();
+            }}
+          />
         )}
 
         {/* Box Nominal Wajib Transfer */}

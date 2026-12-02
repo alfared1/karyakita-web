@@ -16,6 +16,7 @@ enum PaymentGateStatus {
   WAITING_FINAL_50
   PAID_100_VERIFIED
   REJECTED_PROOF
+  CANCELLED
 }
 
 enum PaymentScheme {

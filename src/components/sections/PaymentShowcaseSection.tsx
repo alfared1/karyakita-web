@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import {
   Building2,
-  QrCode,
   Wallet,
   Landmark,
   ShieldCheck,
@@ -44,12 +43,12 @@ export function PaymentShowcaseSection() {
             Kemudahan Pembayaran Multi-Kanal Berstandar Amanah
           </h2>
           <p className="text-sm sm:text-base text-[#4B5563]">
-            Bayar langsung ke rekening syariah resmi studio (0% biaya admin) atau pilih QRIS, E-Wallet populer, dan Virtual Account bank negara maupun swasta.
+            Bayar langsung ke rekening syariah resmi studio (0% biaya admin) atau pilih E-Wallet populer dan Virtual Account bank negara maupun swasta.
           </p>
         </div>
 
-        {/* Grid 4 Pilar Kanal Pembayaran */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* Grid 3 Pilar Kanal Pembayaran */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* 1. Rekening BSI Utama */}
           <div className="rounded-2xl bg-[#0F4C3A] text-white p-6 shadow-lg flex flex-col justify-between space-y-4">
             <div className="space-y-3">
@@ -86,44 +85,7 @@ export function PaymentShowcaseSection() {
             </p>
           </div>
 
-          {/* 2. QRIS Nasional */}
-          <div className="rounded-2xl bg-white border border-[#CFE0D8] p-6 shadow-xs flex flex-col justify-between space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center">
-                  <QrCode className="w-5 h-5" />
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-                  MDR ~0,7%
-                </span>
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-[#1F2937]">
-                  QRIS Nasional All-Payment
-                </h3>
-                <p className="text-xs text-[#6B7280] mt-0.5">
-                  Mendukung seluruh aplikasi pembayaran QRIS Indonesia.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {["GoPay", "DANA", "OVO", "ShopeePay", "LinkAja", "m-Banking"].map(
-                  (tag) => (
-                    <span
-                      key={tag}
-                      className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F8FAF9] border border-[#CFE0D8] text-[#374151]"
-                    >
-                      {tag}
-                    </span>
-                  )
-                )}
-              </div>
-            </div>
-            <p className="text-[11px] text-[#4B5563]">
-              Terintegrasi Payment Link &amp; Webhook status otomatis.
-            </p>
-          </div>
-
-          {/* 3. Dompet Digital (E-Wallet) */}
+          {/* 2. Dompet Digital (E-Wallet) */}
           <div className="rounded-2xl bg-white border border-[#CFE0D8] p-6 shadow-xs flex flex-col justify-between space-y-4">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
