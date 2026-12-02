@@ -1,25 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { checkRateLimit, generatePortalToken } from "@/lib/payment/order-utils";
 import {
-  checkRateLimit,
-  generatePortalToken,
-} from "@/lib/payment/order-utils";
+  getMayarConfig,
+  MAYAR_ACADEMY_BATCH_CATALOG,
+} from "@/config/mayar";
 import {
-  createSnapTransaction,
-  getMidtransConfig,
-  MidtransApiError,
-} from "@/lib/midtrans/client";
+  createMayarPaymentRequest,
+  MayarApiError,
+} from "@/lib/mayar/client";
 import { computePaymentExpiresAt } from "@/lib/payment/expiry";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
-
-/**
- * Katalog harga resmi sisi server (Mencegah manipulasi nominal dari browser).
- */
-const SERVER_ACADEMY_BATCH_PRICES: Record<string, { price: number; label: string }> = {
-  batch1_promo: { price: 25000, label: "Tiket AI Academy Batch 1 (Early Bird Promo)" },
-  regular: { price: 75000, label: "Tiket AI Academy (Reguler)" },
-};
 
 const SERVER_B2B_CATALOG_PRICES: Record<string, { price: number; label: string }> = {
   "design-starter": { price: 500000, label: "Starter Brand Asset" },
@@ -40,12 +32,10 @@ const SERVER_B2B_CATALOG_PRICES: Record<string, { price: number; label: string }
   "bundle-fullstack": { price: 4500000, label: "Paket Full Venture Transformation" },
 };
 
-const createMidtransSchema = z.object({
-  // Opsi 1: Checkout untuk order yang sudah ada (mis. dari /pay/[token] atau /status/[orderCode])
+const createMayarSchema = z.object({
   portalToken: z.string().optional(),
   orderCode: z.string().optional(),
 
-  // Opsi 2: Membuat order baru sekaligus transaksi Snap
   scheme: z.enum(["PUBLIC_FULL_100", "B2B_SPLIT_50_50"]).default("PUBLIC_FULL_100"),
   unitCode: z.string().default("academy"),
   customerName: z.string().min(2, "Nama minimal 2 karakter").optional(),
@@ -72,8 +62,8 @@ function generateUniqueOrderCode(): string {
 }
 
 /**
- * POST /api/payment/midtrans/create
- * Membuat order (atau memuat order eksisting) & menerbitkan Midtrans Snap Token syariah.
+ * POST /api/payment/mayar/create
+ * Membuat atau memperbarui transaksi pembayaran Mayar (Mode PAYMENT_LINK atau HEADLESS_API V2)
  */
 export async function POST(req: NextRequest) {
   try {
@@ -82,7 +72,7 @@ export async function POST(req: NextRequest) {
       req.headers.get("x-real-ip") ||
       "127.0.0.1";
 
-    if (!checkRateLimit(ip, 20)) {
+    if (!checkRateLimit(ip, 25)) {
       return NextResponse.json(
         { error: "Terlalu banyak permintaan pembayaran. Mohon tunggu beberapa menit." },
         { status: 429 }
@@ -90,7 +80,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const parsed = createMidtransSchema.safeParse(body);
+    const parsed = createMayarSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues.map((i) => i.message).join(", ") },
@@ -99,17 +89,7 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data;
-    const midtransConfig = getMidtransConfig();
-    if (!midtransConfig.serverKey) {
-      return NextResponse.json(
-        {
-          error:
-            "Konfigurasi MIDTRANS_SERVER_KEY belum aktif di server. Silakan gunakan tab Transfer Manual Bank Syariah (BSI 7350300672) atau lengkapi API key Midtrans.",
-          code: "MIDTRANS_NOT_CONFIGURED",
-        },
-        { status: 503 }
-      );
-    }
+    const mayarConfig = getMayarConfig();
 
     // =========================================================================
     // KASUS A: Checkout untuk Order yang Sudah Ada (/pay/[token] / /status/[orderCode])
@@ -142,7 +122,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "DP 50% sudah lunas dan proyek sedang dikerjakan. Tagihan pelunasan 50% akan dibuka setelah tahap review selesai.",
+              "DP 50% sudah disahkan dan proyek sedang berjalan. Tagihan pelunasan 50% dibuka setelah tahap review selesai.",
           },
           { status: 400 }
         );
@@ -150,36 +130,52 @@ export async function POST(req: NextRequest) {
 
       const requiredAmount = Number(existingOrder.requiredAmountIdr);
       const isFinal50 = existingOrder.paymentGateStatus === "WAITING_FINAL_50";
-      const isRetry =
-        existingOrder.paymentGateStatus === "EXPIRED" ||
-        existingOrder.paymentGateStatus === "CANCELLED" ||
-        existingOrder.paymentGateStatus === "REJECTED_PROOF" ||
-        Boolean(existingOrder.snapToken);
 
-      const stageSuffix = isFinal50
-        ? `FIN-${Date.now().toString().slice(-4)}`
-        : isRetry
-        ? `R-${Date.now().toString().slice(-4)}`
-        : "";
-      const midtransOrderId = stageSuffix
-        ? `${existingOrder.orderCode}-${stageSuffix}`
-        : existingOrder.orderCode;
+      // Jika Payment Link Academy aktif di mode PAYMENT_LINK dan order adalah PUBLIC_FULL_100
+      if (
+        mayarConfig.mode === "PAYMENT_LINK" &&
+        existingOrder.scheme === "PUBLIC_FULL_100" &&
+        mayarConfig.academyPaymentLinkUrl &&
+        !mayarConfig.apiKey
+      ) {
+        return NextResponse.json({
+          success: true,
+          mode: "PAYMENT_LINK",
+          orderCode: existingOrder.orderCode,
+          portalToken: existingOrder.portalToken,
+          requiredAmountIdr: requiredAmount,
+          checkoutUrl: mayarConfig.academyPaymentLinkUrl,
+        });
+      }
+
+      if (!mayarConfig.apiKey) {
+        return NextResponse.json(
+          {
+            error:
+              "API Key Mayar (Headless V2) belum dipasang. Silakan gunakan tab Transfer Manual Bank Syariah (BSI 7350300672).",
+            code: "MAYAR_NOT_CONFIGURED",
+          },
+          { status: 503 }
+        );
+      }
 
       const expiryMinutes = 1440;
-      const snapRes = await createSnapTransaction({
-        orderCode: existingOrder.orderCode,
-        midtransOrderId,
-        grossAmountIdr: requiredAmount,
-        itemId: existingOrder.orderCode,
-        itemName: isFinal50
-          ? `Pelunasan 50% ${existingOrder.unitCode.toUpperCase()} (${existingOrder.orderCode})`
-          : existingOrder.scheme === "B2B_SPLIT_50_50"
-          ? `DP 50% ${existingOrder.unitCode.toUpperCase()} (${existingOrder.orderCode})`
-          : `Tiket ${existingOrder.unitCode.toUpperCase()} (${existingOrder.orderCode})`,
-        customerName: existingOrder.customerName,
-        customerEmail: existingOrder.customerEmail,
-        customerWhatsapp: existingOrder.customerWhatsapp,
-        expiryMinutes,
+      const paymentExpiresAt = computePaymentExpiresAt(expiryMinutes);
+      const redirectUrl = `${mayarConfig.appUrl}/status/${existingOrder.orderCode}?payment=verifying`;
+      const description = isFinal50
+        ? `[${existingOrder.orderCode}] Pelunasan 50% ${existingOrder.unitCode.toUpperCase()}`
+        : existingOrder.scheme === "B2B_SPLIT_50_50"
+        ? `[${existingOrder.orderCode}] DP 50% ${existingOrder.unitCode.toUpperCase()}`
+        : `[${existingOrder.orderCode}] Tiket ${existingOrder.unitCode.toUpperCase()}`;
+
+      const mayarRes = await createMayarPaymentRequest({
+        amount: requiredAmount,
+        name: existingOrder.customerName,
+        email: existingOrder.customerEmail,
+        mobile: existingOrder.customerWhatsapp,
+        description,
+        redirectUrl,
+        expiredAt: paymentExpiresAt,
       });
 
       const resetStatus =
@@ -195,34 +191,31 @@ export async function POST(req: NextRequest) {
 
       const existingFulfillment =
         (existingOrder.fulfillmentJson as Record<string, unknown> | null) || {};
-      const paymentExpiresAt = computePaymentExpiresAt(expiryMinutes);
 
       const updatedOrder = await db.publicOrder.update({
         where: { orderCode: existingOrder.orderCode },
         data: {
           paymentGateStatus: resetStatus,
-          snapToken: snapRes.snapToken,
-          snapRedirectUrl: snapRes.redirectUrl,
+          mayarTransactionId: mayarRes.mayarTransactionId,
+          checkoutUrl: mayarRes.checkoutUrl,
           fulfillmentJson: {
             ...existingFulfillment,
-            selectedPaymentMethod: "MIDTRANS_SNAP",
-            gatewayProvider: midtransConfig.isProduction
-              ? "Midtrans Production"
-              : "Midtrans Sandbox",
-            paymentLinkUrl: snapRes.redirectUrl,
-            gatewayMode: midtransConfig.isProduction
-              ? "PRODUCTION_GO_LIVE"
-              : "SANDBOX_READY",
+            selectedPaymentMethod: "MAYAR_V2",
+            gatewayProvider: mayarConfig.isProduction
+              ? "Mayar Production V2"
+              : "Mayar Sandbox V2",
+            paymentLinkUrl: mayarRes.checkoutUrl,
+            gatewayMode: mayarConfig.mode,
             paymentExpiresAt,
             paymentExpiryMinutes: expiryMinutes,
           } as never,
           auditLogs: {
             create: {
               actorName: existingOrder.customerName,
-              action: "CREATE_MIDTRANS_SNAP",
+              action: "CREATE_MAYAR_PAYMENT",
               beforeStatus: existingOrder.paymentGateStatus,
               afterStatus: resetStatus,
-              note: `Sesi Midtrans Snap (${midtransOrderId}) dibuat sebesar Rp${requiredAmount.toLocaleString("id-ID")}`,
+              note: `Tautan Mayar V2 dibuat (tx=${mayarRes.mayarTransactionId}) sebesar Rp${requiredAmount.toLocaleString("id-ID")}`,
             },
           },
         },
@@ -231,22 +224,23 @@ export async function POST(req: NextRequest) {
       try {
         await syncOrderToHub(updatedOrder);
       } catch (syncErr) {
-        console.warn("[Midtrans Create Hub Sync Warning]:", syncErr);
+        console.warn("[Mayar Create Hub Sync Warning]:", syncErr);
       }
 
       return NextResponse.json({
         success: true,
+        mode: "HEADLESS_API",
         orderCode: updatedOrder.orderCode,
         portalToken: updatedOrder.portalToken,
         requiredAmountIdr: requiredAmount,
-        snapToken: snapRes.snapToken,
-        redirectUrl: snapRes.redirectUrl,
+        checkoutUrl: mayarRes.checkoutUrl,
+        mayarTransactionId: mayarRes.mayarTransactionId,
         paymentExpiresAt,
       });
     }
 
     // =========================================================================
-    // KASUS B: Pembuatan Order Baru + Transaksi Snap (Hitung Nominal di Server)
+    // KASUS B: Pembuatan Order Baru + Payment Link / Headless API V2
     // =========================================================================
     if (!data.customerName || !data.customerWhatsapp || !data.customerEmail) {
       return NextResponse.json(
@@ -262,10 +256,10 @@ export async function POST(req: NextRequest) {
 
     if (data.scheme === "PUBLIC_FULL_100" || data.unitCode === "academy") {
       const batchKey =
-        data.batchId && SERVER_ACADEMY_BATCH_PRICES[data.batchId]
+        data.batchId && MAYAR_ACADEMY_BATCH_CATALOG[data.batchId]
           ? data.batchId
           : "batch1_promo";
-      const batchInfo = SERVER_ACADEMY_BATCH_PRICES[batchKey];
+      const batchInfo = MAYAR_ACADEMY_BATCH_CATALOG[batchKey];
       serverContractValue = batchInfo.price;
       serverRequiredAmount = batchInfo.price;
       itemLabel = batchInfo.label;
@@ -293,7 +287,6 @@ export async function POST(req: NextRequest) {
       serverRequiredAmount = Math.round(serverContractValue / 2);
     }
 
-    // Pastikan orderCode KK-YYYYMM-XXXX unik
     let orderCode = generateUniqueOrderCode();
     for (let attempt = 0; attempt < 5; attempt++) {
       const collision = await db.publicOrder.findUnique({
@@ -310,17 +303,84 @@ export async function POST(req: NextRequest) {
     const expiryMinutes = 1440;
     const paymentExpiresAt = computePaymentExpiresAt(expiryMinutes);
 
-    // Terbitkan Snap Transaction terlebih dahulu agar bila gagal tidak meninggalkan order yatim
-    const snapRes = await createSnapTransaction({
-      orderCode,
-      midtransOrderId: orderCode,
-      grossAmountIdr: serverRequiredAmount,
-      itemId: orderCode,
-      itemName: itemLabel || `Pembayaran KaryaKita (${orderCode})`,
-      customerName: data.customerName.trim(),
-      customerEmail: data.customerEmail.trim().toLowerCase(),
-      customerWhatsapp: data.customerWhatsapp.trim(),
-      expiryMinutes,
+    // Mode A: Payment Link cepat jika mode PAYMENT_LINK aktif & URL produk Academy terpasang
+    if (
+      mayarConfig.mode === "PAYMENT_LINK" &&
+      data.scheme === "PUBLIC_FULL_100" &&
+      mayarConfig.academyPaymentLinkUrl
+    ) {
+      const createdOrder = await db.publicOrder.create({
+        data: {
+          orderCode,
+          portalToken,
+          scheme: data.scheme,
+          unitCode: data.unitCode,
+          customerName: data.customerName.trim(),
+          customerWhatsapp: data.customerWhatsapp.trim(),
+          customerEmail: data.customerEmail.trim().toLowerCase(),
+          organization: data.organization?.trim() || null,
+          notes: computedNotes || null,
+          contractValueIdr: BigInt(serverContractValue),
+          requiredAmountIdr: BigInt(serverRequiredAmount),
+          paymentGateStatus: initialStatus,
+          checkoutUrl: mayarConfig.academyPaymentLinkUrl,
+          fulfillmentJson: {
+            selectedPaymentMethod: "MAYAR_PAYMENT_LINK",
+            gatewayProvider: "Mayar Payment Link",
+            paymentLinkUrl: mayarConfig.academyPaymentLinkUrl,
+            gatewayMode: "PAYMENT_LINK",
+            paymentExpiresAt,
+            paymentExpiryMinutes: expiryMinutes,
+          },
+          auditLogs: {
+            create: {
+              actorName: data.customerName.trim(),
+              action: "CREATE_ORDER_MAYAR_LINK",
+              beforeStatus: null,
+              afterStatus: initialStatus,
+              note: `Order dibuat (${orderCode}) via Mayar Payment Link senilai Rp${serverRequiredAmount.toLocaleString("id-ID")}`,
+            },
+          },
+        },
+      });
+
+      try {
+        await syncOrderToHub(createdOrder);
+      } catch (syncErr) {
+        console.warn("[Mayar Payment Link Hub Sync Warning]:", syncErr);
+      }
+
+      return NextResponse.json({
+        success: true,
+        mode: "PAYMENT_LINK",
+        orderCode: createdOrder.orderCode,
+        portalToken: createdOrder.portalToken,
+        requiredAmountIdr: serverRequiredAmount,
+        checkoutUrl: mayarConfig.academyPaymentLinkUrl,
+        paymentExpiresAt,
+      });
+    }
+
+    // Mode B: Mayar Headless API V2
+    if (!mayarConfig.apiKey) {
+      return NextResponse.json(
+        {
+          error:
+            "Konfigurasi MAYAR_API_KEY / NEXT_PUBLIC_MAYAR_ACADEMY_URL belum dipasang. Silakan gunakan Transfer Manual Bank Syariah (BSI 7350300672).",
+          code: "MAYAR_NOT_CONFIGURED",
+        },
+        { status: 503 }
+      );
+    }
+
+    const mayarRes = await createMayarPaymentRequest({
+      amount: serverRequiredAmount,
+      name: data.customerName.trim(),
+      email: data.customerEmail.trim().toLowerCase(),
+      mobile: data.customerWhatsapp.trim(),
+      description: `[${orderCode}] ${itemLabel}`,
+      redirectUrl: `${mayarConfig.appUrl}/status/${orderCode}?payment=verifying`,
+      expiredAt: paymentExpiresAt,
     });
 
     const createdOrder = await db.publicOrder.create({
@@ -337,27 +397,25 @@ export async function POST(req: NextRequest) {
         contractValueIdr: BigInt(serverContractValue),
         requiredAmountIdr: BigInt(serverRequiredAmount),
         paymentGateStatus: initialStatus,
-        snapToken: snapRes.snapToken,
-        snapRedirectUrl: snapRes.redirectUrl,
+        mayarTransactionId: mayarRes.mayarTransactionId,
+        checkoutUrl: mayarRes.checkoutUrl,
         fulfillmentJson: {
-          selectedPaymentMethod: "MIDTRANS_SNAP",
-          gatewayProvider: midtransConfig.isProduction
-            ? "Midtrans Production"
-            : "Midtrans Sandbox",
-          paymentLinkUrl: snapRes.redirectUrl,
-          gatewayMode: midtransConfig.isProduction
-            ? "PRODUCTION_GO_LIVE"
-            : "SANDBOX_READY",
+          selectedPaymentMethod: "MAYAR_V2",
+          gatewayProvider: mayarConfig.isProduction
+            ? "Mayar Production V2"
+            : "Mayar Sandbox V2",
+          paymentLinkUrl: mayarRes.checkoutUrl,
+          gatewayMode: "HEADLESS_API",
           paymentExpiresAt,
           paymentExpiryMinutes: expiryMinutes,
         },
         auditLogs: {
           create: {
             actorName: data.customerName.trim(),
-            action: "CREATE_ORDER_MIDTRANS_SNAP",
+            action: "CREATE_ORDER_MAYAR_V2",
             beforeStatus: null,
             afterStatus: initialStatus,
-            note: `Order & Snap Token diterbitkan (${orderCode}) senilai Rp${serverRequiredAmount.toLocaleString("id-ID")}`,
+            note: `Order & Payment Link Mayar V2 diterbitkan (${orderCode}, tx=${mayarRes.mayarTransactionId}) senilai Rp${serverRequiredAmount.toLocaleString("id-ID")}`,
           },
         },
       },
@@ -366,21 +424,22 @@ export async function POST(req: NextRequest) {
     try {
       await syncOrderToHub(createdOrder);
     } catch (syncErr) {
-      console.warn("[Hub Auto-Sync Warning on Midtrans Create]:", syncErr);
+      console.warn("[Mayar Headless Hub Sync Warning]:", syncErr);
     }
 
     return NextResponse.json({
       success: true,
+      mode: "HEADLESS_API",
       orderCode: createdOrder.orderCode,
       portalToken: createdOrder.portalToken,
       requiredAmountIdr: serverRequiredAmount,
-      snapToken: snapRes.snapToken,
-      redirectUrl: snapRes.redirectUrl,
+      checkoutUrl: mayarRes.checkoutUrl,
+      mayarTransactionId: mayarRes.mayarTransactionId,
       paymentExpiresAt,
     });
   } catch (err: unknown) {
-    console.error("[Midtrans Create API Error]:", err);
-    if (err instanceof MidtransApiError) {
+    console.error("[Mayar Create API Error]:", err);
+    if (err instanceof MayarApiError) {
       return NextResponse.json(
         {
           error: err.message,
@@ -394,7 +453,7 @@ export async function POST(req: NextRequest) {
         error:
           err instanceof Error
             ? err.message
-            : "Gagal membuat sesi pembayaran Midtrans Snap.",
+            : "Gagal membuat tautan pembayaran Mayar.",
       },
       { status: 500 }
     );

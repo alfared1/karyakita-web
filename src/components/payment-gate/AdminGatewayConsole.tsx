@@ -25,8 +25,9 @@ import { PublicOrderDTO, formatRupiah } from "@/types/payment-gate";
 interface GatewayStatusData {
   operationalState: string;
   activeGatewayProvider: string;
-  isMidtransConfigured: boolean;
-  isMidtransProduction: boolean;
+  isMayarConfigured: boolean;
+  isMayarProduction: boolean;
+  mayarMode?: string;
   isXenditConfigured: boolean;
   isDokuConfigured: boolean;
   isFaspayConfigured: boolean;
@@ -164,7 +165,7 @@ export function AdminGatewayConsole({
                 Pusat Konfigurasi Payment Gateway &amp; Mode Sandbox
               </h2>
               <p className="text-xs text-[#4B5563]">
-                Monitoring kesiapan API Key Midtrans/Xendit/DOKU/Faspay &amp; Rekening Settlement BSI.
+                Monitoring kesiapan Mayar (Payment Link &amp; Headless API V2) &amp; Rekening Settlement BSI.
               </p>
             </div>
           </div>
@@ -207,7 +208,7 @@ export function AdminGatewayConsole({
                 Endpoint Webhook: <code className="font-mono bg-white px-1.5 py-0.5 rounded border">{status.webhookEndpoint}</code>
               </p>
               <p className="text-[11px] text-emerald-700 font-semibold">
-                Signature SHA-512 &amp; Callback Token Guard Aktif
+                Webhook Guard &amp; Idempotensi Aktif
               </p>
             </div>
 
@@ -217,12 +218,12 @@ export function AdminGatewayConsole({
               </span>
               <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                 <div className="flex items-center gap-1">
-                  {status.isMidtransConfigured ? (
+                  {status.isMayarConfigured ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                   ) : (
                     <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
                   )}
-                  <span>Midtrans {status.isMidtransProduction ? "(Prod)" : "(Sandbox)"}</span>
+                  <span>Mayar {status.isMayarProduction ? "(Prod)" : "(Sandbox)"}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   {status.isXenditConfigured ? (

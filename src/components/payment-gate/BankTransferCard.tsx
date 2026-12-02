@@ -311,7 +311,7 @@ export function BankTransferCard({
           </div>
         )}
 
-        {/* Jika Live Payment Gateway (Midtrans / Xendit) Aktif */}
+        {/* Jika Live Payment Gateway (Mayar / Xendit) Aktif */}
         {gatewaySession?.isLiveGateway && gatewaySession.paymentLinkUrl && (
           <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-[#0F4C3A] space-y-3">
             <div className="flex items-center justify-between gap-2">

@@ -22,7 +22,7 @@ import {
   PaymentMethodPicker,
   PaymentProofUploader,
   CancelPaymentButton,
-  MidtransPayButton,
+  MayarPayButton,
   PaymentCountdownTimer,
 } from "@/components/payment-gate";
 import { formatRupiah } from "@/types/payment-gate";
@@ -41,7 +41,7 @@ export default function DaftarAIAcademyPage() {
     useState<PaymentMethodCode>("BSI_DIRECT");
 
   // Flow State
-  const [paymentTab, setPaymentTab] = useState<"midtrans" | "manual">("midtrans");
+  const [paymentTab, setPaymentTab] = useState<"mayar" | "manual">("mayar");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<{
@@ -368,15 +368,15 @@ export default function DaftarAIAcademyPage() {
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold text-[#0F4C3A] flex items-center gap-1.5">
                             <Zap className="w-4 h-4 text-[#B45309]" />
-                            <span>Opsi 1 (Utama): Bayar Instan (QRIS / E-Wallet / VA — Otomatis)</span>
+                            <span>Opsi 1 (Utama): Bayar Instan via Mayar (QRIS / VA / E-Wallet)</span>
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0F4C3A] text-white">
                             Otomatis
                           </span>
                         </div>
-                        <MidtransPayButton
+                        <MayarPayButton
                           amountIdr={ticketPrice}
-                          label={`Bayar Instan via Midtrans (${formatRupiah(ticketPrice)})`}
+                          label={`Bayar Instan via Mayar (QRIS / VA / E-Wallet · ${formatRupiah(ticketPrice)})`}
                           validateBeforeSubmit={validateFormFields}
                           createOrderPayload={{
                             scheme: "PUBLIC_FULL_100",
@@ -451,21 +451,21 @@ export default function DaftarAIAcademyPage() {
               requiredAmountIdr={createdOrder.requiredAmountIdr}
             />
 
-            {/* Switcher Tab: Bayar Instan Midtrans vs Transfer Manual BSI */}
+            {/* Switcher Tab: Bayar Instan Mayar vs Transfer Manual BSI */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setPaymentTab("midtrans")}
+                onClick={() => setPaymentTab("mayar")}
                 className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                  paymentTab === "midtrans"
+                  paymentTab === "mayar"
                     ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
                     : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
                 }`}
               >
-                <Zap className={`w-4 h-4 shrink-0 ${paymentTab === "midtrans" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
+                <Zap className={`w-4 h-4 shrink-0 ${paymentTab === "mayar" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
                 <div>
-                  <p className="text-xs font-bold">Bayar Instan (Otomatis)</p>
-                  <p className={`text-[10px] ${paymentTab === "midtrans" ? "text-emerald-100" : "text-gray-500"}`}>
+                  <p className="text-xs font-bold">Bayar Instan via Mayar</p>
+                  <p className={`text-[10px] ${paymentTab === "mayar" ? "text-emerald-100" : "text-gray-500"}`}>
                     QRIS · E-Wallet · Virtual Account
                   </p>
                 </div>
@@ -490,25 +490,25 @@ export default function DaftarAIAcademyPage() {
               </button>
             </div>
 
-            {paymentTab === "midtrans" ? (
+            {paymentTab === "mayar" ? (
               <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
                 {createdOrder.paymentExpiresAt && (
                   <PaymentCountdownTimer
                     orderCode={createdOrder.orderCode}
                     expiresAtIso={createdOrder.paymentExpiresAt}
                     methodCode="BSI_DIRECT"
-                    methodShortName="Midtrans Snap"
+                    methodShortName="Mayar Checkout"
                   />
                 )}
                 <div className="space-y-1">
                   <h3 className="text-base font-bold text-[#1F2937]">
-                    Bayar Instan (QRIS / E-Wallet / VA — Otomatis)
+                    Bayar Instan via Mayar (QRIS / VA / E-Wallet)
                   </h3>
                   <p className="text-xs text-[#4B5563]">
-                    Setelah pembayaran selesai, akses WhatsApp Group &amp; Google Meet akan langsung terbuka otomatis di halaman status Anda.
+                    Setelah pembayaran selesai melalui Mayar, akses WhatsApp Group &amp; Google Meet akan langsung terbuka otomatis di halaman status Anda.
                   </p>
                 </div>
-                <MidtransPayButton
+                <MayarPayButton
                   orderCode={createdOrder.orderCode}
                   amountIdr={createdOrder.requiredAmountIdr}
                   onFallbackToManual={() => setPaymentTab("manual")}

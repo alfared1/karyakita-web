@@ -521,21 +521,38 @@ export function PricingSection({ onOpenContact }: PricingSectionProps) {
                       <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
                         <span className="font-medium text-[#4B5563]">{item.sla}</span>
                       </div>
-                      <Link
-                        href={
-                          item.id === "academy-batch1"
-                            ? "/daftar/ai-academy"
-                            : `/order?unit=${category.id === "data" ? "assist" : category.id}&package=${item.id}`
-                        }
-                        className={`w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
-                          item.isPopular
-                            ? "bg-[#0F4C3A] text-white hover:bg-[#0B382B] shadow-sm hover:shadow-md"
-                            : "bg-[#EEF5F2] text-[#0F4C3A] border border-[#CFE0D8] hover:bg-[#0F4C3A] hover:text-white"
-                        }`}
-                      >
-                        <span>{item.ctaText || "Pilih & Pesan Paket"}</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </Link>
+                      {item.id === "academy-batch1" &&
+                      process.env.NEXT_PUBLIC_MAYAR_ACADEMY_URL?.trim() ? (
+                        <a
+                          href={process.env.NEXT_PUBLIC_MAYAR_ACADEMY_URL.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
+                            item.isPopular
+                              ? "bg-[#0F4C3A] text-white hover:bg-[#0B382B] shadow-sm hover:shadow-md"
+                              : "bg-[#EEF5F2] text-[#0F4C3A] border border-[#CFE0D8] hover:bg-[#0F4C3A] hover:text-white"
+                          }`}
+                        >
+                          <span>Bayar Instan via Mayar (Rp25.000)</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </a>
+                      ) : (
+                        <Link
+                          href={
+                            item.id === "academy-batch1"
+                              ? "/daftar/ai-academy"
+                              : `/order?unit=${category.id === "data" ? "assist" : category.id}&package=${item.id}`
+                          }
+                          className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
+                            item.isPopular
+                              ? "bg-[#0F4C3A] text-white hover:bg-[#0B382B] shadow-sm hover:shadow-md"
+                              : "bg-[#EEF5F2] text-[#0F4C3A] border border-[#CFE0D8] hover:bg-[#0F4C3A] hover:text-white"
+                          }`}
+                        >
+                          <span>{item.ctaText || "Pilih & Pesan Paket"}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      )}
                     </div>
                   </div>
                 ))}

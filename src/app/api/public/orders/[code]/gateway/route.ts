@@ -11,7 +11,7 @@ const validMethodCodes = PAYMENT_METHODS.map((m) => m.code) as [
 
 const gatewayRequestSchema = z.object({
   methodCode: z.enum(validMethodCodes),
-  preferredGateway: z.enum(["midtrans", "xendit", "doku", "faspay"]).optional(),
+  preferredGateway: z.enum(["mayar", "xendit", "doku", "faspay"]).optional(),
   renewExpiry: z.boolean().optional(),
 });
 

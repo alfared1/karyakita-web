@@ -27,7 +27,7 @@ import {
   BankTransferCard,
   PaymentProofUploader,
   CancelPaymentButton,
-  MidtransPayButton,
+  MayarPayButton,
   PaymentCountdownTimer,
 } from "@/components/payment-gate";
 import { PublicOrderDTO, BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
@@ -47,7 +47,7 @@ function OrderStatusContent({
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [paymentModeTab, setPaymentModeTab] = useState<"midtrans" | "manual">("midtrans");
+  const [paymentModeTab, setPaymentModeTab] = useState<"mayar" | "manual">("mayar");
   const [autoPollRemainingSec, setAutoPollRemainingSec] = useState(60);
 
   const fetchOrder = async (isManualRefresh = false) => {
@@ -94,7 +94,7 @@ function OrderStatusContent({
     };
   }, [orderCode]);
 
-  // Auto-polling ringan setiap 4 detik (maks 60 detik) saat status masih pending / memverifikasi webhook Midtrans
+  // Auto-polling ringan setiap 4 detik (maks 60 detik) saat status masih pending / memverifikasi webhook Mayar
   const shouldAutoPoll =
     Boolean(order) &&
     (order!.paymentGateStatus === "WAITING_FULL_100" ||
@@ -237,7 +237,7 @@ function OrderStatusContent({
           requiredAmountIdr={order.requiredAmountIdr}
         />
 
-        {/* Banner Verifikasi Webhook Otomatis Setelah Redirect dari Snap */}
+        {/* Banner Verifikasi Webhook Otomatis Setelah Checkout Mayar */}
         {(paymentCallbackState === "verifying" || paymentCallbackState === "pending") &&
           !isPaid &&
           !isDpVerified &&
@@ -249,13 +249,13 @@ function OrderStatusContent({
                 <div>
                   <p className="text-xs font-bold text-sky-950">
                     {paymentCallbackState === "verifying"
-                      ? "Memverifikasi pembayaran otomatis dengan Midtrans..."
-                      : "Menunggu penyelesaian pembayaran di kanal Midtrans..."}
+                      ? "Memverifikasi pembayaran otomatis dengan Mayar..."
+                      : "Menunggu penyelesaian pembayaran di kanal Mayar..."}
                   </p>
                   <p className="text-[11px] text-sky-800 mt-0.5">
                     {shouldAutoPoll
-                      ? `Halaman ini memeriksa status webhook server otomatis setiap 4 detik (${autoPollRemainingSec}d tersisa) — akses terbuka otomatis setelah settlement masuk.`
-                      : "Klik tombol Segarkan Status di kanan bila Anda baru saja menyelesaikan pembayaran."}
+                      ? `Halaman ini memeriksa status webhook Mayar otomatis setiap 4 detik (${autoPollRemainingSec}d tersisa) — akses terbuka otomatis setelah pembayaran masuk.`
+                      : "Klik tombol Cek Sekarang di kanan bila Anda baru saja menyelesaikan pembayaran."}
                   </p>
                 </div>
               </div>
@@ -517,18 +517,18 @@ function OrderStatusContent({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setPaymentModeTab("midtrans")}
+                onClick={() => setPaymentModeTab("mayar")}
                 className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                  paymentModeTab === "midtrans"
+                  paymentModeTab === "mayar"
                     ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
                     : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
                 }`}
               >
-                <Zap className={`w-4 h-4 shrink-0 ${paymentModeTab === "midtrans" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
+                <Zap className={`w-4 h-4 shrink-0 ${paymentModeTab === "mayar" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
                 <div>
-                  <p className="text-xs font-bold">Bayar Instan (Otomatis)</p>
-                  <p className={`text-[10px] ${paymentModeTab === "midtrans" ? "text-emerald-100" : "text-gray-500"}`}>
-                    QRIS · E-Wallet · VA Bank via Midtrans Snap
+                  <p className="text-xs font-bold">Bayar Instan via Mayar</p>
+                  <p className={`text-[10px] ${paymentModeTab === "mayar" ? "text-emerald-100" : "text-gray-500"}`}>
+                    QRIS · E-Wallet · Virtual Account Bank
                   </p>
                 </div>
               </button>
@@ -552,26 +552,26 @@ function OrderStatusContent({
               </button>
             </div>
 
-            {paymentModeTab === "midtrans" ? (
+            {paymentModeTab === "mayar" ? (
               <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
                 <PaymentCountdownTimer
                   orderCode={order.orderCode}
                   expiresAtIso={resolveOrderExpiresAt(order)}
                   methodCode="BSI_DIRECT"
-                  methodShortName="Midtrans Snap"
+                  methodShortName="Mayar Checkout"
                   onRenewed={() => fetchOrder(true)}
                 />
 
                 <div className="space-y-1">
                   <h3 className="text-base font-bold text-[#1F2937]">
-                    Bayar Instan (QRIS / E-Wallet / VA — Otomatis)
+                    Bayar Instan via Mayar (QRIS / VA / E-Wallet)
                   </h3>
                   <p className="text-xs text-[#4B5563]">
                     Tagihan resmi: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Hanya metode pembayaran tunai/debit bebas riba yang aktif.
                   </p>
                 </div>
 
-                <MidtransPayButton
+                <MayarPayButton
                   orderCode={order.orderCode}
                   portalToken={order.portalToken}
                   amountIdr={order.requiredAmountIdr}
@@ -629,11 +629,11 @@ function OrderStatusContent({
             </div>
             {isExpired && (
               <div className="max-w-md mx-auto pt-1">
-                <MidtransPayButton
+                <MayarPayButton
                   orderCode={order.orderCode}
                   portalToken={order.portalToken}
                   amountIdr={order.requiredAmountIdr}
-                  label={`Buat Transaksi Ulang via Midtrans (${formatRupiah(order.requiredAmountIdr)})`}
+                  label={`Buat Transaksi Ulang via Mayar (${formatRupiah(order.requiredAmountIdr)})`}
                 />
               </div>
             )}

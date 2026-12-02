@@ -17,7 +17,7 @@ export type PaymentMethodCode =
   | "VA_BSI"
   | "VA_PERMATA";
 
-export type GatewayProviderCode = "midtrans" | "xendit" | "doku" | "faspay";
+export type GatewayProviderCode = "mayar" | "xendit" | "doku" | "faspay";
 
 export interface GatewayProviderProfile {
   id: GatewayProviderCode;
@@ -54,17 +54,17 @@ export interface PaymentMethodDefinition {
 
 export const PAYMENT_PROVIDERS: GatewayProviderProfile[] = [
   {
-    id: "midtrans",
-    name: "Midtrans",
-    ecosystem: "Bagian dari ekosistem GoTo Financial",
+    id: "mayar",
+    name: "Mayar",
+    ecosystem: "Payment Link & Headless API V2 Indonesia",
     strength:
-      "Dokumentasi API/Snap sangat rapi, dukungan GoPay, ShopeePay, dan Virtual Account bank besar Indonesia paling stabil.",
+      "Paling cepat tayang (5 menit via Payment Link) & otomatis penuh via Headless API V2 + Webhook payment.received untuk QRIS, E-Wallet, dan Virtual Account.",
     mdrRates: {
       ewallet: "1,5% – 2%",
       virtualAccount: "Rp4.000 / transaksi",
     },
     settlementSla: "H+1 sampai H+2 hari kerja ke BSI 7350300672",
-    kybEstimate: "3 – 7 hari kerja (KTP & NPWP UMKM / NIB PT-CV)",
+    kybEstimate: "Verifikasi cepat dashboard Mayar.id",
     supportsCustomApi: true,
     supportsPaymentLink: true,
   },
@@ -409,7 +409,7 @@ export const INTEGRATION_CHANNELS = [
     method: "Payment Link Otomatis",
     complexity: "Sangat Mudah (Tanpa Coding)",
     description:
-      "Asisten AI & Admin dapat mengirimkan tautan portal pembayaran unik (/pay/[token]) atau Payment Link Midtrans/Xendit langsung ke WhatsApp klien.",
+      "Asisten AI & Admin dapat mengirimkan tautan portal pembayaran unik (/pay/[token]) atau Mayar Payment Link langsung ke WhatsApp klien.",
   },
   {
     id: "plugin_cms",
@@ -417,15 +417,15 @@ export const INTEGRATION_CHANNELS = [
     method: "Instal Plugin Resmi + API Key",
     complexity: "Mudah (Hitungan Jam)",
     description:
-      "Siap jika klien KaryaKita WebTech meminta integrasi toko online berbasis CMS dengan pengaturan Client Key & Server Key.",
+      "Siap jika klien KaryaKita WebTech meminta integrasi toko online berbasis CMS dengan pengaturan Client Key & API Key.",
   },
   {
     id: "custom_api_sdk",
     platform: "Web Custom Next.js / Aplikasi Mobile (Sistem KaryaKita Saat Ini)",
-    method: "API & Webhook Integration + Snap/Invoice SDK",
-    complexity: "Menengah – Tinggi (Sudah Dibangun Terintegrasi)",
+    method: "Mayar Headless API V2 + Webhook Integration",
+    complexity: "Otomatis Penuh (Sudah Dibangun Terintegrasi)",
     description:
-      "KaryaKita menggunakan integrasi API & Webhook resmi langsung ke database PostgreSQL Neon dan KaryaKita Hub OS untuk verifikasi real-time.",
+      "KaryaKita menggunakan integrasi Mayar API V2 & Webhook resmi langsung ke database PostgreSQL Neon dan KaryaKita Hub OS untuk verifikasi real-time.",
   },
 ];
 
@@ -435,7 +435,7 @@ export const GATEWAY_ACTIVATION_STAGES = [
     title: "Pendaftaran & Verifikasi Dokumen (KYB/KYC)",
     duration: "Estimasi 3 – 7 Hari Kerja",
     description:
-      "Unggah KTP & NPWP Pribadi (UMKM) atau Akta Pendirian, NIB & NPWP Badan (PT/CV) di dashboard Midtrans/Xendit/DOKU/Faspay.",
+      "Unggah KTP & NPWP Pribadi (UMKM) atau Akta Pendirian, NIB & NPWP Badan (PT/CV) di dashboard Mayar.id.",
   },
   {
     step: 2,
@@ -449,7 +449,7 @@ export const GATEWAY_ACTIVATION_STAGES = [
     title: "Go-Live (Mode Produksi)",
     duration: "Ganti API Key ke Production",
     description:
-      "Setelah KYB disetujui, pasang MIDTRANS_SERVER_KEY / XENDIT_SECRET_KEY mode Production pada Environment Variables Vercel.",
+      "Setelah siap, pasang MAYAR_API_KEY / NEXT_PUBLIC_MAYAR_ACADEMY_URL mode Production pada Environment Variables Vercel.",
   },
   {
     step: 4,

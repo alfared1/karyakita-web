@@ -234,10 +234,9 @@ export interface PublicOrderDTO {
   rejectionReason?: string | null;
   verifiedById?: string | null;
   verifiedAt?: string | null;
-  snapToken?: string | null;
-  snapRedirectUrl?: string | null;
+  mayarTransactionId?: string | null;
+  checkoutUrl?: string | null;
   paymentType?: string | null;
-  midtransTransactionId?: string | null;
   paidAt?: string | null;
   fulfillmentJson?: {
     zoomLink?: string;

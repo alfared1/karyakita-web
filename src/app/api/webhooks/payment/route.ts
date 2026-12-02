@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
-import {
-  verifyMidtransSignature,
-  verifyXenditCallbackToken,
-} from "@/lib/payment/provider";
+import { verifyXenditCallbackToken } from "@/lib/payment/provider";
 
 /**
- * Webhook Endpoint Multi-Provider (Midtrans, Xendit, DOKU/Faspay & Sandbox CFO)
+ * Webhook Endpoint Multi-Provider (Xendit, DOKU/Faspay & Sandbox CFO)
+ * Catatan: Webhook khusus Mayar berada di POST /api/webhooks/mayar
  * Endpoint: POST /api/webhooks/payment
  */
 export async function POST(req: NextRequest) {
@@ -18,13 +16,10 @@ export async function POST(req: NextRequest) {
     const cfoPinHeader = req.headers.get("x-cfo-pin");
 
     // 1. Deteksi Provider & Validasi Autentikasi Webhook
-    let detectedProvider: "MIDTRANS" | "XENDIT" | "CFO_SANDBOX" | "CUSTOM" = "CUSTOM";
+    let detectedProvider: "XENDIT" | "CFO_SANDBOX" | "CUSTOM" = "CUSTOM";
     let isAuthorized = false;
 
-    if (rawBody.signature_key && process.env.MIDTRANS_SERVER_KEY) {
-      detectedProvider = "MIDTRANS";
-      isAuthorized = verifyMidtransSignature(rawBody);
-    } else if (xenditToken && process.env.XENDIT_CALLBACK_TOKEN) {
+    if (xenditToken && process.env.XENDIT_CALLBACK_TOKEN) {
       detectedProvider = "XENDIT";
       isAuthorized = verifyXenditCallbackToken(xenditToken);
     } else if (
@@ -50,7 +45,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Normalisasi Order Code (Midtrans mungkin mengirim suffix '-XXXX' atau di custom_field1)
+    // 2. Normalisasi Order Code
     const rawOrderRef =
       rawBody.custom_field1 ||
       rawBody.orderCode ||

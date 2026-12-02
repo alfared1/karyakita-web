@@ -43,14 +43,13 @@ model PublicOrder {
   proofAmountIdr    BigInt?
   proofSubmittedAt  DateTime?
   rejectionReason   String?
-  verifiedById          String?
-  verifiedAt            DateTime?
-  snapToken             String?
-  snapRedirectUrl       String?           @db.Text
-  paymentType           String?
-  midtransTransactionId String?
-  paidAt                DateTime?
-  fulfillmentJson       Json?
+  verifiedById       String?
+  verifiedAt         DateTime?
+  mayarTransactionId String?
+  checkoutUrl        String?           @db.Text
+  paymentType        String?
+  paidAt             DateTime?
+  fulfillmentJson    Json?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

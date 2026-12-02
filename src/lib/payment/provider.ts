@@ -2,9 +2,9 @@
  * KaryaKita Payment Provider Abstraction (Hybrid Production & Sandbox Ready)
  * Mendukung:
  * 1. MANUAL_BANK_SYARIAH: Transfer Langsung BSI 7350300672 a.n. Syauqi Muhammad Al Fatih (CEO) - 0% MDR
- * 2. MIDTRANS: Snap API / Payment Link & SHA-512 Webhook
+ * 2. MAYAR: Payment Link & Headless API V2
  * 3. XENDIT: Invoice v2 / Payment Link & Callback Token Webhook
- * 4. SANDBOX_PREVIEW: Pratinjau & simulasi terstruktur saat proses KYB/KYC (3-7 hari kerja) berlangsung
+ * 4. SANDBOX_PREVIEW: Pratinjau & simulasi terstruktur saat proses KYB/KYC berlangsung
  */
 
 import crypto from "crypto";
@@ -19,10 +19,8 @@ import {
   getMethodExpiryMinutes,
   computePaymentExpiresAt,
 } from "@/lib/payment/expiry";
-import {
-  SHARIA_ALLOWED_ENABLED_PAYMENTS,
-  verifyMidtransSignature as verifyMidtransSignatureClient,
-} from "@/lib/midtrans/client";
+import { getMayarConfig } from "@/config/mayar";
+import { createMayarPaymentRequest } from "@/lib/mayar/client";
 
 export type PaymentMode = "MANUAL_BANK_SYARIAH" | "AUTO_GATEWAY";
 export type GatewayOperationalState =
@@ -66,8 +64,9 @@ export interface PaymentInstructions {
 export interface GatewayEnvironmentStatus {
   operationalState: GatewayOperationalState;
   activeGatewayProvider: GatewayProviderCode | "manual_bsi";
-  isMidtransConfigured: boolean;
-  isMidtransProduction: boolean;
+  isMayarConfigured: boolean;
+  isMayarProduction: boolean;
+  mayarMode: string;
   isXenditConfigured: boolean;
   isDokuConfigured: boolean;
   isFaspayConfigured: boolean;
@@ -76,20 +75,23 @@ export interface GatewayEnvironmentStatus {
 }
 
 export function getGatewayEnvironmentStatus(): GatewayEnvironmentStatus {
-  const hasMidtrans = Boolean(process.env.MIDTRANS_SERVER_KEY?.trim());
-  const isMidtransProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
+  const mayar = getMayarConfig();
+  const hasMayar =
+    mayar.mode === "PAYMENT_LINK"
+      ? Boolean(mayar.academyPaymentLinkUrl || mayar.apiKey)
+      : Boolean(mayar.apiKey);
   const hasXendit = Boolean(process.env.XENDIT_SECRET_KEY?.trim());
   const hasDoku = Boolean(process.env.DOKU_SECRET_KEY?.trim());
   const hasFaspay = Boolean(process.env.FASPAY_MERCHANT_ID?.trim());
 
   let activeProvider: GatewayProviderCode | "manual_bsi" = "manual_bsi";
-  if (hasMidtrans) activeProvider = "midtrans";
+  if (hasMayar) activeProvider = "mayar";
   else if (hasXendit) activeProvider = "xendit";
   else if (hasDoku) activeProvider = "doku";
   else if (hasFaspay) activeProvider = "faspay";
 
   let operationalState: GatewayOperationalState = "SANDBOX_READY";
-  if ((hasMidtrans && isMidtransProd) || (hasXendit && process.env.XENDIT_IS_PRODUCTION === "true")) {
+  if ((mayar.apiKey && mayar.isProduction) || (mayar.mode === "PAYMENT_LINK" && mayar.academyPaymentLinkUrl) || (hasXendit && process.env.XENDIT_IS_PRODUCTION === "true")) {
     operationalState = "PRODUCTION_GO_LIVE";
   } else if (process.env.PAYMENT_MODE === "MANUAL_BANK_SYARIAH") {
     operationalState = "MANUAL_BSI_PRIMARY";
@@ -98,12 +100,13 @@ export function getGatewayEnvironmentStatus(): GatewayEnvironmentStatus {
   return {
     operationalState,
     activeGatewayProvider: activeProvider,
-    isMidtransConfigured: hasMidtrans,
-    isMidtransProduction: isMidtransProd,
+    isMayarConfigured: hasMayar,
+    isMayarProduction: mayar.isProduction,
+    mayarMode: mayar.mode,
     isXenditConfigured: hasXendit,
     isDokuConfigured: hasDoku,
     isFaspayConfigured: hasFaspay,
-    webhookEndpoint: "/api/webhooks/payment",
+    webhookEndpoint: "/api/webhooks/mayar",
     settlementAccount: {
       bankName: process.env.BANK_SYARIAH_NAME || DEFAULT_BANK_SYARIAH.bankName,
       accountNo: process.env.BANK_SYARIAH_ACCOUNT_NO || DEFAULT_BANK_SYARIAH.accountNo,
@@ -111,30 +114,6 @@ export function getGatewayEnvironmentStatus(): GatewayEnvironmentStatus {
         process.env.BANK_SYARIAH_ACCOUNT_HOLDER || DEFAULT_BANK_SYARIAH.accountHolder,
     },
   };
-}
-
-function mapMethodToMidtransPayments(methodCode: PaymentMethodCode): string[] {
-  switch (methodCode) {
-    case "GOPAY":
-      return ["gopay"];
-    case "SHOPEEPAY":
-      return ["shopeepay"];
-    case "VA_BRI":
-      return ["bri_va"];
-    case "VA_MANDIRI":
-      return ["echannel"];
-    case "VA_BNI":
-      return ["bni_va"];
-    case "VA_BCA":
-      return ["bca_va"];
-    case "VA_PERMATA":
-      return ["permata_va"];
-    case "VA_BTN":
-    case "VA_BSI":
-      return ["permata_va", "bni_va", "bri_va", "bca_va"];
-    default:
-      return [...SHARIA_ALLOWED_ENABLED_PAYMENTS];
-  }
 }
 
 function mapMethodToXenditMethods(methodCode: PaymentMethodCode): string[] {
@@ -197,73 +176,42 @@ export async function createGatewayPaymentSession(
     };
   }
 
-  // 2. Cek apakah Midtrans Server Key terpasang (Sandbox atau Production)
-  const midtransKey = process.env.MIDTRANS_SERVER_KEY?.trim();
-  if (midtransKey && (params.preferredGateway === "midtrans" || !params.preferredGateway || !process.env.XENDIT_SECRET_KEY)) {
-    const isProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
-    const snapEndpoint = isProd
-      ? "https://app.midtrans.com/snap/v1/transactions"
-      : "https://app.sandbox.midtrans.com/snap/v1/transactions";
-
+  // 2. Cek apakah Mayar Headless API V2 terpasang
+  const mayarConfig = getMayarConfig();
+  if (
+    mayarConfig.apiKey &&
+    (params.preferredGateway === "mayar" || !params.preferredGateway || !process.env.XENDIT_SECRET_KEY)
+  ) {
     try {
-      const authHeader = Buffer.from(`${midtransKey}:`).toString("base64");
-      const midtransOrderId = `${params.orderCode}-${Date.now().toString().slice(-4)}`;
-
-      const res = await fetch(snapEndpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Authorization: `Basic ${authHeader}`,
-        },
-        body: JSON.stringify({
-          transaction_details: {
-            order_id: midtransOrderId,
-            gross_amount: params.amountIdr,
-          },
-          enabled_payments: mapMethodToMidtransPayments(methodCode),
-          customer_details: {
-            first_name: params.customerName,
-            email: params.customerEmail,
-            phone: params.customerWhatsapp,
-          },
-          item_details: [
-            {
-              id: params.orderCode,
-              price: params.amountIdr,
-              quantity: 1,
-              name: params.description.slice(0, 50),
-            },
-          ],
-          custom_field1: params.orderCode,
-          expiry: {
-            unit: "minute",
-            duration: expiryMinutes,
-          },
-        }),
+      const mayarRes = await createMayarPaymentRequest({
+        amount: params.amountIdr,
+        name: params.customerName,
+        email: params.customerEmail,
+        mobile: params.customerWhatsapp,
+        description: `[${params.orderCode}] ${params.description}`,
+        redirectUrl: `${mayarConfig.appUrl}/status/${params.orderCode}?payment=verifying`,
+        expiredAt: expiresAt,
       });
 
-      if (res.ok) {
-        const snapJson = await res.json();
-        return {
-          mode: "AUTO_GATEWAY",
-          operationalState: isProd ? "PRODUCTION_GO_LIVE" : "SANDBOX_READY",
-          provider: isProd ? "Midtrans Production" : "Midtrans Sandbox",
-          methodCode,
-          methodName: methodDef.name,
-          isLiveGateway: true,
-          bank: bankConfig,
-          paymentLinkUrl: snapJson.redirect_url,
-          snapToken: snapJson.token,
-          feeEstimate,
-          expiryMinutes,
-          expiresAt,
-          message: `Payment Link resmi via Midtrans untuk metode ${methodDef.shortName} telah dibuat.`,
-          steps: methodDef.stepsGatewayAuto,
-        };
-      }
+      return {
+        mode: "AUTO_GATEWAY",
+        operationalState: mayarConfig.isProduction
+          ? "PRODUCTION_GO_LIVE"
+          : "SANDBOX_READY",
+        provider: mayarConfig.isProduction ? "Mayar Production V2" : "Mayar Sandbox V2",
+        methodCode,
+        methodName: methodDef.name,
+        isLiveGateway: true,
+        bank: bankConfig,
+        paymentLinkUrl: mayarRes.checkoutUrl,
+        feeEstimate,
+        expiryMinutes,
+        expiresAt,
+        message: `Payment Link resmi via Mayar V2 untuk metode ${methodDef.shortName} telah dibuat.`,
+        steps: methodDef.stepsGatewayAuto,
+      };
     } catch (err) {
-      console.warn("[Midtrans Gateway Warning]:", err);
+      console.warn("[Mayar Gateway Warning]:", err);
     }
   }
 
@@ -345,18 +293,6 @@ export async function createGatewayPaymentSession(
     message: `Saat integrasi otomatis ${methodDef.shortName} sedang menuntaskan proses aktivasi KYB/KYC, Anda dapat langsung membayar via aplikasi ${methodDef.shortName} menuju rekening utama BSI ${bankConfig.accountNo} a.n. ${bankConfig.accountHolder}.`,
     steps: methodDef.stepsDirectFallback,
   };
-}
-
-/**
- * Verifikasi Tanda Tangan Webhook Midtrans (SHA-512)
- */
-export function verifyMidtransSignature(payload: {
-  order_id?: string;
-  status_code?: string;
-  gross_amount?: string;
-  signature_key?: string;
-}): boolean {
-  return verifyMidtransSignatureClient(payload);
 }
 
 /**
