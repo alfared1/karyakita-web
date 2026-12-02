@@ -106,7 +106,10 @@ export function MidtransPayButton({
 
       const json = await res.json();
       if (!res.ok) {
-        if (json.code === "MIDTRANS_NOT_CONFIGURED") {
+        if (
+          json.code === "MIDTRANS_NOT_CONFIGURED" ||
+          json.code === "MIDTRANS_UNAUTHORIZED"
+        ) {
           setIsNotConfigured(true);
         }
         throw new Error(json.error || "Gagal memulai pembayaran Midtrans Snap.");
@@ -227,13 +230,13 @@ export function MidtransPayButton({
                 Pantau Status Order #{activeOrderCode}
               </button>
             )}
-            {isNotConfigured && onFallbackToManual && (
+            {(isNotConfigured || onFallbackToManual) && onFallbackToManual && (
               <button
                 type="button"
                 onClick={onFallbackToManual}
                 className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold text-[11px] hover:bg-emerald-800"
               >
-                Gunakan Transfer Manual BSI 7350300672
+                Lanjut via Transfer Manual BSI 7350300672
               </button>
             )}
           </div>

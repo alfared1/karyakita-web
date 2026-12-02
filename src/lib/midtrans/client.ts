@@ -21,6 +21,18 @@ export const SHARIA_ALLOWED_ENABLED_PAYMENTS = [
   "cimb_va",
 ] as const;
 
+export class MidtransApiError extends Error {
+  statusCode: number;
+  code: string;
+
+  constructor(message: string, statusCode = 500, code = "MIDTRANS_API_ERROR") {
+    super(message);
+    this.name = "MidtransApiError";
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
+
 export interface MidtransConfig {
   isProduction: boolean;
   snapApiUrl: string;
@@ -83,14 +95,16 @@ export async function createSnapTransaction(
 ): Promise<SnapTransactionResult> {
   const config = getMidtransConfig();
   if (!config.serverKey) {
-    throw new Error(
-      "MIDTRANS_SERVER_KEY belum dikonfigurasi pada environment server."
+    throw new MidtransApiError(
+      "MIDTRANS_SERVER_KEY belum dikonfigurasi pada environment server.",
+      503,
+      "MIDTRANS_NOT_CONFIGURED"
     );
   }
 
   const grossAmount = Math.round(params.grossAmountIdr);
   if (!Number.isFinite(grossAmount) || grossAmount <= 0) {
-    throw new Error("Nominal gross_amount transaksi tidak valid.");
+    throw new MidtransApiError("Nominal gross_amount transaksi tidak valid.", 400, "INVALID_AMOUNT");
   }
 
   const midtransOrderId = params.midtransOrderId || params.orderCode;
@@ -143,8 +157,26 @@ export async function createSnapTransaction(
   if (!response.ok || !data?.token || !data?.redirect_url) {
     const errDetail = Array.isArray(data?.error_messages)
       ? data.error_messages.join("; ")
-      : data?.status_message || `HTTP ${response.status}`;
-    throw new Error(`Midtrans Snap API gagal: ${errDetail}`);
+      : data?.status_message || data?.error || `HTTP ${response.status}`;
+
+    if (response.status === 401) {
+      console.error(
+        `[Midtrans Snap 401 Unauthorized]: Mode=${
+          config.isProduction ? "PRODUCTION" : "SANDBOX"
+        }, Detail=${errDetail}. Periksa kecocokan MIDTRANS_SERVER_KEY dengan environment dan status aktivasi KYB merchant di Midtrans MAP.`
+      );
+      throw new MidtransApiError(
+        "Pembayaran otomatis Midtrans sedang menunggu aktivasi kredensial Server Key / KYB merchant. Silakan gunakan Transfer Manual Bank Syariah (BSI 7350300672) terlebih dahulu.",
+        502,
+        "MIDTRANS_UNAUTHORIZED"
+      );
+    }
+
+    throw new MidtransApiError(
+      `Midtrans Snap API gagal: ${errDetail}`,
+      response.status || 502,
+      "MIDTRANS_API_ERROR"
+    );
   }
 
   return {

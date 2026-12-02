@@ -8,6 +8,7 @@ import {
 import {
   createSnapTransaction,
   getMidtransConfig,
+  MidtransApiError,
 } from "@/lib/midtrans/client";
 import { computePaymentExpiresAt } from "@/lib/payment/expiry";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
@@ -379,6 +380,15 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: unknown) {
     console.error("[Midtrans Create API Error]:", err);
+    if (err instanceof MidtransApiError) {
+      return NextResponse.json(
+        {
+          error: err.message,
+          code: err.code,
+        },
+        { status: err.statusCode }
+      );
+    }
     return NextResponse.json(
       {
         error:

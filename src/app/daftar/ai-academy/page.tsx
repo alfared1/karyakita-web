@@ -66,17 +66,15 @@ export default function DaftarAIAcademyPage() {
     return null;
   };
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitManualOrder = async () => {
     setErrorMessage(null);
-
-    // Validasi nomor WhatsApp
-    const cleanWa = whatsapp.trim().replace(/[-\s]/g, "");
-    if (!cleanWa.startsWith("08") && !cleanWa.startsWith("628") && !cleanWa.startsWith("+628")) {
-      setErrorMessage("Nomor WhatsApp wajib menggunakan format Indonesia (contoh: 081234567890).");
+    const validationErr = validateFormFields();
+    if (validationErr) {
+      setErrorMessage(validationErr);
       return;
     }
 
+    const cleanWa = whatsapp.trim().replace(/[-\s]/g, "");
     setIsSubmitting(true);
 
     try {
@@ -104,6 +102,7 @@ export default function DaftarAIAcademyPage() {
         throw new Error(json.error || "Gagal membuat tiket pendaftaran.");
       }
 
+      setPaymentTab("manual");
       setCreatedOrder({
         orderCode: json.orderCode,
         requiredAmountIdr: json.requiredAmountIdr,
@@ -114,6 +113,11 @@ export default function DaftarAIAcademyPage() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitManualOrder();
   };
 
   return (
@@ -387,7 +391,7 @@ export default function DaftarAIAcademyPage() {
                             } (Status: ${institution})`,
                           }}
                           onFallbackToManual={() => {
-                            setPaymentTab("manual");
+                            void submitManualOrder();
                           }}
                         />
                       </div>
