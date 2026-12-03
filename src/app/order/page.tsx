@@ -91,7 +91,7 @@ function OrderFormContent() {
   const [deadline, setDeadline] = useState("Standar (7-14 Hari)");
   const [notes, setNotes] = useState("");
   const [preferredMethod, setPreferredMethod] =
-    useState<PaymentMethodCode>("BSI_DIRECT");
+    useState<PaymentMethodCode>("GOPAY");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

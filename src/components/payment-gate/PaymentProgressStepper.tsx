@@ -80,12 +80,12 @@ export function PaymentProgressStepper({
               {isStep1Done ? <Check className="w-4 h-4" /> : "1"}
             </div>
             <div className="space-y-0.5">
-              <p className="text-xs font-bold">Transfer &amp; Unggah Bukti</p>
+              <p className="text-xs font-bold">Pembayaran via Mayar</p>
               <p className="text-xs tabular-nums font-semibold">
                 {formatRupiah(requiredAmountIdr)}
               </p>
               <p className="text-[11px] opacity-80">
-                {isStep1Done ? "Bukti transfer telah dikirim" : "Menunggu transfer peserta"}
+                {isStep1Done ? "Pembayaran terkonfirmasi" : "Menunggu pembayaran peserta"}
               </p>
             </div>
           </div>

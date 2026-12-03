@@ -62,7 +62,7 @@ export function PaymentGateLockBanner({
               onClick={onActionClick}
               className="min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0F4C3A] hover:bg-[#1A6B52] text-white shadow-xs hover:shadow transition-all flex items-center gap-1.5"
             >
-              <span>{actionLabel || (isCfo ? "Verifikasi Sekarang" : "Unggah Bukti")}</span>
+              <span>{actionLabel || (isCfo ? "Verifikasi Sekarang" : "Bayar Sekarang")}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

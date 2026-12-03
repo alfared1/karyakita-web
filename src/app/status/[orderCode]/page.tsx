@@ -17,15 +17,11 @@ import {
   Sparkles,
   Layers,
   XCircle,
-  Zap,
-  Building2,
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import {
   PaymentGateBadge,
   PaymentProgressStepper,
-  BankTransferCard,
-  PaymentProofUploader,
   CancelPaymentButton,
   MayarPayButton,
   PaymentCountdownTimer,
@@ -48,7 +44,6 @@ function OrderStatusContent({
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [paymentModeTab, setPaymentModeTab] = useState<"mayar" | "manual">("mayar");
   const [autoPollRemainingSec, setAutoPollRemainingSec] = useState(60);
   const [academySettings, setAcademySettings] = useState<AcademySettings>(
     DEFAULT_ACADEMY_SETTINGS
@@ -492,35 +487,30 @@ function OrderStatusContent({
           </div>
         )}
 
-        {/* KONDISI 4: REJECTED_PROOF -> FORM UNGGAH ULANG */}
+        {/* KONDISI 4: REJECTED_PROOF -> PEMBAYARAN ULANG VIA MAYAR */}
         {isRejected && (
           <div className="space-y-6">
             <div className="rounded-2xl border border-red-300 bg-red-50 p-5 space-y-2">
               <div className="flex items-center gap-2 text-red-900">
                 <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
-                <h3 className="text-sm font-bold">Bukti Transfer Belum Dapat Disahkan</h3>
+                <h3 className="text-sm font-bold">Pembayaran Sebelumnya Belum Dapat Disahkan</h3>
               </div>
               <p className="text-xs text-red-800 pl-7 leading-relaxed">
-                Alasan Penolakan: <b>&quot;{order.rejectionReason || "Bukti tidak cocok / dana belum terdeteksi di mutasi"}&quot;</b>
+                Alasan: <b>&quot;{order.rejectionReason || "Transaksi belum terdeteksi / kedaluwarsa"}&quot;</b>
               </p>
               <p className="text-[11px] text-red-700 pl-7">
-                Silakan pastikan dana telah berhasil ditransfer dan unggah ulang bukti yang jelas di bawah.
+                Silakan selesaikan pembayaran otomatis melalui Mayar (QRIS / Virtual Account / E-Wallet) di bawah ini.
               </p>
             </div>
 
-            <BankTransferCard
-              orderCode={order.orderCode}
-              requiredAmountIdr={order.requiredAmountIdr}
-              initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
-              initialExpiresAt={resolveOrderExpiresAt(order)}
-              onExpiryRenewed={() => fetchOrder(true)}
-            />
-
-            <PaymentProofUploader
-              orderCode={order.orderCode}
-              expectedAmountIdr={order.requiredAmountIdr}
-              onSuccess={() => fetchOrder(true)}
-            />
+            <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
+              <MayarPayButton
+                orderCode={order.orderCode}
+                portalToken={order.portalToken}
+                amountIdr={order.requiredAmountIdr}
+                label={`Bayar Ulang via Mayar (${formatRupiah(order.requiredAmountIdr)})`}
+              />
+            </div>
 
             <CancelPaymentButton
               orderCode={order.orderCode}
@@ -533,87 +523,30 @@ function OrderStatusContent({
         {/* KONDISI 5: WAITING (BELUM BAYAR) */}
         {isWaiting && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setPaymentModeTab("mayar")}
-                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                  paymentModeTab === "mayar"
-                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
-                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
-                }`}
-              >
-                <Zap className={`w-4 h-4 shrink-0 ${paymentModeTab === "mayar" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
-                <div>
-                  <p className="text-xs font-bold">Bayar Instan via Mayar</p>
-                  <p className={`text-[10px] ${paymentModeTab === "mayar" ? "text-emerald-100" : "text-gray-500"}`}>
-                    QRIS · E-Wallet · Virtual Account Bank
-                  </p>
-                </div>
-              </button>
+            <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
+              <PaymentCountdownTimer
+                orderCode={order.orderCode}
+                expiresAtIso={resolveOrderExpiresAt(order)}
+                methodCode="GOPAY"
+                methodShortName="Mayar Checkout"
+                onRenewed={() => fetchOrder(true)}
+              />
 
-              <button
-                type="button"
-                onClick={() => setPaymentModeTab("manual")}
-                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                  paymentModeTab === "manual"
-                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
-                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
-                }`}
-              >
-                <Building2 className={`w-4 h-4 shrink-0 ${paymentModeTab === "manual" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
-                <div>
-                  <p className="text-xs font-bold">Transfer Manual Bank Syariah</p>
-                  <p className={`text-[10px] ${paymentModeTab === "manual" ? "text-emerald-100" : "text-gray-500"}`}>
-                    BSI 7350300672 (0% Admin · Unggah Bukti)
-                  </p>
-                </div>
-              </button>
-            </div>
-
-            {paymentModeTab === "mayar" ? (
-              <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
-                <PaymentCountdownTimer
-                  orderCode={order.orderCode}
-                  expiresAtIso={resolveOrderExpiresAt(order)}
-                  methodCode="BSI_DIRECT"
-                  methodShortName="Mayar Checkout"
-                  onRenewed={() => fetchOrder(true)}
-                />
-
-                <div className="space-y-1">
-                  <h3 className="text-base font-bold text-[#1F2937]">
-                    Bayar Instan via Mayar (QRIS / VA / E-Wallet)
-                  </h3>
-                  <p className="text-xs text-[#4B5563]">
-                    Tagihan resmi: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Hanya metode pembayaran tunai/debit bebas riba yang aktif.
-                  </p>
-                </div>
-
-                <MayarPayButton
-                  orderCode={order.orderCode}
-                  portalToken={order.portalToken}
-                  amountIdr={order.requiredAmountIdr}
-                  onFallbackToManual={() => setPaymentModeTab("manual")}
-                />
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-[#1F2937]">
+                  Bayar Instan via Mayar (QRIS / VA / E-Wallet)
+                </h3>
+                <p className="text-xs text-[#4B5563]">
+                  Tagihan resmi: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Hanya metode pembayaran tunai/debit bebas riba yang aktif.
+                </p>
               </div>
-            ) : (
-              <>
-                <BankTransferCard
-                  orderCode={order.orderCode}
-                  requiredAmountIdr={order.requiredAmountIdr}
-                  initialMethodCode={order.fulfillmentJson?.selectedPaymentMethod}
-                  initialExpiresAt={resolveOrderExpiresAt(order)}
-                  onExpiryRenewed={() => fetchOrder(true)}
-                />
 
-                <PaymentProofUploader
-                  orderCode={order.orderCode}
-                  expectedAmountIdr={order.requiredAmountIdr}
-                  onSuccess={() => fetchOrder(true)}
-                />
-              </>
-            )}
+              <MayarPayButton
+                orderCode={order.orderCode}
+                portalToken={order.portalToken}
+                amountIdr={order.requiredAmountIdr}
+              />
+            </div>
 
             {order.paymentGateStatus !== "WAITING_FINAL_50" && (
               <CancelPaymentButton

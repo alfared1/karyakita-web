@@ -1,13 +1,13 @@
 "use client";
 
 import React from "react";
-import { Building2, Wallet, Landmark, ShieldCheck } from "lucide-react";
+import { Wallet, Landmark, ShieldCheck } from "lucide-react";
 import {
   PAYMENT_METHODS,
   PaymentMethodCode,
   estimateGatewayFee,
 } from "@/config/payment-methods";
-import { DEFAULT_BANK_SYARIAH, formatRupiah } from "@/types/payment-gate";
+import { formatRupiah } from "@/types/payment-gate";
 
 interface PaymentMethodPickerProps {
   value: PaymentMethodCode;
@@ -20,13 +20,15 @@ export function PaymentMethodPicker({
   onChange,
   amountIdr,
 }: PaymentMethodPickerProps) {
-  const selected = PAYMENT_METHODS.find((m) => m.code === value) || PAYMENT_METHODS[0];
+  const automatedMethods = PAYMENT_METHODS.filter(
+    (m) => m.category !== "bsi_direct"
+  );
+  const selected =
+    automatedMethods.find((m) => m.code === value) || automatedMethods[0];
   const feeInfo = estimateGatewayFee(amountIdr, selected.code);
 
   const getIcon = (cat: string) => {
     switch (cat) {
-      case "bsi_direct":
-        return Building2;
       case "ewallet":
         return Wallet;
       default:
@@ -39,7 +41,7 @@ export function PaymentMethodPicker({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
         <label className="text-xs font-bold text-[#1F2937] flex items-center gap-1.5">
           <ShieldCheck className="w-4 h-4 text-[#0F4C3A]" />
-          <span>Pilih Metode Pembayaran Pilihan Anda:</span>
+          <span>Pilih Kanal Pembayaran Otomatis (Mayar):</span>
         </label>
         <span className="text-[11px] font-semibold text-[#0F4C3A]">
           {feeInfo.label}
@@ -48,9 +50,9 @@ export function PaymentMethodPicker({
 
       {/* Pilihan Kanal */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-        {PAYMENT_METHODS.map((method) => {
+        {automatedMethods.map((method) => {
           const Icon = getIcon(method.category);
-          const isSelected = method.code === value;
+          const isSelected = method.code === selected.code;
           return (
             <button
               key={method.code}
@@ -69,14 +71,12 @@ export function PaymentMethodPicker({
         })}
       </div>
 
-      {/* Ringkasan Rekening & Estimasi */}
+      {/* Ringkasan Kanal Mayar */}
       <div className="p-2.5 rounded-lg bg-white border border-[#CFE0D8] text-[11px] text-[#4B5563] flex flex-col sm:flex-row sm:items-center justify-between gap-1">
         <span>
-          Rekening Penyelesaian Utama:{" "}
-          <b className="text-[#0F4C3A]">
-            BSI {DEFAULT_BANK_SYARIAH.accountNo}
-          </b>{" "}
-          a.n. {DEFAULT_BANK_SYARIAH.accountHolder}
+          Diproses otomatis via{" "}
+          <b className="text-[#0F4C3A]">Mayar (QRIS · E-Wallet · Virtual Account)</b>{" "}
+          — Zero PayLater / Bebas Riba
         </span>
         <span className="font-mono font-bold text-[#0F4C3A] shrink-0">
           Tagihan: {formatRupiah(amountIdr)}

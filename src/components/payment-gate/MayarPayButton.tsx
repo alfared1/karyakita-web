@@ -32,7 +32,6 @@ interface MayarPayButtonProps {
   validateBeforeSubmit?: () => string | null;
   amountIdr?: number;
   label?: string;
-  onFallbackToManual?: () => void;
   className?: string;
 }
 
@@ -43,7 +42,6 @@ export function MayarPayButton({
   validateBeforeSubmit,
   amountIdr,
   label,
-  onFallbackToManual,
   className = "",
 }: MayarPayButtonProps) {
   const router = useRouter();
@@ -76,18 +74,14 @@ export function MayarPayButton({
       }
     }
 
-    // Mode A Fast Launch (PAYMENT_LINK) tanpa API Key jika link produk Academy tersedia & belum ada form lengkap
+    // Mode A Fast Launch (PAYMENT_LINK) tanpa API Key jika link produk Academy tersedia
     if (
       mayarMode === "PAYMENT_LINK" &&
       isPublicAcademy &&
       !academyPaymentLinkUrl
     ) {
-      if (onFallbackToManual) {
-        onFallbackToManual();
-        return;
-      }
       setInfoMsg(
-        "Tautan Mayar Payment Link belum dipasang. Silakan gunakan Transfer Manual Bank Syariah (BSI 7350300672)."
+        "Tautan Mayar Payment Link belum dipasang pada konfigurasi website."
       );
       return;
     }
@@ -119,7 +113,7 @@ export function MayarPayButton({
         }
         throw new Error(
           json.error ||
-            "Gagal menyiapkan pembayaran Mayar. Silakan gunakan Transfer Manual BSI 7350300672."
+            "Gagal menyiapkan pembayaran Mayar. Silakan coba lagi atau hubungi admin KaryaKita."
         );
       }
 
@@ -223,18 +217,6 @@ export function MayarPayButton({
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <span>{infoMsg}</span>
           </div>
-
-          {onFallbackToManual && (
-            <div className="pl-6">
-              <button
-                type="button"
-                onClick={onFallbackToManual}
-                className="min-h-[40px] px-3.5 py-2 rounded-lg bg-emerald-700 text-white font-bold text-[11px] hover:bg-emerald-800 transition"
-              >
-                Lanjut via Transfer Manual BSI 7350300672 (0% Admin)
-              </button>
-            </div>
-          )}
         </div>
       )}
     </div>

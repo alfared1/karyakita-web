@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "API Key Mayar (Headless V2) belum dipasang. Silakan gunakan tab Transfer Manual Bank Syariah (BSI 7350300672).",
+              "API Key Mayar (Headless V2) belum dipasang oleh admin untuk checkout otomatis.",
             code: "MAYAR_NOT_CONFIGURED",
           },
           { status: 503 }
@@ -366,7 +366,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Konfigurasi MAYAR_API_KEY / NEXT_PUBLIC_MAYAR_ACADEMY_URL belum dipasang. Silakan gunakan Transfer Manual Bank Syariah (BSI 7350300672).",
+            "Konfigurasi MAYAR_API_KEY / NEXT_PUBLIC_MAYAR_ACADEMY_URL belum dipasang pada server.",
           code: "MAYAR_NOT_CONFIGURED",
         },
         { status: 503 }

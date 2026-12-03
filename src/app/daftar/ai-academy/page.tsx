@@ -2,53 +2,26 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Sparkles,
   ShieldCheck,
   Calendar,
   Clock,
   Video,
-  ArrowRight,
-  Loader2,
   CheckCircle,
   Zap,
-  Building2,
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
-import {
-  PaymentProgressStepper,
-  BankTransferCard,
-  PaymentMethodPicker,
-  PaymentProofUploader,
-  CancelPaymentButton,
-  MayarPayButton,
-  PaymentCountdownTimer,
-} from "@/components/payment-gate";
+import { MayarPayButton } from "@/components/payment-gate";
 import { formatRupiah } from "@/types/payment-gate";
-import { PaymentMethodCode } from "@/config/payment-methods";
 
 export default function DaftarAIAcademyPage() {
-  const router = useRouter();
-
   // Form State
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
   const [institution, setInstitution] = useState("Mahasiswa");
   const [ticketOption, setTicketOption] = useState<"batch1_promo" | "regular">("batch1_promo");
-  const [preferredMethod, setPreferredMethod] =
-    useState<PaymentMethodCode>("BSI_DIRECT");
-
-  // Flow State
-  const [paymentTab, setPaymentTab] = useState<"mayar" | "manual">("mayar");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [createdOrder, setCreatedOrder] = useState<{
-    orderCode: string;
-    requiredAmountIdr: number;
-    paymentExpiresAt?: string;
-  } | null>(null);
 
   const ticketPrice = ticketOption === "batch1_promo" ? 25000 : 75000;
 
@@ -64,60 +37,6 @@ export default function DaftarAIAcademyPage() {
       return "Alamat email aktif wajib diisi dengan benar.";
     }
     return null;
-  };
-
-  const submitManualOrder = async () => {
-    setErrorMessage(null);
-    const validationErr = validateFormFields();
-    if (validationErr) {
-      setErrorMessage(validationErr);
-      return;
-    }
-
-    const cleanWa = whatsapp.trim().replace(/[-\s]/g, "");
-    setIsSubmitting(true);
-
-    try {
-      const res = await fetch("/api/public/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: name.trim(),
-          customerWhatsapp: cleanWa,
-          customerEmail: email.trim().toLowerCase(),
-          organization: institution,
-          unitCode: "academy",
-          scheme: "PUBLIC_FULL_100",
-          contractValueIdr: ticketPrice,
-          requiredAmountIdr: ticketPrice,
-          preferredPaymentMethod: preferredMethod,
-          notes: `Tiket AI Academy: ${
-            ticketOption === "batch1_promo" ? "Batch 1 Early Bird Diskon" : "Reguler"
-          } (Status: ${institution})`,
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || "Gagal membuat tiket pendaftaran.");
-      }
-
-      setPaymentTab("manual");
-      setCreatedOrder({
-        orderCode: json.orderCode,
-        requiredAmountIdr: json.requiredAmountIdr,
-        paymentExpiresAt: json.paymentExpiresAt,
-      });
-    } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : "Terjadi kesalahan sistem");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await submitManualOrder();
   };
 
   return (
@@ -145,9 +64,7 @@ export default function DaftarAIAcademyPage() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        {!createdOrder ? (
-          /* LANGKAH 1: FORMULIR RINGKAS & DETAIL WORKSHOP */
-          <div className="space-y-8">
+        <div className="space-y-8">
             <div className="text-center max-w-2xl mx-auto space-y-2">
               <span className="px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EEF5F2] text-[#0F4C3A] border border-[#CFE0D8] inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#0F4C3A]" />
@@ -288,7 +205,7 @@ export default function DaftarAIAcademyPage() {
                     </div>
                   </div>
 
-                  <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                    <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
                     <div>
                       <label className="block text-xs font-semibold text-[#374151] mb-1">
                         Nama Lengkap (Sesuai E-Sertifikat) *
@@ -349,26 +266,13 @@ export default function DaftarAIAcademyPage() {
                       </select>
                     </div>
 
-                    {/* Pilih Metode Pembayaran */}
-                    <PaymentMethodPicker
-                      value={preferredMethod}
-                      onChange={setPreferredMethod}
-                      amountIdr={ticketPrice}
-                    />
-
-                    {errorMessage && (
-                      <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
-                        {errorMessage}
-                      </div>
-                    )}
-
-                    {/* Pilihan Metode Pembayaran Utama vs Manual */}
+                    {/* Pembayaran Instan Otomatis via Mayar */}
                     <div className="pt-2 space-y-3">
                       <div className="rounded-xl bg-[#EEF5F2] border border-[#CFE0D8] p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold text-[#0F4C3A] flex items-center gap-1.5">
                             <Zap className="w-4 h-4 text-[#B45309]" />
-                            <span>Opsi 1 (Utama): Bayar Instan via Mayar (QRIS / VA / E-Wallet)</span>
+                            <span>Pembayaran Instan via Mayar (QRIS / VA / E-Wallet)</span>
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0F4C3A] text-white">
                             Otomatis
@@ -390,161 +294,14 @@ export default function DaftarAIAcademyPage() {
                               ticketOption === "batch1_promo" ? "Batch 1 Early Bird Diskon" : "Reguler"
                             } (Status: ${institution})`,
                           }}
-                          onFallbackToManual={() => {
-                            void submitManualOrder();
-                          }}
                         />
                       </div>
-
-                      <div className="relative flex py-1 items-center">
-                        <div className="flex-grow border-t border-gray-200" />
-                        <span className="flex-shrink mx-3 text-[11px] font-semibold text-gray-400 uppercase">
-                          Atau Transfer Manual
-                        </span>
-                        <div className="flex-grow border-t border-gray-200" />
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full min-h-[44px] py-2.5 px-5 rounded-xl text-xs sm:text-sm font-bold border border-[#0F4C3A] text-[#0F4C3A] bg-white hover:bg-[#EEF5F2] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
-                      >
-                        {isSubmitting ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Menyiapkan Tiket Pesanan...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Building2 className="w-4 h-4" />
-                            <span>Transfer Manual Bank Syariah BSI (0% Admin · {formatRupiah(ticketPrice)})</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </>
-                        )}
-                      </button>
                     </div>
                   </form>
                 </div>
               </div>
             </div>
           </div>
-        ) : (
-          /* LANGKAH 2: INSTRUKSI PEMBAYARAN & UNGGAH BUKTI */
-          <div className="space-y-6 max-w-3xl mx-auto animate-in fade-in duration-300">
-            <div className="text-center space-y-1">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
-                <CheckCircle className="w-3.5 h-3.5" />
-                Tiket Berhasil Dipesan: {createdOrder.orderCode}
-              </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F2937]">
-                Selesaikan Pembayaran Tiket Anda
-              </h2>
-              <p className="text-xs text-[#4B5563]">
-                Transfer nominal di bawah ke rekening resmi Bank Syariah Indonesia (BSI) KaryaKita lalu lampirkan buktinya.
-              </p>
-            </div>
-
-            {/* Stepper Progres */}
-            <PaymentProgressStepper
-              scheme="PUBLIC_FULL_100"
-              status="WAITING_FULL_100"
-              requiredAmountIdr={createdOrder.requiredAmountIdr}
-            />
-
-            {/* Switcher Tab: Bayar Instan Mayar vs Transfer Manual BSI */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setPaymentTab("mayar")}
-                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                  paymentTab === "mayar"
-                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
-                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
-                }`}
-              >
-                <Zap className={`w-4 h-4 shrink-0 ${paymentTab === "mayar" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
-                <div>
-                  <p className="text-xs font-bold">Bayar Instan via Mayar</p>
-                  <p className={`text-[10px] ${paymentTab === "mayar" ? "text-emerald-100" : "text-gray-500"}`}>
-                    QRIS · E-Wallet · Virtual Account
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentTab("manual")}
-                className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                  paymentTab === "manual"
-                    ? "bg-[#0F4C3A] text-white border-[#0F4C3A] shadow-sm"
-                    : "bg-white text-[#374151] border-[#CFE0D8] hover:border-[#0F4C3A]"
-                }`}
-              >
-                <Building2 className={`w-4 h-4 shrink-0 ${paymentTab === "manual" ? "text-[#FCD34D]" : "text-[#0F4C3A]"}`} />
-                <div>
-                  <p className="text-xs font-bold">Transfer Manual Bank Syariah</p>
-                  <p className={`text-[10px] ${paymentTab === "manual" ? "text-emerald-100" : "text-gray-500"}`}>
-                    BSI 7350300672 (0% Admin)
-                  </p>
-                </div>
-              </button>
-            </div>
-
-            {paymentTab === "mayar" ? (
-              <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
-                {createdOrder.paymentExpiresAt && (
-                  <PaymentCountdownTimer
-                    orderCode={createdOrder.orderCode}
-                    expiresAtIso={createdOrder.paymentExpiresAt}
-                    methodCode="BSI_DIRECT"
-                    methodShortName="Mayar Checkout"
-                  />
-                )}
-                <div className="space-y-1">
-                  <h3 className="text-base font-bold text-[#1F2937]">
-                    Bayar Instan via Mayar (QRIS / VA / E-Wallet)
-                  </h3>
-                  <p className="text-xs text-[#4B5563]">
-                    Setelah pembayaran selesai melalui Mayar, akses WhatsApp Group &amp; Google Meet akan langsung terbuka otomatis di halaman status Anda.
-                  </p>
-                </div>
-                <MayarPayButton
-                  orderCode={createdOrder.orderCode}
-                  amountIdr={createdOrder.requiredAmountIdr}
-                  onFallbackToManual={() => setPaymentTab("manual")}
-                />
-              </div>
-            ) : (
-              <>
-                {/* Kartu Bank Syariah & Payment Gateway */}
-                <BankTransferCard
-                  orderCode={createdOrder.orderCode}
-                  requiredAmountIdr={createdOrder.requiredAmountIdr}
-                  initialMethodCode={preferredMethod}
-                  initialExpiresAt={createdOrder.paymentExpiresAt}
-                  title="Instruksi Pembayaran Tiket AI Academy"
-                />
-
-                {/* Form Unggah Bukti */}
-                <PaymentProofUploader
-                  orderCode={createdOrder.orderCode}
-                  expectedAmountIdr={createdOrder.requiredAmountIdr}
-                  onSuccess={() => {
-                    router.push(`/status/${createdOrder.orderCode}`);
-                  }}
-                />
-              </>
-            )}
-
-            {/* Opsi Batalkan Pembayaran */}
-            <CancelPaymentButton
-              orderCode={createdOrder.orderCode}
-              onCancelled={() => {
-                router.push(`/status/${createdOrder.orderCode}`);
-              }}
-            />
-          </div>
-        )}
       </main>
     </div>
   );
