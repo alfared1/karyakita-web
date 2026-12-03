@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Sparkles,
@@ -14,6 +14,7 @@ import {
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import { MayarPayButton } from "@/components/payment-gate";
 import { formatRupiah } from "@/types/payment-gate";
+import { AcademySettings, DEFAULT_ACADEMY_SETTINGS } from "@/config/academy";
 
 export default function DaftarAIAcademyPage() {
   // Form State
@@ -22,6 +23,24 @@ export default function DaftarAIAcademyPage() {
   const [email, setEmail] = useState("");
   const [institution, setInstitution] = useState("Mahasiswa");
   const [ticketOption, setTicketOption] = useState<"batch1_promo" | "regular">("batch1_promo");
+  const [academySettings, setAcademySettings] = useState<AcademySettings>(
+    DEFAULT_ACADEMY_SETTINGS
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/academy-settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json && json.workshopTitle) {
+          setAcademySettings(json);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const ticketPrice = ticketOption === "batch1_promo" ? 25000 : 75000;
 
@@ -68,7 +87,7 @@ export default function DaftarAIAcademyPage() {
             <div className="text-center max-w-2xl mx-auto space-y-2">
               <span className="px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EEF5F2] text-[#0F4C3A] border border-[#CFE0D8] inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#0F4C3A]" />
-                KARYAKITA AI ACADEMY · BATCH 1
+                {academySettings.batchBadge}
               </span>
               <h1
                 className="text-2xl sm:text-4xl font-extrabold text-[#1F2937]"
@@ -90,22 +109,22 @@ export default function DaftarAIAcademyPage() {
                       Jadwal Workshop Live
                     </span>
                     <h3 className="text-base font-bold text-[#1F2937] mt-1">
-                      Prompt Engineering Praktis &amp; AI Workflow Mastery
+                      {academySettings.workshopTitle}
                     </h3>
                   </div>
 
                   <div className="space-y-3 text-xs text-[#374151]">
                     <div className="flex items-center gap-2.5">
                       <Calendar className="w-4 h-4 text-[#0F4C3A] shrink-0" />
-                      <span><b>Hari &amp; Tanggal:</b> Sabtu, 6 Desember 2026</span>
+                      <span><b>Hari &amp; Tanggal:</b> {academySettings.workshopDate}</span>
                     </div>
                     <div className="flex items-center gap-2.5">
                       <Clock className="w-4 h-4 text-[#0F4C3A] shrink-0" />
-                      <span><b>Waktu:</b> 09.30 – 12.00 WIB (2,5 Jam Praktik)</span>
+                      <span><b>Waktu:</b> {academySettings.workshopTime}</span>
                     </div>
                     <div className="flex items-center gap-2.5">
                       <Video className="w-4 h-4 text-[#0F4C3A] shrink-0" />
-                      <span><b>Platform:</b> Google Meet Interaktif</span>
+                      <span><b>Platform:</b> {academySettings.workshopPlatform}</span>
                     </div>
                   </div>
 

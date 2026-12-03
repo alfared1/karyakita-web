@@ -8,6 +8,11 @@ export interface AcademySettings {
   zoomLink: string;
   promptPackUrl: string;
   scheduleLabel: string;
+  batchBadge: string;
+  workshopTitle: string;
+  workshopDate: string;
+  workshopTime: string;
+  workshopPlatform: string;
 }
 
 export const DEFAULT_ACADEMY_SETTINGS: AcademySettings = {
@@ -21,4 +26,9 @@ export const DEFAULT_ACADEMY_SETTINGS: AcademySettings = {
     process.env.NEXT_PUBLIC_ACADEMY_PROMPT_PACK_URL?.trim() ||
     "https://karyakita-ai.vercel.app/resources/karyakita-prompt-pack-v1.pdf",
   scheduleLabel: "Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB",
+  batchBadge: "KARYAKITA AI ACADEMY · BATCH 1",
+  workshopTitle: "Prompt Engineering Praktis & AI Workflow Mastery",
+  workshopDate: "Sabtu, 6 Desember 2026",
+  workshopTime: "09.30 – 12.00 WIB (2,5 Jam Praktik)",
+  workshopPlatform: "Google Meet Interaktif",
 };

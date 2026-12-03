@@ -16,6 +16,10 @@ export async function getAcademySettings(): Promise<AcademySettings> {
     }
 
     const stored = row.state as Partial<AcademySettings>;
+    const workshopDate =
+      stored.workshopDate?.trim() || DEFAULT_ACADEMY_SETTINGS.workshopDate;
+    const workshopTime =
+      stored.workshopTime?.trim() || DEFAULT_ACADEMY_SETTINGS.workshopTime;
     return {
       waGroupLink:
         stored.waGroupLink?.trim() || DEFAULT_ACADEMY_SETTINGS.waGroupLink,
@@ -23,7 +27,17 @@ export async function getAcademySettings(): Promise<AcademySettings> {
       promptPackUrl:
         stored.promptPackUrl?.trim() || DEFAULT_ACADEMY_SETTINGS.promptPackUrl,
       scheduleLabel:
-        stored.scheduleLabel?.trim() || DEFAULT_ACADEMY_SETTINGS.scheduleLabel,
+        stored.scheduleLabel?.trim() ||
+        `${workshopDate} · ${workshopTime}`,
+      batchBadge:
+        stored.batchBadge?.trim() || DEFAULT_ACADEMY_SETTINGS.batchBadge,
+      workshopTitle:
+        stored.workshopTitle?.trim() || DEFAULT_ACADEMY_SETTINGS.workshopTitle,
+      workshopDate,
+      workshopTime,
+      workshopPlatform:
+        stored.workshopPlatform?.trim() ||
+        DEFAULT_ACADEMY_SETTINGS.workshopPlatform,
     };
   } catch (err) {
     console.warn("[Academy Settings Fallback]:", err);
@@ -35,11 +49,20 @@ export async function saveAcademySettings(
   next: Partial<AcademySettings>
 ): Promise<AcademySettings> {
   const current = await getAcademySettings();
+  const workshopDate = next.workshopDate?.trim() || current.workshopDate;
+  const workshopTime = next.workshopTime?.trim() || current.workshopTime;
   const merged: AcademySettings = {
     waGroupLink: next.waGroupLink?.trim() || current.waGroupLink,
     zoomLink: next.zoomLink?.trim() || current.zoomLink,
     promptPackUrl: next.promptPackUrl?.trim() || current.promptPackUrl,
-    scheduleLabel: next.scheduleLabel?.trim() || current.scheduleLabel,
+    scheduleLabel:
+      next.scheduleLabel?.trim() || `${workshopDate} · ${workshopTime}`,
+    batchBadge: next.batchBadge?.trim() || current.batchBadge,
+    workshopTitle: next.workshopTitle?.trim() || current.workshopTitle,
+    workshopDate,
+    workshopTime,
+    workshopPlatform:
+      next.workshopPlatform?.trim() || current.workshopPlatform,
   };
 
   await db.studioState.upsert({

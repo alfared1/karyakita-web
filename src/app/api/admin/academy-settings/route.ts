@@ -9,7 +9,12 @@ const updateSchema = z.object({
   waGroupLink: z.string().url("Link Grup WhatsApp harus berupa URL yang valid"),
   zoomLink: z.string().url("Link Google Meet/Zoom harus berupa URL yang valid"),
   promptPackUrl: z.string().url("Link Prompt Pack harus berupa URL yang valid"),
-  scheduleLabel: z.string().min(3, "Label jadwal minimal 3 karakter"),
+  scheduleLabel: z.string().min(3, "Label jadwal minimal 3 karakter").optional(),
+  batchBadge: z.string().min(3).optional(),
+  workshopTitle: z.string().min(3).optional(),
+  workshopDate: z.string().min(3).optional(),
+  workshopTime: z.string().min(3).optional(),
+  workshopPlatform: z.string().min(3).optional(),
   pin: z.string().optional(),
 });
 
@@ -53,6 +58,11 @@ export async function POST(req: NextRequest) {
       zoomLink: parsed.data.zoomLink,
       promptPackUrl: parsed.data.promptPackUrl,
       scheduleLabel: parsed.data.scheduleLabel,
+      batchBadge: parsed.data.batchBadge,
+      workshopTitle: parsed.data.workshopTitle,
+      workshopDate: parsed.data.workshopDate,
+      workshopTime: parsed.data.workshopTime,
+      workshopPlatform: parsed.data.workshopPlatform,
     });
 
     return NextResponse.json({
