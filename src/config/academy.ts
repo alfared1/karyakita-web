@@ -1,6 +1,6 @@
 /**
  * Konfigurasi Default Tautan Kelas & Grup AI Academy KaryaKita
- * Dapat dioverride lewat Environment Variables atau diubah real-time lewat CFO Desk (/admin/payment-queue)
+ * Dapat dioverride lewat Environment Variables atau diubah real-time lewat Dashboard KaryaKita Hub (Keuangan -> Meja CFO)
  */
 
 export interface AcademySettings {
