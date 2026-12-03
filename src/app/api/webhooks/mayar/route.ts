@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { verifyMayarWebhookSecret } from "@/lib/mayar/client";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp/client";
+import { getAcademySettings } from "@/lib/academy/settings";
 
 function extractOrderCodeFromText(text?: string | null): string | null {
   if (!text) return null;
@@ -164,12 +165,12 @@ export async function POST(req: NextRequest) {
 
     if (targetStatus === "PAID_100_VERIFIED") {
       if (existingOrder.scheme === "PUBLIC_FULL_100") {
+        const academySettings = await getAcademySettings();
         fulfillmentUpdate = {
           ...fulfillmentUpdate,
-          zoomLink: "https://meet.google.com/karyakita-ai-academy-batch1",
-          waGroupLink: "https://chat.whatsapp.com/KaryaKitaAIAcademyB1",
-          promptPackUrl:
-            "https://karyakita-ai.vercel.app/resources/karyakita-prompt-pack-v1.pdf",
+          zoomLink: academySettings.zoomLink,
+          waGroupLink: academySettings.waGroupLink,
+          promptPackUrl: academySettings.promptPackUrl,
           message:
             "Pembayaran Anda telah terverifikasi otomatis melalui Mayar. Silakan gabung Grup WhatsApp & akses materi kelas.",
         };

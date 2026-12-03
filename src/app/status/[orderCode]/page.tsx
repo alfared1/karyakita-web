@@ -32,6 +32,7 @@ import {
 } from "@/components/payment-gate";
 import { PublicOrderDTO, BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
 import { buildWhatsAppUrl } from "@/config/contacts";
+import { DEFAULT_ACADEMY_SETTINGS, AcademySettings } from "@/config/academy";
 import { resolveOrderExpiresAt } from "@/lib/payment/expiry";
 
 function OrderStatusContent({
@@ -49,6 +50,24 @@ function OrderStatusContent({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [paymentModeTab, setPaymentModeTab] = useState<"mayar" | "manual">("mayar");
   const [autoPollRemainingSec, setAutoPollRemainingSec] = useState(60);
+  const [academySettings, setAcademySettings] = useState<AcademySettings>(
+    DEFAULT_ACADEMY_SETTINGS
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/academy-settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json && json.waGroupLink) {
+          setAcademySettings(json);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const fetchOrder = async (isManualRefresh = false) => {
     try {
@@ -297,7 +316,7 @@ function OrderStatusContent({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
               {/* Tombol Grup WhatsApp Peserta */}
               <a
-                href={order.fulfillmentJson?.waGroupLink || "https://chat.whatsapp.com/KaryaKitaAIAcademyB1"}
+                href={order.fulfillmentJson?.waGroupLink || academySettings.waGroupLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-4 rounded-xl bg-white border border-[#CFE0D8] hover:border-[#0F4C3A] hover:shadow-xs transition-all flex items-center gap-3 group"
@@ -316,7 +335,7 @@ function OrderStatusContent({
 
               {/* Tombol Akses Zoom / Google Meet */}
               <a
-                href={order.fulfillmentJson?.zoomLink || "https://meet.google.com/karyakita-ai-academy-batch1"}
+                href={order.fulfillmentJson?.zoomLink || academySettings.zoomLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-4 rounded-xl bg-white border border-[#CFE0D8] hover:border-[#0F4C3A] hover:shadow-xs transition-all flex items-center gap-3 group"
@@ -335,7 +354,7 @@ function OrderStatusContent({
 
               {/* Tombol Unduh Prompt Pack & Materi */}
               <a
-                href={order.fulfillmentJson?.promptPackUrl || "https://karyakita-ai.vercel.app/resources/karyakita-prompt-pack-v1.pdf"}
+                href={order.fulfillmentJson?.promptPackUrl || academySettings.promptPackUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-4 rounded-xl bg-white border border-[#CFE0D8] hover:border-[#0F4C3A] hover:shadow-xs transition-all flex items-center gap-3 group"

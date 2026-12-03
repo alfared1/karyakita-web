@@ -15,6 +15,7 @@ import {
   CfoVerificationModal,
   GraduationRuleMeter,
   AdminGatewayConsole,
+  AdminAcademySettingsCard,
 } from "@/components/payment-gate";
 import { PublicOrderDTO, formatRupiah } from "@/types/payment-gate";
 
@@ -47,7 +48,7 @@ export default function AdminPaymentQueuePage() {
   >("VERIFYING_PROOF");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PublicOrderDTO | null>(null);
-  const [adminTab, setAdminTab] = useState<"queue" | "gateway">("queue");
+  const [adminTab, setAdminTab] = useState<"queue" | "gateway" | "academy">("queue");
   const [isSyncingHub, setIsSyncingHub] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
 
@@ -307,6 +308,17 @@ export default function AdminPaymentQueuePage() {
           >
             Payment Gateway, KYB &amp; Sandbox Simulator
           </button>
+          <button
+            type="button"
+            onClick={() => setAdminTab("academy")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              adminTab === "academy"
+                ? "bg-[#0F4C3A] text-white shadow-sm"
+                : "bg-white text-[#4B5563] border border-[#CFE0D8] hover:bg-[#EEF5F2]"
+            }`}
+          >
+            Link Grup WA &amp; Kelas AI Academy
+          </button>
         </div>
 
         {adminTab === "gateway" ? (
@@ -315,6 +327,8 @@ export default function AdminPaymentQueuePage() {
             orders={orders}
             onSimulated={fetchQueue}
           />
+        ) : adminTab === "academy" ? (
+          <AdminAcademySettingsCard cfoPin={pin} />
         ) : (
           <>
             {/* Section Header & Status Filters */}

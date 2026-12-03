@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
 import { verifyXenditCallbackToken } from "@/lib/payment/provider";
+import { getAcademySettings } from "@/lib/academy/settings";
 
 /**
  * Webhook Endpoint Multi-Provider (Xendit, DOKU/Faspay & Sandbox CFO)
@@ -127,12 +128,12 @@ export async function POST(req: NextRequest) {
 
       if (targetStatus === "PAID_100_VERIFIED") {
         if (order.scheme === "PUBLIC_FULL_100") {
+          const academySettings = await getAcademySettings();
           fulfillmentUpdate = {
             ...fulfillmentUpdate,
-            zoomLink: "https://meet.google.com/karyakita-ai-academy-batch1",
-            waGroupLink: "https://chat.whatsapp.com/KaryaKitaAIAcademyB1",
-            promptPackUrl:
-              "https://karyakita-ai.vercel.app/resources/karyakita-prompt-pack-v1.pdf",
+            zoomLink: academySettings.zoomLink,
+            waGroupLink: academySettings.waGroupLink,
+            promptPackUrl: academySettings.promptPackUrl,
             message:
               detectedProvider === "CFO_SANDBOX"
                 ? "Simulasi Sandbox Gateway berhasil. Akses kelas dibuka."

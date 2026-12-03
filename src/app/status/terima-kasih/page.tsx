@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -12,8 +14,28 @@ import {
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import { buildWhatsAppUrl } from "@/config/contacts";
+import { AcademySettings, DEFAULT_ACADEMY_SETTINGS } from "@/config/academy";
 
 export default function MayarThankYouPage() {
+  const [settings, setSettings] = useState<AcademySettings>(
+    DEFAULT_ACADEMY_SETTINGS
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/academy-settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json && json.waGroupLink) {
+          setSettings(json);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const waSupportUrl =
     buildWhatsAppUrl("Konfirmasi Pembayaran Mayar AI Academy Batch 1") ||
     "https://wa.me/6285215645719";
@@ -75,7 +97,7 @@ export default function MayarThankYouPage() {
               </p>
             </div>
             <a
-              href="https://chat.whatsapp.com/KaryaKitaAIAcademyB1"
+              href={settings.waGroupLink}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#B45309] hover:bg-[#92400E] text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shrink-0 shadow"
@@ -98,11 +120,11 @@ export default function MayarThankYouPage() {
                 Ruang Kelas Live Interaktif
               </h2>
               <p className="text-xs text-[#4B5563] leading-relaxed">
-                Sabtu, 6 Desember 2026 · 09.30 – 12.00 WIB melalui Google Meet bersama praktisi R&amp;D AI KaryaKita.
+                {settings.scheduleLabel} melalui Google Meet bersama praktisi R&amp;D AI KaryaKita.
               </p>
             </div>
             <a
-              href="https://meet.google.com/karyakita-ai-academy-batch1"
+              href={settings.zoomLink}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[44px] px-4 py-2 rounded-xl border border-[#CFE0D8] bg-[#F8FAF9] hover:bg-[#EEF5F2] text-[#0F4C3A] text-xs font-bold flex items-center justify-center gap-1.5 transition"
@@ -125,7 +147,7 @@ export default function MayarThankYouPage() {
               </p>
             </div>
             <a
-              href="https://karyakita-ai.vercel.app/resources/karyakita-prompt-pack-v1.pdf"
+              href={settings.promptPackUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[44px] px-4 py-2 rounded-xl border border-[#CFE0D8] bg-[#F8FAF9] hover:bg-[#EEF5F2] text-[#0F4C3A] text-xs font-bold flex items-center justify-center gap-1.5 transition"

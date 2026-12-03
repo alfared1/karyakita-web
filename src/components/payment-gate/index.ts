@@ -10,3 +10,4 @@ export * from "./AdminGatewayConsole";
 export * from "./CancelPaymentButton";
 export * from "./PaymentCountdownTimer";
 export * from "./MayarPayButton";
+export * from "./AdminAcademySettingsCard";

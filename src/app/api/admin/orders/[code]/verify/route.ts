@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp/client";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
 import { computePaymentExpiresAt } from "@/lib/payment/expiry";
+import { getAcademySettings } from "@/lib/academy/settings";
 
 const verifySchema = z.object({
   action: z.enum(["APPROVE", "REJECT", "REQUEST_FINAL_50", "CANCEL"]),
@@ -67,11 +68,12 @@ export async function POST(
       afterStatus = "WAITING_FINAL_50";
     } else if (action === "APPROVE") {
       if (existingOrder.scheme === "PUBLIC_FULL_100") {
+        const academySettings = await getAcademySettings();
         afterStatus = "PAID_100_VERIFIED";
         fulfillmentPayload = {
-          zoomLink: "https://meet.google.com/karyakita-ai-academy-batch1",
-          waGroupLink: "https://chat.whatsapp.com/KaryaKitaAIAcademyB1",
-          promptPackUrl: "https://karyakita-ai.vercel.app/resources/karyakita-prompt-pack-v1.pdf",
+          zoomLink: academySettings.zoomLink,
+          waGroupLink: academySettings.waGroupLink,
+          promptPackUrl: academySettings.promptPackUrl,
           message:
             "Selamat! Pembayaran Anda telah disahkan oleh Novita (CFO). Silakan gabung ke WhatsApp Group dan akses materi di atas.",
         };
