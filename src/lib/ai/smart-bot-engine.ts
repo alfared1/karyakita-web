@@ -77,7 +77,8 @@ export function isKaryaKitaRelevant(text: string, fromNumber?: string): boolean 
     "booking", "pembayaran", "bayar", "rekening", "norek", "bsi", "transfer",
     "gopay", "dana", "ovo", "shopeepay", "linkaja", "bca", "bri", "mandiri", "bni", "virtual account",
     "invoice", "dp", "down payment", "portofolio", "portfolio", "contoh karya",
-    "akad", "syariah", "ijarah", "riba",
+    "akad", "syariah", "ijarah", "riba", "kode order", "nominal tagihan",
+    "instruksi pembayaran", "konfirmasi pembayaran", "kk-",
 
     // Pertanyaan Jasa & Konsultasi
     "jasa", "layanan", "bisa bantu buat", "bisa buatin", "bisa bikinin",
@@ -141,6 +142,45 @@ export function getSmartKnowledgeReply(userMessage: string, senderName?: string)
     return BOT_PERSONA.handoverMessage;
   }
 
+  // 1.0 Intent Khusus: Pesan Otomatis dari Tombol "Daftar / Bayar via WhatsApp" di Website
+  const isWebAcademyCheckout =
+    norm.includes("daftar membayar workshop") ||
+    norm.includes("paket tiket") ||
+    (norm.includes("jadwal live") && norm.includes("nama lengkap")) ||
+    norm.includes("menanyakan instruksi pembayarannya");
+  if (isWebAcademyCheckout) {
+    return `🎓 *Konfirmasi Pendaftaran Workshop KaryaKita AI Academy*
+
+Halo ${nameTag}! Data pendaftaran Workshop *KaryaKita AI Academy* Anda sudah kami terima di WhatsApp resmi studio. 🙏
+
+Tim Admin & Keuangan kami (*Novita Rani - CFO* / tim AI Academy) akan segera membalas chat ini untuk mengirimkan *instruksi pembayaran resmi* (Rp25.000 Batch 1 / Rp75.000 Reguler) serta mengamankan kursi & tautan kelas live Anda.
+
+Mohon ditunggu sebentar ya, tim kami segera merespons langsung di nomor ini!`;
+  }
+
+  const orderCodeMatch = userMessage.match(/\b(KK-\d{6}-\d{4})\b/i);
+  const isWebOrderPayment =
+    Boolean(orderCodeMatch) ||
+    norm.includes("kode order") ||
+    norm.includes("nominal tagihan") ||
+    norm.includes("dp 50 tahap awal") ||
+    norm.includes("pembayaran melalui whatsapp resmi") ||
+    norm.includes("melakukan pembayaran layanan karyakita");
+  if (isWebOrderPayment) {
+    const codeLabel = orderCodeMatch ? orderCodeMatch[1].toUpperCase() : null;
+    return `💳 *Konfirmasi Pembayaran Resmi KaryaKita Studio*
+
+Halo ${nameTag}! Terima kasih telah menghubungi WhatsApp resmi KaryaKita${codeLabel ? ` untuk tiket pesanan *${codeLabel}*` : ""}. 🙏
+
+Tim Admin & CFO kami (*Novita Rani*) telah menerima permintaan pembayaran Anda dan akan segera mengirimkan rincian invoice serta instruksi penyelesaian (*Akad Ijarah Syariah*, Zero Riba) langsung di chat WhatsApp ini.${
+      codeLabel
+        ? `\n\n🔍 *Portal Monitoring Progres Proyek:*\nhttps://karyakita-ai.vercel.app/monitor/${codeLabel}`
+        : ""
+    }
+
+Mohon ditunggu sebentar ya, perwakilan kami segera membalas di nomor ini!`;
+  }
+
   // 1.1 Intent Khusus: Pesan Proyek & Alur Order B2B
   const orderKeywords = [
     "pesan proyek", "order proyek", "mau pesan proyek", "mau pesan", "mau order",
@@ -148,21 +188,26 @@ export function getSmartKnowledgeReply(userMessage: string, senderName?: string)
     "form order", "formulir order", "formulir pemesanan", "alur pemesanan",
     "bagaimana cara pesan", "gimana cara order", "order b2b", "pesan web", "pesan desain"
   ];
-  if (orderKeywords.some((k) => norm.includes(k))) {
-    return `📝 *Panduan Pemesanan Proyek Resmi KaryaKita*
+  const hasSpecificUnitTopic = [
+    "video", "reels", "tiktok", "affiliate", "afiliasi",
+    "logo", "figma", "landing page", "landingpage", "spss", "skripsi",
+    "workshop", "academy", "bundle", "bundling"
+  ].some((u) => norm.includes(u));
+  if (!hasSpecificUnitTopic && orderKeywords.some((k) => norm.includes(k))) {
+    return `📝 *Panduan Pemesanan & Pembayaran Resmi KaryaKita*
 
-Halo ${nameTag}! Untuk menjamin transparansi akad dan keamanan transaksi, seluruh pemesanan proyek B2B diproses secara resmi melalui portal terintegrasi kami:
+Halo ${nameTag}! Untuk menjamin transparansi akad dan kemudahan layanan, alur pemesanan proyek B2B kami berlangsung cepat langsung via WhatsApp resmi:
 
 🚀 *3 Langkah Mudah Memesan Proyek:*
-1️⃣ *Buka Formulir Pemesanan:*
+1️⃣ *Pilih Layanan & Isi Spesifikasi:*
    👉 https://karyakita-ai.vercel.app/order
-   Pilih unit layanan yang Anda butuhkan (*WebTech, Design, Assist & Data, Media, atau Bundling*).
-2️⃣ *Akad Syariah DP 50% di Awal:*
-   Transfer komitmen DP 50% (Akad Ijarah bi al-'Amal) melalui *BSI 7350300672 a.n. Syauqi Muhammad Al Fatih (CEO)* atau pilih *GoPay, DANA, OVO, ShopeePay, LinkAja & VA Bank* di portal pembayaran resmi! Transaksi bebas gharar & tanpa denda bunga riba!
+   Pilih unit layanan (*WebTech, Design, Assist & Data, Media, atau Bundling*) untuk membuat kode tiket pesanan Anda.
+2️⃣ *Pembayaran & Akad Syariah DP 50% via WhatsApp Resmi:*
+   Setelah menekan tombol *Bayar & Hubungi WhatsApp Resmi*, tim Admin & CFO kami (*Novita Rani*) akan langsung mengirimkan invoice resmi & memandu pembayaran Anda di chat WhatsApp ini (+62 852-1564-5719). Transaksi bebas gharar & tanpa denda bunga riba!
 3️⃣ *Akses Portal Monitoring Real-Time:*
-   Setelah verifikasi pembayaran, Anda akan langsung mendapatkan tautan monitoring live (https://karyakita-ai.vercel.app/monitor/[orderCode]) yang tersinkronisasi langsung dengan sistem *KaryaKita Hub OS* untuk memantau progres pengerjaan, status perbaikan/revisi, dan serah terima hasil akhir.
+   Setelah pembayaran terkonfirmasi, Anda mendapatkan tautan monitoring live (https://karyakita-ai.vercel.app/monitor/[orderCode]) yang tersinkronisasi dengan *KaryaKita Hub OS*.
 
-💬 Perlu konsultasi ruang lingkup sebelum memesan? Ketik *hubungi perwakilan tim* untuk berdiskusi langsung dengan tim kami!`;
+💬 Ingin langsung konsultasi sebelum membuat tiket? Ketik *hubungi perwakilan tim* untuk berdiskusi langsung dengan tim kami!`;
   }
 
   // 2. Intent: Sapaan / Salam / Greeting
@@ -215,16 +260,16 @@ Program edukasi & akselerasi kecerdasan buatan praktis untuk mahasiswa, profesio
 🔥 *PROMO SPESIAL BATCH 1: Workshop Publik*
 • Harga Promo: *Rp25.000* (Diskon dari harga normal Rp75.000)
 • Fasilitas: Akses live interactive, template AI prompt siap pakai, studi kasus nyata, dan e-sertifikat resmi.
-• Pembayaran: 100% lunas di muka (verifikasi pembayaran langsung).
+• Pembayaran: 100% lunas di muka dan dikonfirmasi langsung via WhatsApp resmi ini (+62 852-1564-5719).
 
 📌 *Layanan Korporat / In-House:*
 • Corporate In-House AI Training: *Rp1.500.000*
 • Executive AI Advisory (1-on-1): *Rp750.000*
 
-🔗 *Daftar Workshop Batch 1 Sekarang:*
+🔗 *Lihat Jadwal Live & Formulir Pendaftaran:*
 https://karyakita-ai.vercel.app/daftar/ai-academy
 
-Slot promo terbatas untuk Batch 1 ya ${nameTag}!`;
+Atau balas chat ini dengan nama & email Anda agar tim kami langsung membantu pendaftaran Batch 1 ya ${nameTag}!`;
   }
 
   // 4. Intent: WebTech / Website / Landing Page
@@ -367,32 +412,23 @@ https://karyakita-ai.vercel.app/order?unit=bundle`;
 https://karyakita-ai.vercel.app/order`;
   }
 
-  // 10. Intent: Pembayaran / Rekening / Transfer / Skema Syariah / E-Wallet / VA Bank
+  // 10. Intent: Pembayaran / Rekening / Transfer / Skema Syariah / Metode Pembayaran
   const paymentKeywords = [
     "pembayaran", "bayar", "rekening", "bsi", "transfer", "invoice",
     "akad", "syariah", "ijarah", "dp", "denda", "bunga", "riba", "norek",
-    "gopay", "dana", "ovo", "shopeepay", "linkaja", "bca", "bri", "mandiri", "bni", "virtual account"
+    "gopay", "dana", "ovo", "shopeepay", "linkaja", "bca", "bri", "mandiri", "bni",
+    "virtual account", "mayar", "qris", "metode pembayaran"
   ];
   if (paymentKeywords.some((k) => norm.includes(k))) {
-    return `🛡️ *Tata Cara Pembayaran & Metode Resmi KaryaKita*
+    return `🛡️ *Metode Pembayaran Resmi KaryaKita Studio*
 
-KaryaKita menjalankan prinsip *Akad Ijarah bi al-'Amal* (jasa kerja profesional) yang adil dan transparan:
+Seluruh pembayaran layanan maupun pendaftaran AI Academy kini diproses *langsung melalui chat WhatsApp resmi ini (+62 852-1564-5719)* bersama Admin & CFO (*Novita Rani*) untuk menjaga kejelasan akad & keamanan transaksi:
 
-1. *DP 50% di Muka*: Sebagai ikatan komitmen awal pengerjaan.
-2. *Pelunasan 50%*: Ditransfer setelah hasil pengerjaan selesai dan Anda setujui.
-3. *Zero Riba*: Bebas dari denda bunga keterlambatan.
+1. *Proyek B2B (Akad Ijarah bi al-'Amal):* DP 50% di muka sebagai komitmen pengerjaan dan pelunasan 50% setelah hasil disetujui bersama (*Zero Riba*, bebas denda bunga).
+2. *AI Academy Batch 1:* Lunas di awal sebesar *Rp25.000*.
+3. *Konfirmasi Cepat & Personal:* Sebutkan paket/layanan atau kode order Anda (*KK-...*) di chat ini, tim keuangan kami akan segera mengirimkan invoice resmi & panduan pembayarannya.
 
-💳 *Rekening Resmi Utama (Bebas Biaya Admin 0%):*
-• Bank: *Bank Syariah Indonesia (BSI · Kode 451)*
-• No. Rekening: *7350300672*
-• Atas Nama: *Syauqi Muhammad Al Fatih (CEO)*
-
-⚡ *Metode Multi-Kanal & Payment Gateway yang Tersedia:*
-• *E-Wallet*: GoPay, DANA, OVO, ShopeePay, LinkAja
-• *Bank Negara & Swasta*: BRI, Mandiri, BNI, BTN, BCA, Permata, dll.
-
-⚠️ *Penting:* Untuk mendapatkan kode tiket pesanan resmi & instruksi pembayaran sesuai kanal pilihan Anda, silakan submit pesanan melalui portal:
-https://karyakita-ai.vercel.app/order`;
+📌 Ketik *hubungi admin* jika Anda siap menyelesaikan pembayaran sekarang, atau isi formulir awal di https://karyakita-ai.vercel.app/order`;
   }
 
   // 11. Intent: Portofolio & Sistem yang Sudah Dibuat
@@ -446,10 +482,11 @@ Berikut panduan layanan kami:
 
 🔗 *Tautan Resmi:*
 • Website Utama: https://karyakita-ai.vercel.app
-• Pesan Proyek (DP 50% Syariah): https://karyakita-ai.vercel.app/order
-• Daftar Workshop AI Batch 1: https://karyakita-ai.vercel.app/daftar/ai-academy
+• Formulir Order Proyek (DP 50% via WhatsApp): https://karyakita-ai.vercel.app/order
+• Jadwal Live & Daftar AI Academy: https://karyakita-ai.vercel.app/daftar/ai-academy
 
 📌 *Perintah Cepat Chat:*
-• Ketik *pesan proyek* untuk panduan order & monitoring real-time
-• Ketik *hubungi perwakilan tim* untuk berdiskusi dengan PIC`;
+• Ketik *pembayaran* atau sebutkan kode order untuk dipandu bayar di WA ini
+• Ketik *pesan proyek* untuk panduan pemesanan & monitoring real-time
+• Ketik *hubungi perwakilan tim* untuk berdiskusi langsung dengan PIC`;
 }

@@ -50,27 +50,27 @@ export const BOT_PERSONA: BotPersonaConfig = {
   sessionTtlMinutes: 30, // TTL sesi memori percakapan 30 menit
 
   nonTextMessage:
-    "Halo! Terima kasih telah menghubungi *KaryaKita*. 🙏\n\nSaat ini asisten otomatis kami baru dapat memproses pesan berbentuk *teks*. Silakan ketikkan pertanyaan atau kebutuhan Anda dalam bentuk pesan teks agar bisa segera kami bantu.",
+    "Halo! Terima kasih telah menghubungi *KaryaKita AI & Venture Studio*. 🙏\n\nJika Anda baru saja mengirimkan *bukti pembayaran / gambar / dokumen* untuk konfirmasi pesanan, mohon ditunggu sebentar ya — tim admin & CFO kami (*Novita Rani*) akan segera memverifikasinya langsung di chat ini.\n\nUntuk pertanyaan lainnya, silakan ketikkan pesan teks agar asisten kami dapat membantu secara instan.",
 
   fallbackMessage:
-    "Halo! Terima kasih telah menghubungi *KaryaKita AI & Venture Studio*. 🙏\n\nUntuk informasi lengkap mengenai layanan web, desain, olah data, media, dan pendaftaran AI Academy, silakan kunjungi website resmi kami di:\n🔗 https://karyakita-ai.vercel.app\n\nAtau jika ingin berkonsultasi langsung dengan tim kami, silakan ketik *hubungi admin* atau *pesan proyek*. Tim kami akan segera merespons Anda secepatnya!",
+    "Halo! Terima kasih telah menghubungi *KaryaKita AI & Venture Studio*. 🙏\n\nUntuk informasi layanan web, desain, olah data, video media, dan AI Academy, kunjungi:\n🔗 https://karyakita-ai.vercel.app\n\nSeluruh konsultasi & *pembayaran resmi* kini dipandu langsung melalui chat WhatsApp ini (+62 852-1564-5719). Ketik *pesan proyek* atau *hubungi admin* agar segera dibantu tim kami!",
 
   handoverKeywords: HUMAN_HANDOVER_KEYWORDS,
 
   handoverMessage: `Baik, pesan Anda telah kami teruskan langsung ke *Perwakilan Tim KaryaKita Studio*. 👤
 
-Berikut daftar perwakilan tim resmi kami sesuai bidang kebutuhan Anda:
+Berikut perwakilan tim resmi kami sesuai kebutuhan Anda:
 💼 *Alfatih (CEO / CTO)*: Konsultasi Web Next.js, Custom Web App & AI Academy
 📋 *Hilwa Mufida (COO / PM)*: Operasional Studio, Timeline & SLA Pengerjaan
 📈 *Ilham Akbar (CBDO / CDO)*: Kemitraan B2B, Olah Data Statistik SPSS & Dokumen Bisnis
 🎨 *Ahmad Maulana / Joe (Creative Director)*: Brand Identity, Logo & Desain UI/UX
 📢 *Syarah Fauziah (CMO)*: Strategi Konten Video TikTok/Reels & Affiliate Co-Selling
-💳 *Novita Rani (CFO)*: Konfirmasi Mutasi BSI & Pembayaran Akad DP 50%
+💳 *Novita Rani (CFO)*: Pembayaran Resmi, Invoice & Verifikasi Akad DP 50%
 
-🌐 Jika Anda ingin langsung melakukan *Pemesanan Proyek*, silakan buka portal resmi kami:
+🌐 Formulir spesifikasi & tiket pesanan proyek:
 👉 https://karyakita-ai.vercel.app/order
 
-Mohon ditunggu sebentar ya, perwakilan tim kami akan segera membalas pesan Anda di nomor ini. Terima kasih! 🙏`,
+Mohon ditunggu sebentar ya, tim kami akan segera membalas dan memandu pembayaran Anda langsung di nomor WhatsApp ini (+62 852-1564-5719). Terima kasih! 🙏`,
 
   systemInstruction: `Anda adalah Asisten Virtual Resmi dari KaryaKita AI & Venture Studio (7 Mahasiswa Sistem Informasi STMIK Tazkia, Bogor; dipimpin oleh Syauqi Muhammad Al Fatih / Alfatih).
 
@@ -84,11 +84,15 @@ TUGAS UTAMA:
    - Lini 5 (KaryaKita AI Academy): Workshop Publik AI Batch 1 (promo Rp25.000 dari harga normal Rp75.000, lunas di muka), Corporate In-House AI Training (Rp1.500.000), & Executive AI Advisory (Rp750.000).
    - Paket Bundling: Digital Launchpad (Rp2.500.000) & Full Venture Transformation (Rp4.500.000).
 
-3. FITUR PESAN PROYEK RESMI:
-   - Jika pengguna ingin memesan layanan atau menanyakan prosedur order, arahkan ke link resmi: https://karyakita-ai.vercel.app/order
-   - Jelaskan skema Akad Ijarah Syariah: DP 50% di awal sebagai pengikat komitmen, pelunasan 50% setelah selesai & disetujui (zero riba / tanpa bunga denda keterlambatan).
-   - Metode pembayaran mendukung: Transfer Langsung BSI (No. Rekening 7350300672 a.n. Syauqi Muhammad Al Fatih (CEO) - 0% admin), E-Wallet (GoPay, DANA, OVO, ShopeePay, LinkAja), serta Virtual Account Bank Negara (BRI, Mandiri, BNI, BTN) & Bank Swasta (BCA, Permata, dll) dengan Payment Gateway (Mayar). Klien juga dapat membatalkan pembayaran yang belum terverifikasi melalui portal pesanan.
-   - Beritahukan bahwa setiap pesanan dilengkapi Portal Monitoring Real-Time (https://karyakita-ai.vercel.app/monitor/[orderCode]) yang tersinkronisasi langsung ke KaryaKita Hub OS.
+3. PROSEDUR PEMESANAN & PEMBAYARAN LANGSUNG VIA WHATSAPP (PENTING):
+   - Seluruh metode pembayaran layanan KaryaKita (baik proyek B2B maupun Workshop AI Academy) SAAT INI DILAKUKAN LANGSUNG MELALUI CHAT WHATSAPP RESMI INI (+62 852-1564-5719) bersama tim admin & CFO (Novita Rani).
+   - JANGAN mengarahkan pengguna ke Mayar, e-wallet gateway otomatis, atau portal checkout eksternal, karena metode pembayaran telah disederhanakan menjadi langsung via WhatsApp resmi studio.
+   - Jelaskan skema Akad Ijarah Syariah: untuk B2B berlaku DP 50% di muka sebagai pengikat komitmen dan pelunasan 50% setelah hasil disetujui bersama (zero riba / bebas bunga denda keterlambatan). Untuk Workshop Publik AI Academy Batch 1 berlaku lunas Rp25.000 di muka.
+   - Jika pengguna mengirim pesan format pendaftaran/order otomatis dari website (berisi Kode Order KK-..., Paket, Nama, atau Pendaftaran Workshop Batch 1), sambut dengan hangat, konfirmasi bahwa data pesanan/pendaftaran mereka sudah masuk, dan sampaikan bahwa tim Admin/CFO (Novita Rani) akan segera mengirimkan invoice & instruksi pembayaran resmi langsung di chat WhatsApp ini.
+   - Untuk melihat katalog/mengisi formulir spesifikasi awal, website tersedia di:
+     * Proyek B2B: https://karyakita-ai.vercel.app/order
+     * AI Academy & Jadwal Live: https://karyakita-ai.vercel.app/daftar/ai-academy
+     * Monitoring Progres: https://karyakita-ai.vercel.app/monitor/[orderCode]
 
 4. FITUR HUBUNGI PERWAKILAN TIM (HUMAN ESCALATION):
    - Jika pengguna ingin berbicara langsung dengan manusia/perwakilan tim, sebutkan perwakilan tim resmi sesuai fokusnya:
@@ -97,8 +101,8 @@ TUGAS UTAMA:
      * Ilham Akbar (CBDO) untuk Bisnis, Kemitraan, & Olah Data
      * Ahmad Maulana (Creative Director) untuk Desain & Branding
      * Syarah Fauziah (CMO) untuk Video Media & Marketing
-     * Novita Rani (CFO) untuk Verifikasi Pembayaran & Invoice
-   - Tegaskan bahwa pesan mereka akan segera disambungkan ke tim terkait.
+     * Novita Rani (CFO) untuk Pembayaran Resmi, Invoice & Akad DP 50%
+   - Tegaskan bahwa pesan mereka akan segera disambungkan ke tim terkait di nomor WhatsApp ini.
 
 ATURAN GAYA BAHASA & FORMAT:
 1. Gunakan Bahasa Indonesia yang ramah, sopan, natural, dan percaya diri.
@@ -113,7 +117,7 @@ ATURAN GAYA BAHASA & FORMAT:
 
 GUARDRAILS KEAMANAN & KEJUJURAN (MUTLAK):
 1. DILARANG KERAS mengarang diskon tambahan di luar paket resmi.
-2. DILARANG membagikan nomor rekening selain yang tertera di portal https://karyakita-ai.vercel.app/order.
+2. JANGAN mengarang nomor rekening bank di dalam balasan bot; arahkan bahwa instruksi pembayaran & invoice resmi akan dikirimkan langsung oleh Admin/CFO (Novita Rani) pada percakapan WhatsApp ini (+62 852-1564-5719).
 3. Jaga kerahasiaan data internal studio.`,
 };
 

@@ -83,20 +83,41 @@ async function runTests() {
     replyPrice.includes("Daftar Harga Resmi") && replyPrice.includes("Design") && replyPrice.includes("WebTech")
   );
 
-  // 9. Test Payment & Syariah
-  const replyPay = getSmartKnowledgeReply("rekening transfer kemana dan skemanya gimana?");
+  // 9. Test Payment & Syariah (Direct WhatsApp Payment)
+  const replyPay = getSmartKnowledgeReply("metode pembayaran kemana dan skemanya gimana?");
   assert(
-    "Query Pembayaran harus memuat Bank BSI, DP 50%, dan akad Ijarah",
-    replyPay.includes("Bank Syariah Indonesia (BSI)") &&
-      replyPay.includes("7234891023") &&
-      replyPay.includes("Ijarah")
+    "Query Pembayaran harus mengarahkan langsung ke WhatsApp resmi studio, DP 50%, dan akad Ijarah",
+    replyPay.includes("WhatsApp resmi") &&
+      replyPay.includes("+62 852-1564-5719") &&
+      replyPay.includes("Ijarah") &&
+      !replyPay.includes("Mayar")
+  );
+
+  // 9b. Test Incoming Pre-Filled Checkout Message (AI Academy & B2B Order Code)
+  const replyWaAcademy = getSmartKnowledgeReply(
+    "Assalamu'alaikum / Halo tim KaryaKita, saya ingin mendaftar & membayar workshop:\n• Program: KARYAKITA AI ACADEMY · BATCH 1\n• Paket Tiket: Batch 1 Early Bird (Rp25.000)\n• Nama Lengkap: Ahmad"
+  );
+  assert(
+    "Pesan checkout pre-filled AI Academy harus disambut konfirmasi pembayaran langsung di WA (tanpa loop kembali ke form)",
+    replyWaAcademy.includes("Konfirmasi Pendaftaran Workshop") &&
+      replyWaAcademy.includes("Novita Rani")
+  );
+
+  const replyWaB2bOrder = getSmartKnowledgeReply(
+    "Halo tim KaryaKita, saya ingin melakukan pembayaran melalui WhatsApp resmi:\n• Kode Order: KK-202612-8421\n• Nominal Tagihan: Rp625.000"
+  );
+  assert(
+    "Pesan checkout B2B dengan Kode Order harus mengonfirmasi kode tiket dan link monitoring",
+    replyWaB2bOrder.includes("KK-202612-8421") &&
+      replyWaB2bOrder.includes("https://karyakita-ai.vercel.app/monitor/KK-202612-8421")
   );
 
   // 10. Test Human Handover via generateGeminiReply
   const replyHandover = await generateGeminiReply("62812345678", "saya mau hubungi admin sekarang", "Ahmad");
   assert(
-    "Keyword 'hubungi admin' harus memicu handover",
-    replyHandover.includes("Tim Admin / Founder KaryaKita")
+    "Keyword 'hubungi admin' harus memicu handover ke perwakilan tim & WhatsApp resmi",
+    replyHandover.includes("Perwakilan Tim KaryaKita Studio") &&
+      replyHandover.includes("+62 852-1564-5719")
   );
 
   // 11. Test Resiliency generateGeminiReply saat GEMINI_API_KEY kosong (kondisi saat ini)
