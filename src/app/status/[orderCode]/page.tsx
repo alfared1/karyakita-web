@@ -23,7 +23,7 @@ import {
   PaymentGateBadge,
   PaymentProgressStepper,
   CancelPaymentButton,
-  MayarPayButton,
+  WhatsAppPayButton,
   PaymentCountdownTimer,
 } from "@/components/payment-gate";
 import { PublicOrderDTO, BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
@@ -487,7 +487,7 @@ function OrderStatusContent({
           </div>
         )}
 
-        {/* KONDISI 4: REJECTED_PROOF -> PEMBAYARAN ULANG VIA MAYAR */}
+        {/* KONDISI 4: REJECTED_PROOF -> HUBUNGI WHATSAPP RESMI */}
         {isRejected && (
           <div className="space-y-6">
             <div className="rounded-2xl border border-red-300 bg-red-50 p-5 space-y-2">
@@ -499,16 +499,17 @@ function OrderStatusContent({
                 Alasan: <b>&quot;{order.rejectionReason || "Transaksi belum terdeteksi / kedaluwarsa"}&quot;</b>
               </p>
               <p className="text-[11px] text-red-700 pl-7">
-                Silakan selesaikan pembayaran otomatis melalui Mayar (QRIS / Virtual Account / E-Wallet) di bawah ini.
+                Silakan hubungi WhatsApp resmi KaryaKita (+62 852-1564-5719) di bawah ini untuk verifikasi ulang dan penyelesaian pembayaran.
               </p>
             </div>
 
             <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
-              <MayarPayButton
+              <WhatsAppPayButton
                 orderCode={order.orderCode}
-                portalToken={order.portalToken}
+                serviceTitle={unitInfo.name}
+                customerName={order.customerName}
                 amountIdr={order.requiredAmountIdr}
-                label={`Bayar Ulang via Mayar (${formatRupiah(order.requiredAmountIdr)})`}
+                label={`Konfirmasi Ulang via WhatsApp (${formatRupiah(order.requiredAmountIdr)})`}
               />
             </div>
 
@@ -527,23 +528,24 @@ function OrderStatusContent({
               <PaymentCountdownTimer
                 orderCode={order.orderCode}
                 expiresAtIso={resolveOrderExpiresAt(order)}
-                methodCode="GOPAY"
-                methodShortName="Mayar Checkout"
+                methodCode="BSI_DIRECT"
+                methodShortName="WhatsApp Resmi"
                 onRenewed={() => fetchOrder(true)}
               />
 
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#1F2937]">
-                  Bayar Instan via Mayar (QRIS / VA / E-Wallet)
+                  Selesaikan Pembayaran via WhatsApp Resmi (+62 852-1564-5719)
                 </h3>
                 <p className="text-xs text-[#4B5563]">
-                  Tagihan resmi: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Hanya metode pembayaran tunai/debit bebas riba yang aktif.
+                  Tagihan resmi: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Klik tombol di bawah untuk langsung mengirim kode order ke admin resmi KaryaKita via WhatsApp.
                 </p>
               </div>
 
-              <MayarPayButton
+              <WhatsAppPayButton
                 orderCode={order.orderCode}
-                portalToken={order.portalToken}
+                serviceTitle={unitInfo.name}
+                customerName={order.customerName}
                 amountIdr={order.requiredAmountIdr}
               />
             </div>
@@ -581,11 +583,12 @@ function OrderStatusContent({
             </div>
             {isExpired && (
               <div className="max-w-md mx-auto pt-1">
-                <MayarPayButton
+                <WhatsAppPayButton
                   orderCode={order.orderCode}
-                  portalToken={order.portalToken}
+                  serviceTitle={unitInfo.name}
+                  customerName={order.customerName}
                   amountIdr={order.requiredAmountIdr}
-                  label={`Buat Transaksi Ulang via Mayar (${formatRupiah(order.requiredAmountIdr)})`}
+                  label={`Hubungi WhatsApp untuk Aktifkan Ulang (${formatRupiah(order.requiredAmountIdr)})`}
                 />
               </div>
             )}

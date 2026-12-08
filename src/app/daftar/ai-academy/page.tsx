@@ -9,10 +9,10 @@ import {
   Clock,
   Video,
   CheckCircle,
-  Zap,
+  MessageCircle,
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
-import { MayarPayButton } from "@/components/payment-gate";
+import { WhatsAppPayButton } from "@/components/payment-gate";
 import { formatRupiah } from "@/types/payment-gate";
 import { AcademySettings, DEFAULT_ACADEMY_SETTINGS } from "@/config/academy";
 
@@ -285,34 +285,27 @@ export default function DaftarAIAcademyPage() {
                       </select>
                     </div>
 
-                    {/* Pembayaran Instan Otomatis via Mayar */}
+                    {/* Pembayaran & Pendaftaran Langsung via WhatsApp Resmi */}
                     <div className="pt-2 space-y-3">
                       <div className="rounded-xl bg-[#EEF5F2] border border-[#CFE0D8] p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold text-[#0F4C3A] flex items-center gap-1.5">
-                            <Zap className="w-4 h-4 text-[#B45309]" />
-                            <span>Pembayaran Instan via Mayar (QRIS / VA / E-Wallet)</span>
+                            <MessageCircle className="w-4 h-4 text-[#B45309]" />
+                            <span>Pendaftaran &amp; Pembayaran Langsung via WhatsApp Resmi</span>
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0F4C3A] text-white">
-                            Otomatis
+                            Respon Cepat
                           </span>
                         </div>
-                        <MayarPayButton
+                        <WhatsAppPayButton
                           amountIdr={ticketPrice}
-                          label={`Bayar Instan via Mayar (QRIS / VA / E-Wallet · ${formatRupiah(ticketPrice)})`}
+                          serviceTitle={`${academySettings.batchBadge} (${
+                            ticketOption === "batch1_promo" ? "Diskon Batch 1 Rp25.000" : "Reguler Rp75.000"
+                          })`}
+                          customerName={name.trim()}
+                          label={`Daftar & Bayar via WhatsApp (${formatRupiah(ticketPrice)})`}
                           validateBeforeSubmit={validateFormFields}
-                          createOrderPayload={{
-                            scheme: "PUBLIC_FULL_100",
-                            unitCode: "academy",
-                            customerName: name.trim(),
-                            customerWhatsapp: whatsapp.trim().replace(/[-\s]/g, ""),
-                            customerEmail: email.trim().toLowerCase(),
-                            organization: institution,
-                            batchId: ticketOption,
-                            notes: `Tiket AI Academy: ${
-                              ticketOption === "batch1_promo" ? "Batch 1 Early Bird Diskon" : "Reguler"
-                            } (Status: ${institution})`,
-                          }}
+                          customGreeting={`Assalamu'alaikum / Halo tim KaryaKita, saya ingin mendaftar & membayar workshop:\n• Program: ${academySettings.batchBadge}\n• Topik: ${academySettings.workshopTitle}\n• Jadwal Live: ${academySettings.workshopDate} · ${academySettings.workshopTime}\n• Paket Tiket: ${ticketOption === "batch1_promo" ? "Batch 1 Early Bird (Rp25.000)" : "Reguler (Rp75.000)"}\n• Nama Lengkap: ${name.trim()}\n• No. WhatsApp: ${whatsapp.trim().replace(/[-\s]/g, "")}\n• Email: ${email.trim().toLowerCase()}\n• Status/Instansi: ${institution}\n\nMohon info instruksi pembayarannya. Terima kasih.`}
                         />
                       </div>
                     </div>

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Check, Sparkles, ShieldCheck, ArrowRight, Layers, HelpCircle } from "lucide-react";
+import { buildWhatsAppUrl } from "@/config/contacts";
 
 interface PricingSectionProps {
   onOpenContact: (title?: string, actionType?: "b2b" | "academy") => void;
@@ -521,10 +522,12 @@ export function PricingSection({ onOpenContact }: PricingSectionProps) {
                       <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
                         <span className="font-medium text-[#4B5563]">{item.sla}</span>
                       </div>
-                      {item.id === "academy-batch1" &&
-                      process.env.NEXT_PUBLIC_MAYAR_ACADEMY_URL?.trim() ? (
+                      {item.id === "academy-batch1" ? (
                         <a
-                          href={process.env.NEXT_PUBLIC_MAYAR_ACADEMY_URL.trim()}
+                          href={buildWhatsAppUrl(
+                            undefined,
+                            "Halo tim KaryaKita, saya ingin mendaftar Workshop Publik AI Batch 1 (Rp25.000). Mohon info instruksi pembayarannya."
+                          )}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
@@ -533,16 +536,12 @@ export function PricingSection({ onOpenContact }: PricingSectionProps) {
                               : "bg-[#EEF5F2] text-[#0F4C3A] border border-[#CFE0D8] hover:bg-[#0F4C3A] hover:text-white"
                           }`}
                         >
-                          <span>Bayar Instan via Mayar (Rp25.000)</span>
+                          <span>Daftar &amp; Bayar via WhatsApp (Rp25.000)</span>
                           <ArrowRight className="w-4 h-4" />
                         </a>
                       ) : (
                         <Link
-                          href={
-                            item.id === "academy-batch1"
-                              ? "/daftar/ai-academy"
-                              : `/order?unit=${category.id === "data" ? "assist" : category.id}&package=${item.id}`
-                          }
+                          href={`/order?unit=${category.id === "data" ? "assist" : category.id}&package=${item.id}`}
                           className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
                             item.isPopular
                               ? "bg-[#0F4C3A] text-white hover:bg-[#0B382B] shadow-sm hover:shadow-md"

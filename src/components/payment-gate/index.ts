@@ -4,4 +4,4 @@ export * from "./PaymentProgressStepper";
 export * from "./PaymentMethodPicker";
 export * from "./CancelPaymentButton";
 export * from "./PaymentCountdownTimer";
-export * from "./MayarPayButton";
+export * from "./WhatsAppPayButton";

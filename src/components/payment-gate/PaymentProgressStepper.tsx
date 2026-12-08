@@ -80,7 +80,7 @@ export function PaymentProgressStepper({
               {isStep1Done ? <Check className="w-4 h-4" /> : "1"}
             </div>
             <div className="space-y-0.5">
-              <p className="text-xs font-bold">Pembayaran via Mayar</p>
+              <p className="text-xs font-bold">Konfirmasi &amp; Bayar via WhatsApp</p>
               <p className="text-xs tabular-nums font-semibold">
                 {formatRupiah(requiredAmountIdr)}
               </p>

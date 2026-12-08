@@ -91,7 +91,7 @@ function OrderFormContent() {
   const [deadline, setDeadline] = useState("Standar (7-14 Hari)");
   const [notes, setNotes] = useState("");
   const [preferredMethod, setPreferredMethod] =
-    useState<PaymentMethodCode>("GOPAY");
+    useState<PaymentMethodCode>("BSI_DIRECT");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -445,31 +445,25 @@ function OrderFormContent() {
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <Link
-              href={`/pay/${successData.portalToken}`}
+            <a
+              href={buildWhatsAppUrl(
+                undefined,
+                `Halo tim KaryaKita, saya ingin melakukan pembayaran & konfirmasi pesanan proyek:\n• Kode Order: ${successData.orderCode}\n• Paket Layanan: ${selectedPackage.name}\n• Nilai Kontrak: ${formatRupiah(successData.contractValueIdr)}\n• DP 50% Tahap Awal: ${formatRupiah(successData.requiredAmountIdr)}\n• Nama PIC: ${clientName}${company ? ` (${company})` : ""}\n• Target Waktu: ${deadline}\n\nMohon informasi pembayaran resmi via WhatsApp. Terima kasih.`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
               className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-bold bg-[#0F4C3A] hover:bg-[#1A6B52] text-white shadow-md flex items-center justify-center gap-2"
             >
-              <span>Masuk ke Portal Pembayaran Klien &rarr;</span>
-            </Link>
+              <MessageCircle className="w-4 h-4 text-[#FCD34D]" />
+              <span>Bayar &amp; Hubungi WhatsApp Resmi (+62 852-1564-5719)</span>
+            </a>
 
-            {buildWhatsAppUrl(`${activeUnitInfo.name} (${successData.orderCode})`) ? (
-              <a
-                href={buildWhatsAppUrl(`${activeUnitInfo.name} (${successData.orderCode})`) || "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold border border-[#0F4C3A] text-[#0F4C3A] hover:bg-[#EEF5F2] flex items-center justify-center gap-2"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Lanjut Diskusi via WhatsApp</span>
-              </a>
-            ) : (
-              <Link
-                href={`/status/${successData.orderCode}`}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold border border-[#0F4C3A] text-[#0F4C3A] hover:bg-[#EEF5F2] flex items-center justify-center gap-2"
-              >
-                <span>Pantau Status Tiket Order</span>
-              </Link>
-            )}
+            <Link
+              href={`/pay/${successData.portalToken}`}
+              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold border border-[#0F4C3A] text-[#0F4C3A] hover:bg-[#EEF5F2] flex items-center justify-center gap-2"
+            >
+              <span>Buka Portal Pembayaran Klien</span>
+            </Link>
 
             <CancelPaymentButton
               variant="button"

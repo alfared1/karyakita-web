@@ -18,7 +18,7 @@ import {
   PaymentGateLockBanner,
   PaymentProgressStepper,
   CancelPaymentButton,
-  MayarPayButton,
+  WhatsAppPayButton,
   PaymentCountdownTimer,
 } from "@/components/payment-gate";
 import { PublicOrderDTO, BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
@@ -200,30 +200,31 @@ function ClientPaymentPortalContent({
           requiredAmountIdr={order.requiredAmountIdr}
         />
 
-        {/* Kondisi 1: Menunggu Pembayaran Otomatis via Mayar */}
+        {/* Kondisi 1: Menunggu Pembayaran Langsung via WhatsApp Resmi */}
         {isWaitingProof && (
           <div className="space-y-6">
             <div className="rounded-2xl bg-white border border-[#CFE0D8] p-5 sm:p-6 shadow-xs space-y-4">
               <PaymentCountdownTimer
                 orderCode={order.orderCode}
                 expiresAtIso={resolveOrderExpiresAt(order)}
-                methodCode="GOPAY"
-                methodShortName="Mayar Checkout"
+                methodCode="BSI_DIRECT"
+                methodShortName="WhatsApp Resmi"
                 onRenewed={() => fetchOrder()}
               />
 
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#1F2937]">
-                  Bayar Instan {order.paymentGateStatus === "WAITING_FINAL_50" ? "Pelunasan 50%" : "DP 50%"} via Mayar (QRIS / VA / E-Wallet)
+                  Pembayaran {order.paymentGateStatus === "WAITING_FINAL_50" ? "Pelunasan 50%" : "DP 50%"} via WhatsApp Resmi
                 </h3>
                 <p className="text-xs text-[#4B5563]">
-                  Nominal tagihan: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Gerbang pengerjaan KaryaKita Hub akan terbuka otomatis setelah webhook pembayaran diterima.
+                  Nominal tagihan: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Klik tombol di bawah untuk langsung terhubung ke WhatsApp Admin KaryaKita (+62 852-1564-5719).
                 </p>
               </div>
 
-              <MayarPayButton
+              <WhatsAppPayButton
                 orderCode={order.orderCode}
-                portalToken={order.portalToken}
+                serviceTitle={BUSINESS_UNITS[order.unitCode]?.name || order.unitCode}
+                customerName={order.customerName}
                 amountIdr={order.requiredAmountIdr}
               />
             </div>
@@ -251,15 +252,16 @@ function ClientPaymentPortalContent({
                   Batas Waktu Pembayaran Berakhir (Expired)
                 </h3>
                 <p className="text-xs text-[#4B5563]">
-                  Anda dapat langsung membuat transaksi Mayar baru untuk tiket <span className="font-mono font-bold">{order.orderCode}</span> atau membuat pesanan baru.
+                  Hubungi WhatsApp resmi KaryaKita untuk mengaktifkan kembali tiket <span className="font-mono font-bold">{order.orderCode}</span> atau membuat pesanan baru.
                 </p>
               </div>
             </div>
-            <MayarPayButton
+            <WhatsAppPayButton
               orderCode={order.orderCode}
-              portalToken={order.portalToken}
+              serviceTitle={BUSINESS_UNITS[order.unitCode]?.name || order.unitCode}
+              customerName={order.customerName}
               amountIdr={order.requiredAmountIdr}
-              label={`Buat Transaksi Ulang via Mayar (${formatRupiah(order.requiredAmountIdr)})`}
+              label={`Hubungi WhatsApp untuk Aktifkan Ulang (${formatRupiah(order.requiredAmountIdr)})`}
             />
           </div>
         )}

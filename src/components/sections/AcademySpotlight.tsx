@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Sparkles, Check, ArrowRight, Building2 } from "lucide-react";
+import { buildWhatsAppUrl } from "@/config/contacts";
 
 interface AcademySpotlightProps {
   onOpenContact?: (title?: string, actionType?: "b2b" | "academy") => void;
@@ -10,8 +11,6 @@ interface AcademySpotlightProps {
 
 export function AcademySpotlight({ onOpenContact }: AcademySpotlightProps = {}) {
   void onOpenContact;
-  const mayarAcademyUrl =
-    process.env.NEXT_PUBLIC_MAYAR_ACADEMY_URL?.trim() || "";
   return (
     <section id="academy" className="py-20 bg-white border-b border-[#CFE0D8] scroll-mt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -93,33 +92,24 @@ export function AcademySpotlight({ onOpenContact }: AcademySpotlightProps = {}) 
             </div>
 
             <div className="pt-8 relative z-10 space-y-2.5">
-              {mayarAcademyUrl ? (
-                <>
-                  <a
-                    href={mayarAcademyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full min-h-[44px] py-3.5 px-6 rounded-xl font-bold text-sm bg-[#B45309] hover:bg-[#92400E] text-white shadow-lg transition-all flex items-center justify-center gap-2 group"
-                  >
-                    <span>Bayar Instan via Mayar (QRIS / VA / E-Wallet · Rp25.000)</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </a>
-                  <Link
-                    href="/daftar/ai-academy"
-                    className="w-full min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-xs text-emerald-100 hover:text-white border border-emerald-700 hover:bg-emerald-900/50 transition flex items-center justify-center gap-1.5"
-                  >
-                    <span>Atau Daftar via Formulir &amp; Transfer BSI Manual</span>
-                  </Link>
-                </>
-              ) : (
-                <Link
-                  href="/daftar/ai-academy"
-                  className="w-full min-h-[44px] py-3.5 px-6 rounded-xl font-bold text-sm bg-[#B45309] hover:bg-[#92400E] text-white shadow-lg transition-all flex items-center justify-center gap-2 group"
-                >
-                  <span>Daftar Batch 1 Sekarang (Rp25.000)</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Link>
-              )}
+              <a
+                href={buildWhatsAppUrl(
+                  undefined,
+                  "Halo tim KaryaKita, saya ingin mendaftar Workshop KaryaKita AI Academy Batch 1 (Rp25.000) dan menanyakan instruksi pembayarannya."
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[44px] py-3.5 px-6 rounded-xl font-bold text-sm bg-[#B45309] hover:bg-[#92400E] text-white shadow-lg transition-all flex items-center justify-center gap-2 group"
+              >
+                <span>Daftar &amp; Bayar via WhatsApp (Rp25.000)</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+              <Link
+                href="/daftar/ai-academy"
+                className="w-full min-h-[44px] py-2.5 px-4 rounded-xl font-semibold text-xs text-emerald-100 hover:text-white border border-emerald-700 hover:bg-emerald-900/50 transition flex items-center justify-center gap-1.5"
+              >
+                <span>Lihat Jadwal Live &amp; Isi Formulir Peserta</span>
+              </Link>
             </div>
           </div>
 
