@@ -33,16 +33,16 @@ export function KaryaKitaLogo({
         aria-label="KaryaKita Logo Icon"
       >
         {/* Rounded Square 1:1 */}
-        <rect width="100" height="100" rx="14" fill={bgFill} />
+        <rect x="0" y="0" width="100" height="100" rx="10" fill={bgFill} />
 
-        {/* Monogram K: Left Vertical Stem with Diagonal Cut */}
-        <path d="M23 24 H36 V49 L23 66 Z" fill={kMarkFill} />
+        {/* Monogram K: Top-Left Vertical Stem with Diagonal Cut */}
+        <path d="M19 19 H34 V38 L19 54 Z" fill={kMarkFill} />
 
         {/* Monogram K: Main Diagonal Slash */}
-        <path d="M61 24 H78 L41 76 H24 Z" fill={kMarkFill} />
+        <path d="M60.5 19 H81 L24.5 81 H19 V65 Z" fill={kMarkFill} />
 
         {/* Monogram K: Lower-Right Leg */}
-        <path d="M66 49 L79 76 H62 L56 63 Z" fill={kMarkFill} />
+        <path d="M57.5 55 L47.5 66.5 L60.5 81 H81 Z" fill={kMarkFill} />
       </svg>
 
       {/* Wordmark (hidden if variant === 'icon') */}
