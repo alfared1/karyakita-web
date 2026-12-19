@@ -55,8 +55,8 @@ export const portfolioData: PortfolioItem[] = [
     description:
       "Sistem informasi resmi kelas Sistem Informasi 2026 STMIK Tazkia untuk mengelola pencatatan uang kas transparan, presensi mandiri berbasis NIM, serta pengingat tugas.",
     liveUrl: "https://hub-si26.vercel.app/",
-    imagePath: "/images/portfolio/si26-hub.webp",
-    metrics: "Matriks kas 41 mahasiswa · Presensi mandiri berbasis NIM",
+    imagePath: "/images/portfolio/si26-hub-v2.png",
+    metrics: "42 mahasiswa aktif · Kas transparan & Presensi mandiri",
     techStack: ["Next.js", "Prisma", "Neon PostgreSQL", "Tailwind CSS"],
     accentColor: "#0D9488",
   },
