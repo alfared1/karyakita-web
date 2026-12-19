@@ -85,7 +85,7 @@ export function LayananClient() {
               <button
                 type="button"
                 onClick={() => setSelectedService(service)}
-                className="w-full min-h-[44px] rounded-full btn-emerald-grad px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press cursor-pointer"
+                className="w-full min-h-[44px] rounded-full btn-emerald-grad text-white px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press cursor-pointer"
               >
                 Tanya Layanan Ini
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -155,7 +155,7 @@ export function LayananClient() {
                 href={`/kontak?service=${selectedService.id}`}
                 prefetch={true}
                 onClick={() => setSelectedService(null)}
-                className="flex-1 min-h-[44px] rounded-full btn-emerald-grad px-5 text-xs font-semibold flex items-center justify-center gap-2 apple-press"
+                className="flex-1 min-h-[44px] rounded-full btn-emerald-grad text-white px-5 text-xs font-semibold flex items-center justify-center gap-2 apple-press"
               >
                 Diskusikan Sekarang
                 <ArrowRight className="w-4 h-4" />

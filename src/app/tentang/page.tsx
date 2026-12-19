@@ -141,7 +141,7 @@ export default function TentangPage() {
               <Link
                 href="/kontak"
                 prefetch={true}
-                className="shrink-0 min-h-[42px] px-4 rounded-full btn-emerald-grad text-xs font-semibold inline-flex items-center gap-1.5 apple-press"
+                className="shrink-0 min-h-[42px] px-4 rounded-full btn-emerald-grad text-white text-xs font-semibold inline-flex items-center gap-1.5 apple-press"
               >
                 Kontak
                 <ArrowRight className="w-3.5 h-3.5" />

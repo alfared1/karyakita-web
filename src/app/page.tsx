@@ -46,7 +46,7 @@ export default function HomePage() {
               <Link
                 href="/layanan"
                 prefetch={true}
-                className="min-h-[46px] px-6 rounded-full btn-emerald-grad text-sm font-semibold inline-flex items-center gap-2 apple-press"
+                className="min-h-[46px] px-6 rounded-full btn-emerald-grad text-white text-sm font-semibold inline-flex items-center gap-2 apple-press"
               >
                 Jelajahi Layanan
                 <ArrowRight className="w-4 h-4" />
@@ -155,7 +155,7 @@ export default function HomePage() {
                     <Link
                       href="/portofolio"
                       prefetch={true}
-                      className="min-h-[38px] px-4 rounded-full btn-emerald-grad text-xs font-semibold inline-flex items-center gap-1.5 apple-press"
+                      className="min-h-[38px] px-4 rounded-full btn-emerald-grad text-white text-xs font-semibold inline-flex items-center gap-1.5 apple-press"
                     >
                       Lihat Karya
                       <ArrowRight className="w-3.5 h-3.5" />

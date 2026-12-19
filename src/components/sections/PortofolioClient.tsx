@@ -47,7 +47,7 @@ export function PortofolioClient() {
               onClick={() => setFilter(cat)}
               className={`min-h-[40px] px-4 rounded-full text-xs font-semibold transition apple-press cursor-pointer ${
                 active
-                  ? "btn-emerald-grad"
+                  ? "btn-emerald-grad text-white"
                   : "bg-white/75 hover:bg-white text-[#1D1D1F] border border-[#0F4C3A]/15"
               }`}
             >
@@ -146,7 +146,7 @@ export function PortofolioClient() {
                 href={project.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 min-h-[42px] rounded-full btn-emerald-grad px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
+                className="flex-1 min-h-[42px] rounded-full btn-emerald-grad text-white px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
               >
                 Live Site
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -210,7 +210,7 @@ export function PortofolioClient() {
                 href={selectedProject.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 min-h-[44px] rounded-full btn-emerald-grad px-5 text-xs font-semibold flex items-center justify-center gap-2 apple-press"
+                className="flex-1 min-h-[44px] rounded-full btn-emerald-grad text-white px-5 text-xs font-semibold flex items-center justify-center gap-2 apple-press"
               >
                 Kunjungi Live Site
                 <ExternalLink className="w-4 h-4" />

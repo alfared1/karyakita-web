@@ -30,7 +30,7 @@ export function CaraKerjaClient() {
               onClick={() => setActiveIndex(index)}
               className={`min-h-[60px] rounded-[20px] px-4 py-3 text-left transition-all apple-press cursor-pointer ${
                 isActive
-                  ? "btn-emerald-grad shadow-md"
+                  ? "btn-emerald-grad text-white shadow-md"
                   : "glass-card glass-card-hover text-[#1D1D1F]"
               }`}
             >
@@ -126,7 +126,7 @@ export function CaraKerjaClient() {
             <Link
               href="/kontak"
               prefetch={true}
-              className="min-h-[44px] px-6 rounded-full btn-emerald-grad text-xs font-semibold flex items-center gap-2 apple-press"
+              className="min-h-[44px] px-6 rounded-full btn-emerald-grad text-white text-xs font-semibold flex items-center gap-2 apple-press"
             >
               Konsultasi Sekarang
               <ArrowRight className="w-4 h-4" />
@@ -139,7 +139,7 @@ export function CaraKerjaClient() {
                   Math.min(workflowSteps.length - 1, prev + 1)
                 )
               }
-              className="min-h-[44px] px-6 rounded-full btn-emerald-grad text-xs font-semibold flex items-center gap-2 apple-press cursor-pointer"
+              className="min-h-[44px] px-6 rounded-full btn-emerald-grad text-white text-xs font-semibold flex items-center gap-2 apple-press cursor-pointer"
             >
               Langkah Berikutnya
               <ArrowRight className="w-4 h-4" />

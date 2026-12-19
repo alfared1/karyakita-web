@@ -55,7 +55,7 @@ export function HargaClient() {
           onClick={() => setActiveTab("all")}
           className={`shrink-0 min-h-[40px] px-4 rounded-full text-xs font-semibold transition apple-press cursor-pointer ${
             activeTab === "all"
-              ? "btn-emerald-grad"
+              ? "btn-emerald-grad text-white"
               : "bg-white/70 hover:bg-white text-[#1D1D1F] border border-[#0F4C3A]/15"
           }`}
         >
@@ -73,7 +73,7 @@ export function HargaClient() {
               onClick={() => setActiveTab(group.id)}
               className={`shrink-0 min-h-[40px] px-4 rounded-full text-xs font-semibold transition apple-press cursor-pointer ${
                 isActive
-                  ? "btn-emerald-grad"
+                  ? "btn-emerald-grad text-white"
                   : "bg-white/70 hover:bg-white text-[#1D1D1F] border border-[#0F4C3A]/15"
               }`}
             >
@@ -184,7 +184,7 @@ export function HargaClient() {
                   <Link
                     href={pkg.directOrderHref}
                     prefetch={true}
-                    className="w-full min-h-[44px] rounded-full btn-emerald-grad px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
+                    className="w-full min-h-[44px] rounded-full btn-emerald-grad text-white px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
                   >
                     Daftar & Bayar Instan
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -199,7 +199,7 @@ export function HargaClient() {
                   className={`w-full min-h-[44px] rounded-full px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press ${
                     pkg.directOrderHref
                       ? "bg-white/80 hover:bg-white border border-[#0F4C3A]/20 text-[#0F4C3A]"
-                      : "btn-emerald-grad"
+                      : "btn-emerald-grad text-white"
                   }`}
                 >
                   Pilih & Pesan Paket

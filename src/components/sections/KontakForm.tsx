@@ -193,7 +193,7 @@ export function KontakForm() {
 
         <button
           type="submit"
-          className="w-full min-h-[46px] rounded-full btn-emerald-grad text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 apple-press cursor-pointer"
+          className="w-full min-h-[46px] rounded-full btn-emerald-grad text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 apple-press cursor-pointer"
         >
           <MessageCircle className="w-4 h-4" />
           Kirim via WhatsApp Sekarang

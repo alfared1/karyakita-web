@@ -64,10 +64,12 @@ body {
 /* Buttons & Interactive Surfaces */
 .btn-emerald-grad {
   background: linear-gradient(135deg, #0F4C3A 0%, #156B52 100%);
+  color: #ffffff;
   box-shadow: 0 6px 18px rgba(15, 76, 58, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 .btn-emerald-grad:hover {
   background: linear-gradient(135deg, #0C3F30 0%, #115843 100%);
+  color: #ffffff;
   box-shadow: 0 8px 22px rgba(15, 76, 58, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 

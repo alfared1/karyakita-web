@@ -44,7 +44,7 @@ export function FaqClient() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`shrink-0 min-h-[40px] px-4 rounded-full text-xs font-semibold transition apple-press cursor-pointer ${
                   active
-                    ? "btn-emerald-grad"
+                    ? "btn-emerald-grad text-white"
                     : "bg-white/75 hover:bg-white text-[#1D1D1F] border border-[#0F4C3A]/15"
                 }`}
               >
@@ -102,8 +102,10 @@ export function FaqClient() {
                     </h2>
                   </div>
                   <span
-                    className={`w-8 h-8 rounded-full bg-[#0F4C3A]/8 text-[#0F4C3A] flex items-center justify-center shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 bg-[#0F4C3A] text-white" : ""
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 ${
+                      isOpen
+                        ? "rotate-180 bg-[#0F4C3A] text-white"
+                        : "bg-[#0F4C3A]/8 text-[#0F4C3A]"
                     }`}
                   >
                     <ChevronDown className="w-4 h-4" />
@@ -145,7 +147,7 @@ export function FaqClient() {
           <Link
             href="/kontak"
             prefetch={true}
-            className="min-h-[42px] px-5 rounded-full btn-emerald-grad text-xs font-semibold flex items-center gap-1.5 apple-press"
+            className="min-h-[42px] px-5 rounded-full btn-emerald-grad text-white text-xs font-semibold flex items-center gap-1.5 apple-press"
           >
             Hubungi Kami
             <ArrowRight className="w-3.5 h-3.5" />
