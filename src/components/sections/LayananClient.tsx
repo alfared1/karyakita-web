@@ -1,29 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Bot,
-  BarChart3,
-  CheckCircle2,
-  Code2,
-  Palette,
-  SlidersHorizontal,
-  Video,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { servicesCatalog, type ServiceCatalogItem } from "@/data/services";
 import { HorizontalRail } from "@/components/ui/HorizontalRail";
 import { GlassModal } from "@/components/ui/GlassModal";
-
-const SERVICE_ICONS: Record<string, React.ReactNode> = {
-  design: <Palette className="w-5 h-5" />,
-  webtech: <Code2 className="w-5 h-5" />,
-  data: <BarChart3 className="w-5 h-5" />,
-  media: <Video className="w-5 h-5" />,
-  academy: <Bot className="w-5 h-5" />,
-  kustom: <SlidersHorizontal className="w-5 h-5" />,
-};
 
 export function LayananClient() {
   const [selectedService, setSelectedService] =
@@ -44,13 +27,14 @@ export function LayananClient() {
             <div>
               {/* Top Bar */}
               <div className="flex items-start justify-between gap-3 mb-4">
-                <div
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0"
-                  style={{ backgroundColor: service.accentColor }}
-                >
-                  {SERVICE_ICONS[service.id] ?? (
-                    <SlidersHorizontal className="w-5 h-5" />
-                  )}
+                <div className="relative w-12 h-12 rounded-[14px] overflow-hidden shadow-sm shrink-0 bg-[#0F4C3A]">
+                  <Image
+                    src={service.logoPath}
+                    alt={service.logoAlt}
+                    fill
+                    className="object-cover"
+                    sizes="48px"
+                  />
                 </div>
                 <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#0F4C3A]/8 text-[#0F4C3A] border border-[#0F4C3A]/15 tabular-nums">
                   {service.priceStart}
@@ -122,9 +106,20 @@ export function LayananClient() {
       >
         {selectedService && (
           <div className="space-y-4">
-            <p className="text-sm text-[#1D1D1F]/85 leading-relaxed">
-              {selectedService.description}
-            </p>
+            <div className="flex items-center gap-3">
+              <div className="relative w-11 h-11 rounded-[12px] overflow-hidden shadow-xs shrink-0 bg-[#0F4C3A]">
+                <Image
+                  src={selectedService.logoPath}
+                  alt={selectedService.logoAlt}
+                  fill
+                  className="object-cover"
+                  sizes="44px"
+                />
+              </div>
+              <p className="text-sm text-[#1D1D1F]/85 leading-relaxed">
+                {selectedService.description}
+              </p>
+            </div>
 
             <div className="rounded-2xl bg-[#0F4C3A]/[0.04] border border-[#0F4C3A]/12 p-4 space-y-2.5">
               <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#0F4C3A]">

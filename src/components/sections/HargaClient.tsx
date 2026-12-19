@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -14,6 +15,7 @@ import {
   pricingGroups,
   type PricingPackage,
 } from "@/data/pricing";
+import { getServiceLogo } from "@/data/services";
 import { HorizontalRail } from "@/components/ui/HorizontalRail";
 
 export function HargaClient() {
@@ -83,29 +85,46 @@ export function HargaClient() {
       </div>
 
       {/* Sub-header Bar */}
-      <div className="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-[#1D1D1F]">
-            {activeGroup
-              ? activeGroup.title
-              : `Seluruh ${allPricingPackages.length} Paket Transparan KaryaKita`}
-          </p>
-          <p className="text-xs text-[#5F6662] mt-0.5">
-            {activeGroup
-              ? activeGroup.subtitle
-              : "Geser horizontal untuk membandingkan paket lintas unit layanan kami."}
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0F4C3A]/8 border border-[#0F4C3A]/15 text-[11px] font-semibold text-[#0F4C3A]">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          Transaksi Amanah Berakad Sah
-        </span>
-      </div>
+      {(() => {
+        const subHeaderLogo = getServiceLogo(activeGroup?.id ?? "bundle");
+        return (
+          <div className="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="relative w-10 h-10 rounded-[12px] overflow-hidden shadow-xs shrink-0 bg-[#0F4C3A]">
+                <Image
+                  src={subHeaderLogo.src}
+                  alt={subHeaderLogo.alt}
+                  fill
+                  className="object-cover"
+                  sizes="40px"
+                />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-[#1D1D1F]">
+                  {activeGroup
+                    ? activeGroup.title
+                    : `Seluruh ${allPricingPackages.length} Paket Transparan KaryaKita`}
+                </p>
+                <p className="text-xs text-[#5F6662] mt-0.5">
+                  {activeGroup
+                    ? activeGroup.subtitle
+                    : "Geser horizontal untuk membandingkan paket lintas unit layanan kami."}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0F4C3A]/8 border border-[#0F4C3A]/15 text-[11px] font-semibold text-[#0F4C3A]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Transaksi Amanah Berakad Sah
+            </span>
+          </div>
+        );
+      })()}
 
       {/* Horizontal Rail of Packages */}
       <HorizontalRail scrollStep={360}>
         {visiblePackages.map((pkg) => {
           const isHighlighted = Boolean(pkg.badge);
+          const unitLogo = getServiceLogo(pkg.unitId);
           return (
             <article
               key={pkg.id}
@@ -117,16 +136,25 @@ export function HargaClient() {
             >
               <div>
                 {/* Header & Badge */}
-                <div className="flex items-start justify-between gap-2 min-h-[26px]">
-                  <div>
-                    {activeTab === "all" && (
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-[0.08em] text-[#0F4C3A]/80 mb-1">
+                <div className="flex items-start justify-between gap-2.5 min-h-[40px]">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="relative w-9 h-9 rounded-[10px] overflow-hidden shadow-xs shrink-0 bg-[#0F4C3A] mt-0.5">
+                      <Image
+                        src={unitLogo.src}
+                        alt={unitLogo.alt}
+                        fill
+                        className="object-cover"
+                        sizes="36px"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-[0.08em] text-[#0F4C3A]/80 mb-0.5">
                         {pkg.unitName}
                       </span>
-                    )}
-                    <h2 className="font-display text-base font-bold text-[#1D1D1F] leading-snug">
-                      {pkg.name}
-                    </h2>
+                      <h2 className="font-display text-base font-bold text-[#1D1D1F] leading-snug">
+                        {pkg.name}
+                      </h2>
+                    </div>
                   </div>
                   {pkg.badge && (
                     <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#0F4C3A] text-white text-[10px] font-bold tracking-wide">

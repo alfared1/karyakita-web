@@ -1,9 +1,51 @@
+export interface ServiceLogoAsset {
+  src: string;
+  alt: string;
+}
+
+export const SERVICE_LOGO_MAP: Record<string, ServiceLogoAsset> = {
+  design: {
+    src: "/images/logos/service-design.png",
+    alt: "Logo KaryaKita Design",
+  },
+  webtech: {
+    src: "/images/logos/service-webtech.png",
+    alt: "Logo KaryaKita WebTech",
+  },
+  data: {
+    src: "/images/logos/service-assist-data.png",
+    alt: "Logo KaryaKita Assist & Data",
+  },
+  media: {
+    src: "/images/logos/service-media-affiliate.png",
+    alt: "Logo KaryaKita Media & Affiliate",
+  },
+  academy: {
+    src: "/images/logos/service-ai-academy.png",
+    alt: "Logo KaryaKita AI Academy",
+  },
+  bundle: {
+    src: "/images/logos/service-ecosystem.png",
+    alt: "Logo KaryaKita Ecosystem Bundling",
+  },
+  kustom: {
+    src: "/images/logos/service-ecosystem.png",
+    alt: "Logo KaryaKita Penawaran Kustom",
+  },
+};
+
+export function getServiceLogo(unitId: string): ServiceLogoAsset {
+  return SERVICE_LOGO_MAP[unitId] ?? SERVICE_LOGO_MAP.kustom;
+}
+
 export interface ServiceCatalogItem {
   id: string;
   name: string;
   categoryLabel: string;
   priceStart: string;
   accentColor: string;
+  logoPath: string;
+  logoAlt: string;
   tagline: string;
   description: string;
   highlights: string[];
@@ -18,6 +60,8 @@ export const servicesCatalog: ServiceCatalogItem[] = [
     categoryLabel: "Brand Identity & UI/UX",
     priceStart: "Mulai Rp500rb",
     accentColor: "#7C3AED",
+    logoPath: "/images/logos/service-design.png",
+    logoAlt: "Logo KaryaKita Design",
     tagline: "Identitas visual yang berkarakter kuat dan antarmuka digital modern.",
     description:
       "Membangun wajah merek yang kredibel dan pengalaman pengguna yang intuitif. Cocok untuk bisnis baru maupun rebranding UMKM agar tampil lebih meyakinkan.",
@@ -34,6 +78,8 @@ export const servicesCatalog: ServiceCatalogItem[] = [
     categoryLabel: "Website & Platform Digital",
     priceStart: "Mulai Rp1,25 Jt",
     accentColor: "#0284C7",
+    logoPath: "/images/logos/service-webtech.png",
+    logoAlt: "Logo KaryaKita WebTech",
     tagline: "Rekayasa website Next.js super cepat, responsif, & sistem web kustom.",
     description:
       "Merancang landing page berkonversi tinggi hingga aplikasi web kustom dengan dashboard operasional dan integrasi database cloud modern.",
@@ -50,6 +96,8 @@ export const servicesCatalog: ServiceCatalogItem[] = [
     categoryLabel: "Analisis Bisnis & Data",
     priceStart: "Mulai Rp250rb",
     accentColor: "#0D9488",
+    logoPath: "/images/logos/service-assist-data.png",
+    logoAlt: "Logo KaryaKita Assist & Data",
     tagline: "Pengolahan data terstruktur, riset pasar, dan dokumentasi bisnis rapi.",
     description:
       "Mendukung keputusan strategis lewat pembersihan data mentah, uji statistik, penyusunan SOP operasional, hingga studi kelayakan bisnis.",
@@ -66,6 +114,8 @@ export const servicesCatalog: ServiceCatalogItem[] = [
     categoryLabel: "Video & Pertumbuhan Organik",
     priceStart: "Mulai Rp150rb / Bagi Hasil",
     accentColor: "#EA580C",
+    logoPath: "/images/logos/service-media-affiliate.png",
+    logoAlt: "Logo KaryaKita Media & Affiliate",
     tagline: "Produksi video pendek berkonversi tinggi dan kemitraan co-selling.",
     description:
       "Menghidupkan pesan merek di TikTok, Instagram Reels, dan Shopee Video dengan hook persuasif serta jaringan afiliasi tanpa biaya stok klien.",
@@ -82,6 +132,8 @@ export const servicesCatalog: ServiceCatalogItem[] = [
     categoryLabel: "Pelatihan AI Praktis",
     priceStart: "Rp25rb – Rp1,5 Jt",
     accentColor: "#0F4C3A",
+    logoPath: "/images/logos/service-ai-academy.png",
+    logoAlt: "Logo KaryaKita AI Academy",
     tagline: "Pelatihan kecerdasan buatan terapan berbasis studi kasus nyata.",
     description:
       "Membekali tim perusahaan, pendidik, mahasiswa, dan UMKM agar mahir mengotomasi pekerjaan harian memakai AI secara praktis dan beretika.",
@@ -99,6 +151,8 @@ export const servicesCatalog: ServiceCatalogItem[] = [
     categoryLabel: "Kolaborasi B2B & Institusi",
     priceStart: "Sesuai Ruang Lingkup",
     accentColor: "#B45309",
+    logoPath: "/images/logos/service-ecosystem.png",
+    logoAlt: "Logo KaryaKita Penawaran Kustom",
     tagline: "Solusi terpadu lintas keahlian yang disesuaikan target & anggaran Anda.",
     description:
       "Gabungan fleksibel antara desain merek, sistem website, pengolahan data, dan pelatihan tim internal dengan jadwal serta akad kerja transparan.",
