@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   Code2,
   Palette,
-  Sparkles,
+  SlidersHorizontal,
   Video,
 } from "lucide-react";
 import { servicesCatalog, type ServiceCatalogItem } from "@/data/services";
@@ -22,7 +22,7 @@ const SERVICE_ICONS: Record<string, React.ReactNode> = {
   data: <BarChart3 className="w-5 h-5" />,
   media: <Video className="w-5 h-5" />,
   academy: <Bot className="w-5 h-5" />,
-  kustom: <Sparkles className="w-5 h-5" />,
+  kustom: <SlidersHorizontal className="w-5 h-5" />,
 };
 
 export function LayananClient() {
@@ -48,7 +48,9 @@ export function LayananClient() {
                   className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0"
                   style={{ backgroundColor: service.accentColor }}
                 >
-                  {SERVICE_ICONS[service.id] ?? <Sparkles className="w-5 h-5" />}
+                  {SERVICE_ICONS[service.id] ?? (
+                    <SlidersHorizontal className="w-5 h-5" />
+                  )}
                 </div>
                 <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#0F4C3A]/8 text-[#0F4C3A] border border-[#0F4C3A]/15 tabular-nums">
                   {service.priceStart}

@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles, MessageCircle } from "lucide-react";
+import { RotateCcw, MessageCircle } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 
 const DESKTOP_NAV_ITEMS = [
@@ -80,7 +80,7 @@ export function Navbar() {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-[#0F4C3A] bg-[#E8F5EF] hover:bg-[#D5ECE2] border border-[#0F4C3A]/10 transition apple-press cursor-pointer"
             title="Putar ulang animasi pembuka"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Splash</span>
           </button>
 

@@ -6,6 +6,7 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
 import { SplashScreen } from "@/components/layout/SplashScreen";
 import { TopProgressBar } from "@/components/layout/TopProgressBar";
 import { Navbar } from "@/components/layout/Navbar";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { MobileNav } from "@/components/layout/MobileNav";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -113,6 +114,9 @@ export default function RootLayout({
             <Navbar />
           </Suspense>
           <div className="flex-1 flex flex-col">{children}</div>
+          <Suspense fallback={null}>
+            <SiteFooter />
+          </Suspense>
           <Suspense fallback={null}>
             <MobileNav />
           </Suspense>

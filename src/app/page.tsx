@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,7 +9,6 @@ import {
   MapPin,
   Newspaper,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { HashRedirector } from "@/components/layout/HashRedirector";
 
@@ -22,7 +22,6 @@ export default function HomePage() {
           {/* Left 6 Columns: Positioning & CTAs */}
           <div className="lg:col-span-6 space-y-5 animate-page-enter">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card text-xs font-semibold text-[#0F4C3A]">
-              <Sparkles className="w-3.5 h-3.5" />
               Venture Studio · AI Academy · UMKM Digital
             </div>
 
@@ -94,7 +93,6 @@ export default function HomePage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F4C3A] text-white text-[10px] font-bold tracking-wide">
-                      <Sparkles className="w-3 h-3" />
                       PRODUK UNGGULAN · AI &amp; PWA
                     </span>
                     <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1D1D1F] mt-3">
@@ -105,6 +103,17 @@ export default function HomePage() {
                       untuk warung makan lokal dan mahasiswa sekitar kampus.
                     </p>
                   </div>
+                </div>
+
+                {/* Live PWA Preview */}
+                <div className="mt-4 relative h-40 w-full rounded-2xl overflow-hidden border border-[#0F4C3A]/15 bg-[#0C1D16]">
+                  <Image
+                    src="/images/portfolio/larisin-pwa.png"
+                    alt="Tampilan aplikasi PWA Larisin"
+                    fill
+                    className="object-cover object-top"
+                    sizes="(max-width: 1024px) 100vw, 540px"
+                  />
                 </div>
 
                 {/* Highlight Metrics */}

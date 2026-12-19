@@ -25,6 +25,7 @@ export const portfolioData: PortfolioItem[] = [
     description:
       "Menghubungkan pelaku UMKM kuliner dengan mahasiswa sekitar kampus lewat rekomendasi harga diskon dinamis dan peta radius pengambilan kurang dari 2 km.",
     liveUrl: "https://larisin-id.vercel.app/",
+    imagePath: "/images/portfolio/larisin-pwa.png",
     metrics: "Survei validasi 50 mahasiswa Bogor · Radius pickup <1 km",
     techStack: ["Next.js PWA", "PostGIS", "AI Assistant", "Dynamic Pricing"],
     accentColor: "#0F4C3A",
@@ -39,7 +40,7 @@ export const portfolioData: PortfolioItem[] = [
     description:
       "Aplikasi operasi venture studio yang mengelola Papan Tugas Split Screen, gerbang bukti Google Drive, keuangan Maker-Checker syariah, dan Laporan Monev 7 co-founder.",
     liveUrl: "https://karyakita-hub.vercel.app/",
-    imagePath: "/images/portfolio/karyakita-hub.webp",
+    imagePath: "/images/portfolio/karyakita-hub-v2.png",
     metrics: "Transparansi 7 Co-Founder · Mode Ujian H-7 UTS/UAS",
     techStack: ["Next.js App Router", "Prisma", "PostgreSQL", "Auth.js"],
     accentColor: "#0284C7",

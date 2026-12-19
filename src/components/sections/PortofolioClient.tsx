@@ -8,7 +8,6 @@ import {
   ExternalLink,
   Layers,
   MapPin,
-  Sparkles,
 } from "lucide-react";
 import {
   portfolioData,
@@ -77,11 +76,7 @@ export function PortofolioClient() {
                   />
                 ) : (
                   <div className="w-full h-full p-5 flex flex-col justify-between bg-gradient-to-br from-[#0F4C3A] via-[#135E48] to-[#0A3528] text-white">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur text-[10px] font-semibold">
-                        <Sparkles className="w-3 h-3" />
-                        Dynamic AI Pricing
-                      </span>
+                    <div className="flex items-center justify-end">
                       <span className="inline-flex items-center gap-1 text-[10px] text-white/80">
                         <MapPin className="w-3 h-3" />
                         &lt; 2 km Radius

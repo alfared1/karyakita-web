@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   HeartHandshake,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import {
   allPricingPackages,
@@ -234,8 +233,8 @@ export function HargaClient() {
           prefetch={true}
           className="shrink-0 min-h-[44px] px-5 rounded-full bg-white hover:bg-[#0F4C3A] hover:text-white border border-[#0F4C3A]/20 text-[#0F4C3A] text-xs font-semibold flex items-center justify-center gap-2 transition apple-press"
         >
-          <Sparkles className="w-3.5 h-3.5" />
           Butuh Penawaran Kustom?
+          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
     </div>

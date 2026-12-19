@@ -1,0 +1,149 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ArrowUpRight,
+  Clock,
+  HeartHandshake,
+  MapPin,
+  MessageCircle,
+  ShieldCheck,
+} from "lucide-react";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import { isStandaloneRoute } from "@/components/layout/Navbar";
+import { contacts } from "@/config/contacts";
+
+const PRIMARY_LINKS = [
+  { label: "Beranda", href: "/" },
+  { label: "Layanan", href: "/layanan" },
+  { label: "Daftar Harga", href: "/harga" },
+  { label: "Portofolio", href: "/portofolio" },
+  { label: "Cara Kerja", href: "/cara-kerja" },
+];
+
+const SECONDARY_LINKS = [
+  { label: "Forum Diskusi", href: "/forum" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Tentang Kami", href: "/tentang" },
+  { label: "AI Academy", href: "/daftar/ai-academy" },
+  { label: "Hubungi Kami", href: "/kontak" },
+];
+
+export function SiteFooter() {
+  const pathname = usePathname();
+
+  if (isStandaloneRoute(pathname)) {
+    return null;
+  }
+
+  return (
+    <footer className="mt-10 border-t border-[#0F4C3A]/10 bg-white/60 backdrop-blur-xl">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
+          {/* Brand & Commitment */}
+          <div className="lg:col-span-4 space-y-3.5">
+            <Link href="/" prefetch={true} className="inline-flex items-center">
+              <BrandLogo variant="light" size={34} roundedClass="rounded-[10px]" />
+            </Link>
+            <p className="text-xs text-[#5F6662] leading-relaxed max-w-sm">
+              KaryaKita AI &amp; Venture Studio — mitra transformasi digital UMKM
+              dan pelatihan AI praktis dengan standar Itqan serta akad syariah
+              yang transparan.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F4C3A]/8 border border-[#0F4C3A]/12 text-[11px] font-semibold text-[#0F4C3A]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Zero Gharar
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F4C3A]/8 border border-[#0F4C3A]/12 text-[11px] font-semibold text-[#0F4C3A]">
+                <HeartHandshake className="w-3.5 h-3.5" />
+                Zakat Usaha 2,5%
+              </span>
+            </div>
+          </div>
+
+          {/* Primary Navigation */}
+          <div className="lg:col-span-2 space-y-3">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+              Solusi &amp; Karya
+            </p>
+            <ul className="space-y-2">
+              {PRIMARY_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    prefetch={true}
+                    className="text-xs text-[#5F6662] hover:text-[#0F4C3A] transition-colors font-medium"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Ecosystem Navigation */}
+          <div className="lg:col-span-3 space-y-3">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+              Komunitas &amp; Edukasi
+            </p>
+            <ul className="space-y-2">
+              {SECONDARY_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    prefetch={true}
+                    className="text-xs text-[#5F6662] hover:text-[#0F4C3A] transition-colors font-medium"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Contact */}
+          <div className="lg:col-span-3 space-y-3">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+              Studio &amp; Kontak
+            </p>
+            <div className="space-y-2 text-xs text-[#5F6662]">
+              <p className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0 mt-0.5" />
+                <span>Kampus STMIK Tazkia, Bogor, Jawa Barat</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <Clock className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0 mt-0.5" />
+                <span>Senin – Sabtu, 09.00 – 20.00 WIB</span>
+              </p>
+              <a
+                href={`https://wa.me/${contacts.whatsappB2BNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#0F4C3A] font-semibold hover:underline pt-0.5 tabular-nums"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                +62 852-1564-5719
+                <ArrowUpRight className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Copyright Bar */}
+        <div className="mt-8 pt-5 border-t border-[#0F4C3A]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[#5F6662]">
+          <p>
+            &copy; {new Date().getFullYear()} KaryaKita AI &amp; Venture Studio.
+            Seluruh hak cipta dilindungi.
+          </p>
+          <p>
+            Karya mahasiswa Sistem Informasi STMIK Tazkia · 100% Software
+            Berlisensi Resmi
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

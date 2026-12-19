@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Sparkles,
   ShieldCheck,
   Calendar,
   Clock,
@@ -86,7 +85,6 @@ export default function DaftarAIAcademyPage() {
         <div className="space-y-8">
             <div className="text-center max-w-2xl mx-auto space-y-2">
               <span className="px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EEF5F2] text-[#0F4C3A] border border-[#CFE0D8] inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#0F4C3A]" />
                 {academySettings.batchBadge}
               </span>
               <h1

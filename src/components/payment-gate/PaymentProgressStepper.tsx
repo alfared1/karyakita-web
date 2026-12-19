@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check, Download, Sparkles, XCircle } from "lucide-react";
+import { Check, Download, XCircle } from "lucide-react";
 import { PaymentGateStatus, PaymentScheme, formatRupiah } from "@/types/payment-gate";
 
 interface PaymentProgressStepperProps {
@@ -103,7 +103,7 @@ export function PaymentProgressStepper({
                 isStep2Done ? "bg-white text-[#0F4C3A]" : "bg-gray-200 text-gray-600"
               }`}
             >
-              {isStep2Done ? <Sparkles className="w-4 h-4" /> : "2"}
+              {isStep2Done ? <Check className="w-4 h-4" /> : "2"}
             </div>
             <div className="space-y-0.5">
               <p className="text-xs font-bold">Verifikasi &amp; Akses Kelas</p>
