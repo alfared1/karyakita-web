@@ -88,3 +88,32 @@ model StudioState {
 
   @@map("studio_state")
 }
+
+model ForumThread {
+  id        String       @id @default(cuid())
+  category  String
+  title     String
+  body      String       @db.Text
+  author    String
+  role      String       @default("Calon Klien")
+  isTeam    Boolean      @default(false)
+  upvotes   Int          @default(1)
+  createdAt DateTime     @default(now())
+  replies   ForumReply[]
+
+  @@index([category])
+  @@index([createdAt])
+}
+
+model ForumReply {
+  id        String      @id @default(cuid())
+  threadId  String
+  thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author    String
+  role      String      @default("Calon Klien")
+  isTeam    Boolean     @default(false)
+  text      String      @db.Text
+  createdAt DateTime    @default(now())
+
+  @@index([threadId])
+}

@@ -1,103 +1,232 @@
-"use client";
+import React from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Layers,
+  MapPin,
+  Newspaper,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { HashRedirector } from "@/components/layout/HashRedirector";
 
-import React, { useState } from "react";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
-import { HeroSection } from "@/components/sections/HeroSection";
-import { ValueStrip } from "@/components/sections/ValueStrip";
-import { ServicesBento } from "@/components/sections/ServicesBento";
-import { AcademySpotlight } from "@/components/sections/AcademySpotlight";
-import { PricingSection } from "@/components/sections/PricingSection";
-import { PortfolioShowcase } from "@/components/sections/PortfolioShowcase";
-import { ProcessSteps } from "@/components/sections/ProcessSteps";
-import { PaymentShowcaseSection } from "@/components/sections/PaymentShowcaseSection";
-import { TeamSection } from "@/components/sections/TeamSection";
-import { FaqSection } from "@/components/sections/FaqSection";
-import { FinalCta } from "@/components/sections/FinalCta";
-import { ContactModal } from "@/components/ui/ContactModal";
-import { ChatFloatingWidget } from "@/components/ui/ChatFloatingWidget";
-
-export default function Home() {
-  const [modalState, setModalState] = useState<{
-    isOpen: boolean;
-    serviceTitle: string;
-    actionType: "b2b" | "academy" | "general";
-  }>({
-    isOpen: false,
-    serviceTitle: "Konsultasi Layanan KaryaKita",
-    actionType: "b2b",
-  });
-
-  const handleOpenContact = (
-    title = "Konsultasi Layanan KaryaKita",
-    actionType: "b2b" | "academy" = "b2b"
-  ) => {
-    setModalState({
-      isOpen: true,
-      serviceTitle: title,
-      actionType,
-    });
-  };
-
-  const handleCloseModal = () => {
-    setModalState((prev) => ({ ...prev, isOpen: false }));
-  };
-
+export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAF9] text-[#1F2937]">
-      {/* 1. Sticky Navbar */}
-      <Navbar onOpenContact={handleOpenContact} />
+    <main className="min-h-[calc(100vh-88px)] flex items-center py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <HashRedirector />
 
-      <main className="flex-1">
-        {/* 2. Hero Section */}
-        <HeroSection onOpenContact={handleOpenContact} />
+      <div className="max-w-7xl mx-auto w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left 6 Columns: Positioning & CTAs */}
+          <div className="lg:col-span-6 space-y-5 animate-page-enter">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card text-xs font-semibold text-[#0F4C3A]">
+              <Sparkles className="w-3.5 h-3.5" />
+              Venture Studio · AI Academy · UMKM Digital
+            </div>
 
-        {/* 3. Pita Nilai & Diferensiasi (4 Pilar) */}
-        <ValueStrip />
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#1D1D1F] leading-[1.12]">
+              Solusi Digital{" "}
+              <span className="text-[#0F4C3A]">Berkah &amp; AI</span> untuk
+              Bisnis yang Berkembang.
+            </h1>
 
-        {/* 4. Katalog 5 Unit Bisnis (Bento Grid 3+2) */}
-        <ServicesBento onOpenContact={handleOpenContact} />
+            <p className="text-sm sm:text-base text-[#5F6662] leading-relaxed max-w-xl">
+              KaryaKita menghadirkan desain merek, rekayasa website Next.js,
+              analisis data, produksi video konten, serta pelatihan{" "}
+              <strong className="font-semibold text-[#1D1D1F]">
+                AI Academy
+              </strong>{" "}
+              yang transparan dan berlandaskan prinsip syariah.
+            </p>
 
-        {/* 5. Spotlight AI Academy (2 Kartu Kontras) */}
-        <AcademySpotlight onOpenContact={handleOpenContact} />
+            {/* Primary & Secondary CTAs */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/layanan"
+                prefetch={true}
+                className="min-h-[46px] px-6 rounded-full btn-emerald-grad text-sm font-semibold inline-flex items-center gap-2 apple-press"
+              >
+                Jelajahi Layanan
+                <ArrowRight className="w-4 h-4" />
+              </Link>
 
-        {/* 6. Daftar Harga & Paket Lengkap 5 Lini Bisnis */}
-        <PricingSection onOpenContact={handleOpenContact} />
+              <Link
+                href="/kontak"
+                prefetch={true}
+                className="min-h-[46px] px-5 rounded-full bg-white/85 hover:bg-white border border-[#0F4C3A]/20 text-[#0F4C3A] text-sm font-semibold inline-flex items-center gap-2 transition apple-press"
+              >
+                Konsultasi Gratis
+              </Link>
 
-        {/* 7. Portofolio Karya Nyata (2 Live Apps Preview) */}
-        <PortfolioShowcase />
+              <Link
+                href="/harga"
+                prefetch={true}
+                className="min-h-[46px] px-4 rounded-full bg-[#0F4C3A]/8 hover:bg-[#0F4C3A]/12 text-[#0F4C3A] text-xs font-semibold inline-flex items-center gap-1.5 transition apple-press"
+              >
+                Lihat Daftar Harga
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
 
-        {/* 7. Alur Kolaborasi & Akad Syariah (4 Langkah) */}
-        <ProcessSteps />
+            {/* Trust Strip */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-[#5F6662]">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F4C3A]" />
+                Zero Gharar · Akad Jelas
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F4C3A]" />
+                100% Software Berlisensi
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F4C3A]" />
+                100% Kepemilikan Klien
+              </span>
+            </div>
+          </div>
 
-        {/* 7.5 Metode Pembayaran & Arsitektur Gateway */}
-        <PaymentShowcaseSection />
+          {/* Right 6 Columns: Layered Product Showcase + 3 Bento Mini Cards */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="layered-stage">
+              <div className="layered-front glass-card rounded-[28px] p-6 sm:p-7">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F4C3A] text-white text-[10px] font-bold tracking-wide">
+                      <Sparkles className="w-3 h-3" />
+                      PRODUK UNGGULAN · AI &amp; PWA
+                    </span>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1D1D1F] mt-3">
+                      Larisin
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#5F6662] mt-1 leading-relaxed">
+                      Platform PWA berbasis AI penyelamatan surplus makanan
+                      untuk warung makan lokal dan mahasiswa sekitar kampus.
+                    </p>
+                  </div>
+                </div>
 
-        {/* 8. Tim 7 Pendiri KaryaKita (Grid 4+3 + Modal Bio) */}
-        <TeamSection />
+                {/* Highlight Metrics */}
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-white/80 border border-[#0F4C3A]/12 p-3.5">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#5F6662]">
+                      Validasi Awal
+                    </p>
+                    <p className="font-display text-sm sm:text-base font-bold text-[#0F4C3A] mt-0.5 tabular-nums">
+                      50 Mahasiswa Bogor
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-white/80 border border-[#0F4C3A]/12 p-3.5">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#5F6662]">
+                      Jangkauan Pickup
+                    </p>
+                    <p className="font-display text-sm sm:text-base font-bold text-[#0F4C3A] mt-0.5 inline-flex items-center gap-1 tabular-nums">
+                      <MapPin className="w-3.5 h-3.5" />
+                      Radius &lt; 1–2 km
+                    </p>
+                  </div>
+                </div>
 
-        {/* 9. FAQ Accordion (6 Item) */}
-        <FaqSection />
+                <div className="mt-5 pt-4 border-t border-[#0F4C3A]/10 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {["Next.js PWA", "PostGIS", "Dynamic Pricing AI"].map(
+                      (tag) => (
+                        <span
+                          key={tag}
+                          className="px-2.5 py-1 rounded-full bg-[#0F4C3A]/8 text-[#0F4C3A] text-[10px] font-semibold"
+                        >
+                          {tag}
+                        </span>
+                      )
+                    )}
+                  </div>
 
-        {/* 10. Final CTA Banner */}
-        <FinalCta onOpenContact={handleOpenContact} />
-      </main>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href="https://larisin-id.vercel.app/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[38px] px-3.5 rounded-full bg-white hover:bg-[#0F4C3A]/5 border border-[#0F4C3A]/20 text-[#0F4C3A] text-xs font-semibold inline-flex items-center gap-1.5 transition apple-press"
+                    >
+                      Live Demo
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <Link
+                      href="/portofolio"
+                      prefetch={true}
+                      className="min-h-[38px] px-4 rounded-full btn-emerald-grad text-xs font-semibold inline-flex items-center gap-1.5 apple-press"
+                    >
+                      Lihat Karya
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-      {/* Footer */}
-      <Footer onOpenContact={handleOpenContact} />
+            {/* 3 Clickable Mini Bento Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Link
+                href="/cara-kerja"
+                prefetch={true}
+                className="glass-card glass-card-hover rounded-2xl p-4 flex flex-col justify-between apple-press"
+              >
+                <div className="flex items-center justify-between">
+                  <Layers className="w-4 h-4 text-[#0F4C3A]" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#5F6662]" />
+                </div>
+                <div className="mt-2.5">
+                  <p className="font-display text-sm font-bold text-[#1D1D1F] tabular-nums">
+                    4 Langkah
+                  </p>
+                  <p className="text-[11px] text-[#5F6662] mt-0.5">
+                    Alur kerja terukur
+                  </p>
+                </div>
+              </Link>
 
-      {/* Pre-Release Fallback Contact Modal */}
-      <ContactModal
-        isOpen={modalState.isOpen}
-        onClose={handleCloseModal}
-        serviceTitle={modalState.serviceTitle}
-        actionType={modalState.actionType}
-      />
+              <Link
+                href="/harga"
+                prefetch={true}
+                className="glass-card glass-card-hover rounded-2xl p-4 flex flex-col justify-between apple-press"
+              >
+                <div className="flex items-center justify-between">
+                  <ShieldCheck className="w-4 h-4 text-[#0F4C3A]" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#5F6662]" />
+                </div>
+                <div className="mt-2.5">
+                  <p className="font-display text-sm font-bold text-[#1D1D1F] tabular-nums">
+                    DP 50%
+                  </p>
+                  <p className="text-[11px] text-[#5F6662] mt-0.5">
+                    Akad Ijarah amanah
+                  </p>
+                </div>
+              </Link>
 
-      {/* Floating Chatbot & Action Widget */}
-      <ChatFloatingWidget
-        onOpenTeamModal={() => handleOpenContact("Konsultasi Perwakilan Tim", "b2b")}
-      />
-    </div>
+              <Link
+                href="/tentang"
+                prefetch={true}
+                className="glass-card glass-card-hover rounded-2xl p-4 flex flex-col justify-between apple-press"
+              >
+                <div className="flex items-center justify-between">
+                  <Newspaper className="w-4 h-4 text-[#0F4C3A]" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#5F6662]" />
+                </div>
+                <div className="mt-2.5">
+                  <p className="font-display text-sm font-bold text-[#1D1D1F]">
+                    DetikZone
+                  </p>
+                  <p className="text-[11px] text-[#5F6662] mt-0.5">
+                    Liputan Studio &amp; Tim
+                  </p>
+                </div>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }

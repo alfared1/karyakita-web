@@ -1,25 +1,31 @@
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import "./globals.css";
+import { ToastProvider } from "@/components/ui/ToastProvider";
+import { SplashScreen } from "@/components/layout/SplashScreen";
+import { TopProgressBar } from "@/components/layout/TopProgressBar";
+import { Navbar } from "@/components/layout/Navbar";
+import { MobileNav } from "@/components/layout/MobileNav";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta-sans",
+  variable: "--font-display",
   subsets: ["latin"],
   weight: ["600", "700", "800"],
   display: "swap",
 });
 
 const inter = Inter({
-  variable: "--font-inter",
+  variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "KaryaKita AI & Venture Studio | Solusi Desain, Web, Data, Media & AI Academy",
+  title: "KaryaKita AI & Venture Studio | Karya Cerdas untuk Pertumbuhan Bersama",
   description:
-    "Studio digital & pelatihan AI terintegrasi di Bogor. Didirikan oleh 7 mahasiswa Sistem Informasi STMIK Tazkia. Menyediakan layanan Brand & UI/UX Design, Custom Web Engineering, Assist & Data, Media & Affiliate, serta AI Academy dengan tata kelola amanah.",
+    "Partner transformasi digital untuk UMKM, bisnis lokal, dan institusi dari Bogor. Website resmi, desain merek, analisis data, konten video, dan pelatihan AI dengan akad syariah transparan.",
   keywords: [
     "KaryaKita",
     "AI Venture Studio Indonesia",
@@ -28,17 +34,16 @@ export const metadata: Metadata = {
     "UI UX Design Studio Bogor",
     "Digitalisasi UMKM",
     "STMIK Tazkia",
-    "Syirkah Abdan",
   ],
   authors: [{ name: "KaryaKita AI & Venture Studio" }],
   creator: "KaryaKita Studio",
   publisher: "KaryaKita AI & Venture Studio",
-  metadataBase: new URL("https://karyakita.id"),
+  metadataBase: new URL("https://karyakita-ai.vercel.app"),
   openGraph: {
-    title: "KaryaKita AI & Venture Studio — Solusi Digital & Pelatihan AI Amanah",
+    title: "KaryaKita AI & Venture Studio — Karya Cerdas untuk Pertumbuhan Bersama",
     description:
-      "5 unit layanan digital terintegrasi untuk UMKM, institusi, dan talenta muda Indonesia berlandaskan etika bisnis Islam.",
-    url: "https://karyakita.id",
+      "Solusi digital terintegrasi untuk UMKM, institusi, dan talenta muda Indonesia berlandaskan akad syariah transparan.",
+    url: "https://karyakita-ai.vercel.app",
     siteName: "KaryaKita AI & Venture Studio",
     locale: "id_ID",
     type: "website",
@@ -55,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "KaryaKita AI & Venture Studio",
     description:
-      "Studio digital & pelatihan AI terintegrasi di Bogor. Didirikan oleh 7 mahasiswa Sistem Informasi STMIK Tazkia.",
+      "Karya Cerdas untuk Pertumbuhan Bersama — Studio digital & pelatihan AI di Bogor.",
     images: ["/images/og-karyakita.png"],
   },
   icons: {
@@ -73,25 +78,18 @@ export default function RootLayout({
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "KaryaKita AI & Venture Studio",
-    url: "https://karyakita.id",
-    logo: "https://karyakita.id/images/og-karyakita.png",
+    url: "https://karyakita-ai.vercel.app",
+    logo: "https://karyakita-ai.vercel.app/icon.svg",
     description:
       "Studio digital & pelatihan AI terintegrasi di Bogor oleh 7 mahasiswa Sistem Informasi STMIK Tazkia.",
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Bogor",
+      streetAddress: "Jl. Raya Dramaga Km. 7, Margajaya, Bogor Barat",
+      addressLocality: "Kota Bogor",
       addressRegion: "Jawa Barat",
+      postalCode: "16680",
       addressCountry: "ID",
     },
-    founder: [
-      { "@type": "Person", name: "Syauqi Muhammad Al Fatih" },
-      { "@type": "Person", name: "Ilham Akbar" },
-      { "@type": "Person", name: "Hilwa Mufida" },
-      { "@type": "Person", name: "Syarah Fauziah" },
-      { "@type": "Person", name: "Novita Rani" },
-      { "@type": "Person", name: "Nazwa Azahra" },
-      { "@type": "Person", name: "Ahmad Maulana" },
-    ],
   };
 
   return (
@@ -105,8 +103,20 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#F8FAF9] text-[#1F2937] antialiased">
-        {children}
+      <body className="min-h-screen flex flex-col karyakita-green-aurora text-[#1D1D1F] antialiased pb-[74px] lg:pb-0">
+        <ToastProvider>
+          <SplashScreen />
+          <Suspense fallback={null}>
+            <TopProgressBar />
+          </Suspense>
+          <Suspense fallback={null}>
+            <Navbar />
+          </Suspense>
+          <div className="flex-1 flex flex-col">{children}</div>
+          <Suspense fallback={null}>
+            <MobileNav />
+          </Suspense>
+        </ToastProvider>
       </body>
     </html>
   );

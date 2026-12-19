@@ -1,38 +1,70 @@
+export type FaqCategory =
+  | "Layanan & Harga"
+  | "Proses & Akad"
+  | "Teknologi & Legalitas";
+
 export interface FaqItem {
   id: string;
+  category: FaqCategory;
   question: string;
   answer: string;
 }
 
+export const faqCategories: Array<"Semua" | FaqCategory> = [
+  "Semua",
+  "Layanan & Harga",
+  "Proses & Akad",
+  "Teknologi & Legalitas",
+];
+
 export const faqData: FaqItem[] = [
   {
     id: "faq-1",
-    question: "Apakah saya bisa memesan satu layanan saja (misalnya hanya desain logo atau hanya website)?",
-    answer: "Tentu bisa. Meskipun KaryaKita memiliki 5 unit layanan yang saling terintegrasi dari hulu ke hilir, setiap unit bisnis dapat dipesan secara independen sesuai skala kebutuhan, prioritas, dan anggaran bisnis Anda saat ini."
+    category: "Layanan & Harga",
+    question: "Apakah diskusi dan pemetaan kebutuhan awal dikenakan biaya?",
+    answer:
+      "Tidak. Sesi diskusi awal selama 15–30 menit via WhatsApp Bisnis atau Google Meet 100% gratis. Anda dapat memesan satu layanan saja (misalnya hanya logo atau hanya landing page) maupun paket bundling sesuai anggaran saat ini.",
   },
   {
     id: "faq-2",
-    question: "Bagaimana sistem pembayaran untuk proyek B2B di KaryaKita?",
-    answer: "Kami menerapkan skema akad syariah yang adil dan transparan (Zero Gharar): pembayaran DP 50% di muka setelah ruang lingkup kerja (scope of work) disepakati bersama secara tertulis, dan pelunasan 50% sisanya dilakukan setelah hasil final disetujui sebelum serah terima file master/source code. Khusus untuk tiket Workshop Publik AI Academy, pembayaran dilakukan lunas 100% di muka."
+    category: "Proses & Akad",
+    question: "Bagaimana skema pembayaran DP 50% dan akad syariah di KaryaKita?",
+    answer:
+      "Untuk proyek B2B, kami menggunakan Akad Ijarah bi al-'Amal dengan pembayaran DP 50% di awal setelah ruang lingkup kerja disepakati, dan pelunasan 50% setelah hasil akhir disetujui bersama—tanpa bunga atau denda keterlambatan ribawi. Khusus Workshop Publik AI Academy Batch 1 dibayar lunas Rp25.000 di muka.",
   },
   {
     id: "faq-3",
-    question: "Berapa lama estimasi pengerjaan proyek desain atau pembuatan website?",
-    answer: "Durasi bergantung pada kompleksitas ruang lingkup. Untuk paket identitas visual (logo & brand guideline) atau pembuatan landing page modern umumnya selesai dalam 1–3 pekan. Sedangkan untuk aplikasi web kustom (seperti dashboard internal, portal data, atau sistem informasi) berkisar 3–6 pekan dengan pembaruan progres terstruktur setiap pekan."
+    category: "Proses & Akad",
+    question: "Berapa lama estimasi pengerjaan desain, website, atau data?",
+    answer:
+      "Paket ringkas seperti analisis data atau video pendek umumnya selesai dalam 2–4 hari kerja. Desain logo & landing page Next.js berkisar 4–10 hari kerja, sedangkan website korporat dan web app kustom memakan waktu 14–30 hari kerja dengan staging preview berkala.",
   },
   {
     id: "faq-4",
-    question: "Siapa saja yang bisa mengikuti Workshop Publik KaryaKita AI Academy?",
-    answer: "Program ini terbuka untuk siapa saja: mahasiswa, staf kantor, pemilik UMKM, pendidik/dosen, maupun masyarakat umum yang ingin menguasai teknik pemanfaatan AI (prompt engineering, otomasi dokumen, dan riset) untuk mempercepat pekerjaan harian. Tidak diperlukan latar belakang coding atau teknologi khusus."
+    category: "Teknologi & Legalitas",
+    question: "Apakah KaryaKita memakai software bajakan untuk menekan harga?",
+    answer:
+      "Tidak pernah. Kami berkomitmen 100% menggunakan perangkat lunak resmi, font berlisensi bebas komersial/open-source sah, dan stack cloud modern (Next.js, Tailwind CSS, Prisma, PostgreSQL, Vercel) demi keberkahan dan keamanan jangka panjang bisnis Anda.",
   },
   {
     id: "faq-5",
-    question: "Apakah KaryaKita melayani klien di luar wilayah Bogor dan Jabodetabek?",
-    answer: "Ya, kami melayani klien dari seluruh Indonesia. Seluruh alur kerja—mulai dari konsultasi awal via WhatsApp/Google Meet, penyusunan proposal, pemantauan milestone proyek secara berkala, hingga sesi workshop online—telah dioptimalkan secara digital untuk kolaborasi jarak jauh yang efektif."
+    category: "Teknologi & Legalitas",
+    question: "Apakah website yang dibangun pasti nyaman dibuka dari HP (mobile-first)?",
+    answer:
+      "Ya. Setiap website maupun web app dirancang dengan pendekatan mobile-first sehingga tombol mudah ditekan di layar ponsel, teks rapi terbaca, dan performanya ringan meski dibuka dengan jaringan seluler.",
   },
   {
     id: "faq-6",
-    question: "Bagaimana jaminan keamanan data dan kerahasiaan proyek klien?",
-    answer: "Setiap proyek klien dilindungi perjanjian kerahasiaan resmi (NDA Klien). Akses terhadap data dan aset bisnis Anda dibatasi secara ketat hanya untuk tim inti yang bertugas. Kami juga 100% menggunakan perangkat lunak resmi dan modern tech stack legal tanpa perangkat bajakan demi menjaga keberkahan dan integritas hasil karya."
-  }
+    category: "Proses & Akad",
+    question: "Bagaimana ketentuan revisi dan garansi setelah proyek rilis?",
+    answer:
+      "Setiap paket mencantumkan kuota revisi terukur (2x–3x revisi sesuai ruang lingkup) pada tahap preview. Setelah serah terima, kami juga memberikan garansi perbaikan bug teknis selama 14–30 hari agar sistem berjalan stabil.",
+  },
+  {
+    id: "faq-7",
+    category: "Layanan & Harga",
+    question: "Apakah melayani klien di luar Bogor atau bisa bertemu tatap muka?",
+    answer:
+      "Kami melayani klien dari seluruh Indonesia secara remote (WhatsApp/Google Meet). Untuk area Bogor Barat & Jabodetabek, pertemuan tatap muka dapat dijadwalkan di area Kampus STMIK Tazkia, Dramaga, Kota Bogor.",
+  },
 ];

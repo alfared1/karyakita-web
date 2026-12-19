@@ -1,44 +1,62 @@
+export type PortfolioCategory = "AI & PWA" | "Web Platform";
+
 export interface PortfolioItem {
   id: string;
   title: string;
+  category: PortfolioCategory;
   categoryBadge: string;
   tagline: string;
   description: string;
   liveUrl: string;
-  imagePath: string;
-  highlights: string[];
+  imagePath?: string;
+  metrics: string;
   techStack: string[];
+  accentColor: string;
 }
 
 export const portfolioData: PortfolioItem[] = [
   {
+    id: "larisin",
+    title: "Larisin",
+    category: "AI & PWA",
+    categoryBadge: "Produk Unggulan",
+    tagline:
+      "Platform PWA berbasis AI penyelamatan surplus makanan untuk warung makan lokal dan mahasiswa.",
+    description:
+      "Menghubungkan pelaku UMKM kuliner dengan mahasiswa sekitar kampus lewat rekomendasi harga diskon dinamis dan peta radius pengambilan kurang dari 2 km.",
+    liveUrl: "https://larisin-id.vercel.app/",
+    metrics: "Survei validasi 50 mahasiswa Bogor · Radius pickup <1 km",
+    techStack: ["Next.js PWA", "PostGIS", "AI Assistant", "Dynamic Pricing"],
+    accentColor: "#0F4C3A",
+  },
+  {
     id: "karyakita-hub",
-    title: "KaryaKita Hub",
-    categoryBadge: "KaryaKita WebTech (Lini 2) & Design (Lini 1)",
-    tagline: "Pusat komando operasional, pemantauan proyek, dan tata kelola keuangan syariah untuk tim digital.",
-    description: "Aplikasi internal venture studio untuk mengoordinasikan beban kerja 7 anggota di 5 unit bisnis, memastikan disiplin pembayaran DP 50%, verifikasi Payment Gate, dan notulen syura mingguan.",
+    title: "KaryaKita Hub v2.0",
+    category: "Web Platform",
+    categoryBadge: "Internal Studio OS",
+    tagline:
+      "Dashboard operasional internal bergaya Apple untuk mengatur tugas, bukti kerja, keuangan, & Monev.",
+    description:
+      "Aplikasi operasi venture studio yang mengelola Papan Tugas Split Screen, gerbang bukti Google Drive, keuangan Maker-Checker syariah, dan Laporan Monev 7 co-founder.",
     liveUrl: "https://karyakita-hub.vercel.app/",
     imagePath: "/images/portfolio/karyakita-hub.webp",
-    highlights: [
-      "Papan tugas Kanban & Tabel dengan indikator beban kerja seimbang mahasiswa",
-      "Modul Async Check-In mingguan (< 90 detik via ponsel) & arsip notulen Syura",
-      "Payment Gate transparan dengan hak akses berbasis peran (RBAC Security)"
-    ],
-    techStack: ["Next.js App Router", "Tailwind CSS", "Prisma ORM", "PostgreSQL", "RBAC Security"]
+    metrics: "Transparansi 7 Co-Founder · Mode Ujian H-7 UTS/UAS",
+    techStack: ["Next.js App Router", "Prisma", "PostgreSQL", "Auth.js"],
+    accentColor: "#0284C7",
   },
   {
     id: "si26-hub",
     title: "SI.26 Class Information Hub",
-    categoryBadge: "KaryaKita WebTech (Lini 2) & Assist & Data (Lini 3)",
-    tagline: "Portal informasi kelas, manajemen kas transparan, dan sistem presensi terintegrasi untuk 41 mahasiswa.",
-    description: "Portal resmi kelas Sistem Informasi 2026 STMIK Tazkia yang memecahkan masalah pencatatan uang kas tercecer, rekap izin presensi, hitung mundur tugas kuliah, serta ruang aspirasi mahasiswa.",
+    category: "Web Platform",
+    categoryBadge: "Portal Akademik",
+    tagline:
+      "Portal informasi kelas, matriks kas 41 mahasiswa, dan presensi mandiri STMIK Tazkia.",
+    description:
+      "Sistem informasi resmi kelas Sistem Informasi 2026 STMIK Tazkia untuk mengelola pencatatan uang kas transparan, presensi mandiri berbasis NIM, serta pengingat tugas.",
     liveUrl: "https://hub-si26.vercel.app/",
     imagePath: "/images/portfolio/si26-hub.webp",
-    highlights: [
-      "Matriks kas 41 mahasiswa, buku kas bertingkat, & unggah bukti bayar mandiri 3 langkah",
-      "Presensi mandiri berbasis NIM & ekspor laporan resmi Kemahasiswaan siap cetak A4/CSV",
-      "Pelacak tenggat tugas kuliah waktu nyata (WIB) & forum berbagi ilmu/peluang anonim"
-    ],
-    techStack: ["Next.js", "Tailwind CSS", "Prisma ORM", "Neon PostgreSQL", "Cloud Storage S3/R2"]
-  }
+    metrics: "Matriks kas 41 mahasiswa · Presensi mandiri berbasis NIM",
+    techStack: ["Next.js", "Prisma", "Neon PostgreSQL", "Tailwind CSS"],
+    accentColor: "#0D9488",
+  },
 ];

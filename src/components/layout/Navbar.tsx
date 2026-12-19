@@ -1,112 +1,99 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { Menu, X, MessageCircle } from "lucide-react";
-import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
+import { usePathname } from "next/navigation";
+import { Sparkles, MessageCircle } from "lucide-react";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 
-interface NavbarProps {
-  onOpenContact?: (title?: string, actionType?: "b2b" | "academy") => void;
+const DESKTOP_NAV_ITEMS = [
+  { label: "Beranda", href: "/" },
+  { label: "Layanan", href: "/layanan" },
+  { label: "Harga", href: "/harga" },
+  { label: "Portofolio", href: "/portofolio" },
+  { label: "Cara Kerja", href: "/cara-kerja" },
+  { label: "Forum", href: "/forum" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Tentang", href: "/tentang" },
+];
+
+const STANDALONE_PREFIXES = ["/order", "/daftar", "/pay", "/status", "/monitor"];
+
+export function isStandaloneRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return STANDALONE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
 }
 
-export function Navbar({ onOpenContact }: NavbarProps = {}) {
-  void onOpenContact;
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+export function Navbar() {
+  const pathname = usePathname();
 
-  const navLinks = [
-    { name: "Layanan", href: "#layanan" },
-    { name: "AI Academy", href: "#academy" },
-    { name: "Daftar Harga", href: "#harga" },
-    { name: "Portofolio", href: "#portofolio" },
-    { name: "Cara Kerja", href: "#cara-kerja" },
-    { name: "Tim Kami", href: "#tim" },
-    { name: "FAQ", href: "#faq" },
-  ];
+  if (isStandaloneRoute(pathname)) {
+    return null;
+  }
+
+  const handleReplaySplash = () => {
+    window.dispatchEvent(new Event("kk:replay-splash"));
+  };
 
   return (
-    <header className="sticky top-0 z-40 w-full h-[72px] bg-white/90 backdrop-blur-md border-b border-[#CFE0D8] transition-all">
-      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-        {/* Brand Logo */}
-        <Link href="/" className="flex items-center">
-          <KaryaKitaLogo variant="light" iconSize={36} />
+    <header className="sticky top-0 z-40 w-full h-[70px] glass-nav transition-all">
+      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        {/* Left: Brand */}
+        <Link href="/" prefetch={true} className="shrink-0">
+          <BrandLogo variant="light" size={38} roundedClass="rounded-[11px]" />
         </Link>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-7">
-          {navLinks.map((link) => (
-            <Link
-              key={link.name}
-              href={link.href}
-              className="text-sm font-medium text-[#4B5563] hover:text-[#0F4C3A] transition-colors"
-            >
-              {link.name}
-            </Link>
-          ))}
+        {/* Center: Desktop Segmented Pill Nav (8 routes) */}
+        <nav
+          aria-label="Navigasi Utama"
+          className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-[#0F4C3A]/[0.06] border border-[#0F4C3A]/[0.08]"
+        >
+          {DESKTOP_NAV_ITEMS.map((item) => {
+            const isActive =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch={true}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap apple-press ${
+                  isActive
+                    ? "bg-white text-[#0F4C3A] shadow-sm"
+                    : "text-[#5F6662] hover:text-[#1D1D1F]"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Desktop Action Buttons */}
-        <div className="hidden lg:flex items-center gap-3">
-          <Link
-            href="/daftar/ai-academy"
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-[#0F4C3A] border border-[#0F4C3A]/30 hover:border-[#0F4C3A] hover:bg-[#EEF5F2] transition-all"
-          >
-            Daftar AI Academy
-          </Link>
-          <Link
-            href="/order"
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0F4C3A] hover:bg-[#1A6B52] text-white shadow-sm hover:shadow transition-all flex items-center gap-1.5"
-          >
-            <MessageCircle className="w-3.5 h-3.5" />
-            <span>Pesan Proyek B2B</span>
-          </Link>
-        </div>
-
-        {/* Mobile Hamburger Button */}
-        <div className="flex md:hidden items-center gap-2">
+        {/* Right: Splash & Konsultasi */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2.5 rounded-xl text-[#1F2937] hover:bg-gray-100 transition-colors"
-            aria-label="Buka Menu Navigasi"
+            type="button"
+            onClick={handleReplaySplash}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-[#0F4C3A] bg-[#E8F5EF] hover:bg-[#D5ECE2] border border-[#0F4C3A]/10 transition apple-press cursor-pointer"
+            title="Putar ulang animasi pembuka"
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Splash</span>
           </button>
+
+          <Link
+            href="/kontak"
+            prefetch={true}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-white btn-emerald-grad transition apple-press"
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-[#FCD34D]" />
+            <span>Konsultasi</span>
+          </Link>
         </div>
       </div>
-
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-[#CFE0D8] shadow-xl px-5 pt-4 pb-6 space-y-4 animate-in slide-in-from-top-4 duration-200">
-          <div className="flex flex-col space-y-3">
-            {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-base font-medium text-[#1F2937] hover:text-[#0F4C3A] py-1 transition-colors"
-              >
-                {link.name}
-              </Link>
-            ))}
-          </div>
-
-          <div className="pt-3 border-t border-[#CFE0D8] flex flex-col gap-2.5">
-            <Link
-              href="/daftar/ai-academy"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full min-h-[44px] flex items-center justify-center rounded-xl text-sm font-semibold text-[#0F4C3A] border border-[#0F4C3A] bg-[#EEF5F2]"
-            >
-              Daftar AI Academy (Batch 1)
-            </Link>
-            <Link
-              href="/order"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full min-h-[44px] flex items-center justify-center rounded-xl text-sm font-semibold bg-[#0F4C3A] text-white shadow"
-            >
-              Pesan Proyek B2B
-            </Link>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

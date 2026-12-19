@@ -1,97 +1,112 @@
-export interface ServiceUnit {
+export interface ServiceCatalogItem {
   id: string;
-  line: number;
   name: string;
-  shortName: string;
+  categoryLabel: string;
+  priceStart: string;
   accentColor: string;
-  badgeText: string;
   tagline: string;
   description: string;
-  services: string[];
-  ctaText: string;
-  isSpecial?: boolean;
+  highlights: string[];
+  recommendedFor: string;
+  isFeatured?: boolean;
 }
 
-export const servicesData: ServiceUnit[] = [
+export const servicesCatalog: ServiceCatalogItem[] = [
   {
     id: "design",
-    line: 1,
     name: "KaryaKita Design",
-    shortName: "Design Studio",
+    categoryLabel: "Brand Identity & UI/UX",
+    priceStart: "Mulai Rp500rb",
     accentColor: "#7C3AED",
-    badgeText: "Lini 1 · Brand Identity & UI/UX",
-    tagline: "Brand Identity & UI/UX Design Studio",
-    description: "Membangun wajah merek yang berkarakter dan antarmuka produk yang mudah digunakan. Cocok untuk bisnis baru maupun rebranding UMKM yang ingin tampil lebih meyakinkan.",
-    services: [
-      "Desain Logo & Panduan Identitas Merek",
-      "Desain UI/UX Website & Aplikasi (Figma)",
-      "Aset Visual Kampanye & Pitch Deck Professional"
+    tagline: "Identitas visual yang berkarakter kuat dan antarmuka digital modern.",
+    description:
+      "Membangun wajah merek yang kredibel dan pengalaman pengguna yang intuitif. Cocok untuk bisnis baru maupun rebranding UMKM agar tampil lebih meyakinkan.",
+    highlights: [
+      "Desain Logo Vektor Orisinal & Brand Guideline PDF",
+      "Desain Antarmuka Website & Aplikasi Responsif (Figma)",
+      "Aset Visual Kampanye, Kemasan, & Pitch Deck Investor",
     ],
-    ctaText: "Tanya Paket Desain →"
+    recommendedFor: "UMKM berkembang, startup tahap awal, & rebranding produk",
   },
   {
     id: "webtech",
-    line: 2,
     name: "KaryaKita WebTech",
-    shortName: "Web Engineering",
+    categoryLabel: "Website & Platform Digital",
+    priceStart: "Mulai Rp1,25 Jt",
     accentColor: "#0284C7",
-    badgeText: "Lini 2 · Custom Web Engineering",
-    tagline: "Custom Web Engineering & Digital Systems",
-    description: "Merancang landing page berkonversi tinggi hingga aplikasi web kustom (dashboard, portal, & sistem informasi). Cepat, aman, responsif di HP, dan mudah dikembangkan.",
-    services: [
-      "Landing Page & Company Profile Modern",
-      "Web App & Dashboard Internal Kustom",
-      "Integrasi Database & Cloud Deployment (Vercel/Neon)"
+    tagline: "Rekayasa website Next.js super cepat, responsif, & sistem web kustom.",
+    description:
+      "Merancang landing page berkonversi tinggi hingga aplikasi web kustom dengan dashboard operasional dan integrasi database cloud modern.",
+    highlights: [
+      "Landing Page & Website Perusahaan Multi-Halaman",
+      "Custom Web App, Portal Data, & Role-Based Dashboard",
+      "SEO On-Page, Integrasi WhatsApp, & Cloud Hosting Aman",
     ],
-    ctaText: "Diskusi Proyek Web →"
+    recommendedFor: "Bisnis jasa, ritel lokal, institusi pendidikan, & SaaS",
   },
   {
     id: "data",
-    line: 3,
     name: "KaryaKita Assist & Data",
-    shortName: "Assist & Data",
+    categoryLabel: "Analisis Bisnis & Data",
+    priceStart: "Mulai Rp250rb",
     accentColor: "#0D9488",
-    badgeText: "Lini 3 · Technical Assistance & Data",
-    tagline: "Technical Assistance & Data Digitalization",
-    description: "Mendukung keputusan bisnis Anda lewat pengolahan data rapi, analisis proses, dan dokumentasi teknis yang terstruktur. Menghemat waktu tim inti dari pekerjaan administratif rumit.",
-    services: [
-      "Analisis Bisnis & Digitalisasi Alur UMKM",
-      "Pengolahan, Pembersihan & Visualisasi Data",
-      "Asistensi Teknis & Dokumentasi Sistem Informasi"
+    tagline: "Pengolahan data terstruktur, riset pasar, dan dokumentasi bisnis rapi.",
+    description:
+      "Mendukung keputusan strategis lewat pembersihan data mentah, uji statistik, penyusunan SOP operasional, hingga studi kelayakan bisnis.",
+    highlights: [
+      "Data Cleaning & Analisis Statistik (Excel / SPSS / Python)",
+      "Penyusunan Executive Pitch Deck Investor & SOP Tim",
+      "Studi Kelayakan Pasar & Proyeksi Keuangan Terukur",
     ],
-    ctaText: "Konsultasi Data →"
+    recommendedFor: "Pelaku usaha pencari pendanaan, peneliti, & manajemen UMKM",
   },
   {
     id: "media",
-    line: 4,
     name: "KaryaKita Media & Affiliate",
-    shortName: "Media & Growth",
+    categoryLabel: "Video & Pertumbuhan Organik",
+    priceStart: "Mulai Rp150rb / Bagi Hasil",
     accentColor: "#EA580C",
-    badgeText: "Lini 4 · Performance Video & Growth",
-    tagline: "Performance Short-Video & Growth Network",
-    description: "Menghidupkan pesan merek melalui konten video pendek yang menarik dan jaringan promosi afiliasi. Dirancang untuk memperluas jangkauan audiens sekaligus mendorong konversi penjualan.",
-    services: [
-      "Produksi & Editing Video Pendek (Reels/TikTok)",
-      "Strategi Konten & Manajemen Promosi Digital",
-      "Kemitraan Afiliasi & Pemasaran Produk Terkurasi"
+    tagline: "Produksi video pendek berkonversi tinggi dan kemitraan co-selling.",
+    description:
+      "Menghidupkan pesan merek di TikTok, Instagram Reels, dan Shopee Video dengan hook persuasif serta jaringan afiliasi tanpa biaya stok klien.",
+    highlights: [
+      "Produksi Video Pendek Hook-Story-Offer (Full HD 9:16)",
+      "Retainer 10 Video Terjadwal Bulanan + Riset Topik",
+      "Program Dedicated Affiliate Co-Selling (Bagi Hasil 10%–25%)",
     ],
-    ctaText: "Mulai Kampanye →"
+    recommendedFor: "Produk kuliner/F&B, ritel halal, & brand konsumen aktif",
   },
   {
     id: "academy",
-    line: 5,
     name: "KaryaKita AI Academy",
-    shortName: "AI Academy",
+    categoryLabel: "Pelatihan AI Praktis",
+    priceStart: "Rp25rb – Rp1,5 Jt",
     accentColor: "#0F4C3A",
-    badgeText: "Lini 5 · Corporate & Public AI Workshop",
-    tagline: "Corporate & Public AI Applied Education",
-    description: "Membekali tim perusahaan, pendidik, dan masyarakat umum agar mahir memanfaatkan AI secara praktis dan beretika. Fokus pada studi kasus nyata, bukan sekadar teori.",
-    services: [
-      "Workshop Publik AI One-to-Many (Rp75.000)",
-      "In-House Corporate AI Training (B2B)",
-      "Modul Prompt Engineering & Otomasi Kerja Harian"
+    tagline: "Pelatihan kecerdasan buatan terapan berbasis studi kasus nyata.",
+    description:
+      "Membekali tim perusahaan, pendidik, mahasiswa, dan UMKM agar mahir mengotomasi pekerjaan harian memakai AI secara praktis dan beretika.",
+    highlights: [
+      "Workshop Publik Interaktif (Promo Batch 1 Rp25.000)",
+      "In-House Corporate AI Training Khusus Tim Organisasi",
+      "Executive AI Advisory 1-on-1 & Prompt Pack Siap Pakai",
     ],
-    ctaText: "Lihat Jadwal Kelas →",
-    isSpecial: true
-  }
+    recommendedFor: "Mahasiswa, profesional, UMKM, & tim internal perusahaan",
+    isFeatured: true,
+  },
+  {
+    id: "kustom",
+    name: "Penawaran Kustom",
+    categoryLabel: "Kolaborasi B2B & Institusi",
+    priceStart: "Sesuai Ruang Lingkup",
+    accentColor: "#B45309",
+    tagline: "Solusi terpadu lintas keahlian yang disesuaikan target & anggaran Anda.",
+    description:
+      "Gabungan fleksibel antara desain merek, sistem website, pengolahan data, dan pelatihan tim internal dengan jadwal serta akad kerja transparan.",
+    highlights: [
+      "Pemetaan Kebutuhan & Demo Konsep Awal Sebelum Akad",
+      "Kombinasi Fleksibel Antar-Spesialisasi Studio",
+      "Skema DP 50% Adil, Zero Gharar, & Dukungan SLA Jelas",
+    ],
+    recommendedFor: "Institusi, yayasan, komunitas besar, & kemitraan jangka panjang",
+  },
 ];
