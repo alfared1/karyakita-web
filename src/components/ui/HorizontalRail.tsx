@@ -58,11 +58,11 @@ export function HorizontalRail({
         aria-label="Geser kartu ke kiri"
         className={`hidden md:flex items-center justify-center w-10 h-10 rounded-full glass-arrow apple-press absolute -left-3 top-1/2 -translate-y-1/2 z-20 transition-opacity duration-200 ${
           canScrollLeft
-            ? "opacity-95 hover:opacity-100 text-[#0F4C3A] cursor-pointer"
+            ? "opacity-95 hover:opacity-100 text-white cursor-pointer"
             : "opacity-0 pointer-events-none"
         }`}
       >
-        <ChevronLeft className="w-5 h-5" />
+        <ChevronLeft className="w-5 h-5 text-white" />
       </button>
 
       {/* Scrollable Horizontal Rail */}
@@ -78,11 +78,11 @@ export function HorizontalRail({
         aria-label="Geser kartu ke kanan"
         className={`hidden md:flex items-center justify-center w-10 h-10 rounded-full glass-arrow apple-press absolute -right-3 top-1/2 -translate-y-1/2 z-20 transition-opacity duration-200 ${
           canScrollRight
-            ? "opacity-95 hover:opacity-100 text-[#0F4C3A] cursor-pointer"
+            ? "opacity-95 hover:opacity-100 text-white cursor-pointer"
             : "opacity-0 pointer-events-none"
         }`}
       >
-        <ChevronRight className="w-5 h-5" />
+        <ChevronRight className="w-5 h-5 text-white" />
       </button>
     </div>
   );
