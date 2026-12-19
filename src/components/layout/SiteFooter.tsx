@@ -39,26 +39,26 @@ export function SiteFooter() {
   }
 
   return (
-    <footer className="mt-10 border-t border-[#0F4C3A]/10 bg-white/60 backdrop-blur-xl">
+    <footer className="mt-10 border-t border-white/15 footer-emerald-radial text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
           {/* Brand & Commitment */}
           <div className="lg:col-span-4 space-y-3.5">
             <Link href="/" prefetch={true} className="inline-flex items-center">
-              <BrandLogo variant="light" size={34} roundedClass="rounded-[10px]" />
+              <BrandLogo variant="dark" size={34} roundedClass="rounded-[10px]" />
             </Link>
-            <p className="text-xs text-[#5F6662] leading-relaxed max-w-sm">
+            <p className="text-xs text-emerald-50/85 leading-relaxed max-w-sm">
               KaryaKita AI &amp; Venture Studio — mitra transformasi digital UMKM
               dan pelatihan AI praktis dengan standar Itqan serta akad syariah
               yang transparan.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F4C3A]/8 border border-[#0F4C3A]/12 text-[11px] font-semibold text-[#0F4C3A]">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/20 text-[11px] font-semibold text-white">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-200" />
                 Zero Gharar
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F4C3A]/8 border border-[#0F4C3A]/12 text-[11px] font-semibold text-[#0F4C3A]">
-                <HeartHandshake className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/20 text-[11px] font-semibold text-white">
+                <HeartHandshake className="w-3.5 h-3.5 text-emerald-200" />
                 Zakat Usaha 2,5%
               </span>
             </div>
@@ -66,7 +66,7 @@ export function SiteFooter() {
 
           {/* Primary Navigation */}
           <div className="lg:col-span-2 space-y-3">
-            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-white">
               Solusi &amp; Karya
             </p>
             <ul className="space-y-2">
@@ -75,7 +75,7 @@ export function SiteFooter() {
                   <Link
                     href={item.href}
                     prefetch={true}
-                    className="text-xs text-[#5F6662] hover:text-[#0F4C3A] transition-colors font-medium"
+                    className="text-xs text-emerald-50/80 hover:text-white transition-colors font-medium"
                   >
                     {item.label}
                   </Link>
@@ -86,7 +86,7 @@ export function SiteFooter() {
 
           {/* Ecosystem Navigation */}
           <div className="lg:col-span-3 space-y-3">
-            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-white">
               Komunitas &amp; Edukasi
             </p>
             <ul className="space-y-2">
@@ -95,7 +95,7 @@ export function SiteFooter() {
                   <Link
                     href={item.href}
                     prefetch={true}
-                    className="text-xs text-[#5F6662] hover:text-[#0F4C3A] transition-colors font-medium"
+                    className="text-xs text-emerald-50/80 hover:text-white transition-colors font-medium"
                   >
                     {item.label}
                   </Link>
@@ -106,25 +106,25 @@ export function SiteFooter() {
 
           {/* Contact */}
           <div className="lg:col-span-3 space-y-3">
-            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[#1D1D1F]">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-white">
               Studio &amp; Kontak
             </p>
-            <div className="space-y-2 text-xs text-[#5F6662]">
+            <div className="space-y-2 text-xs text-emerald-50/85">
               <p className="flex items-start gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0 mt-0.5" />
+                <MapPin className="w-3.5 h-3.5 text-emerald-200 shrink-0 mt-0.5" />
                 <span>Kampus STMIK Tazkia, Bogor, Jawa Barat</span>
               </p>
               <p className="flex items-start gap-2">
-                <Clock className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0 mt-0.5" />
+                <Clock className="w-3.5 h-3.5 text-emerald-200 shrink-0 mt-0.5" />
                 <span>Senin – Sabtu, 09.00 – 20.00 WIB</span>
               </p>
               <a
                 href={`https://wa.me/${contacts.whatsappB2BNumber}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[#0F4C3A] font-semibold hover:underline pt-0.5 tabular-nums"
+                className="inline-flex items-center gap-1.5 text-white hover:text-emerald-200 font-semibold hover:underline pt-0.5 tabular-nums transition-colors"
               >
-                <MessageCircle className="w-3.5 h-3.5" />
+                <MessageCircle className="w-3.5 h-3.5 text-emerald-200" />
                 +62 852-1564-5719
                 <ArrowUpRight className="w-3 h-3" />
               </a>
@@ -133,7 +133,7 @@ export function SiteFooter() {
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="mt-8 pt-5 border-t border-[#0F4C3A]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[#5F6662]">
+        <div className="mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-emerald-100/75">
           <p>
             &copy; {new Date().getFullYear()} KaryaKita AI &amp; Venture Studio.
             Seluruh hak cipta dilindungi.

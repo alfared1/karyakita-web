@@ -73,6 +73,16 @@ body {
   box-shadow: 0 8px 22px rgba(15, 76, 58, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
+.footer-emerald-radial {
+  background: radial-gradient(
+    ellipse farthest-corner at 50% 0%,
+    #1A7A5E 0%,
+    #0F4C3A 52%,
+    #072C21 100%
+  );
+  color: #ffffff;
+}
+
 .glass-nav {
   background: rgba(248, 252, 249, 0.78);
   backdrop-filter: saturate(180%) blur(20px);
