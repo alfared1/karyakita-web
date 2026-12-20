@@ -289,7 +289,7 @@ export function KonsepWebStudio() {
               <p className="font-display text-base font-bold text-[#0F4C3A] tabular-nums leading-tight">{rec.priceLabel}</p>
             </div>
             <div className="flex-1 min-w-0">
-              <ConceptActions state={state} rec={rec} layout="row" />
+              <ConceptActions state={state} rec={rec} layout="row" logoUrl={logoUrl} />
             </div>
           </div>
         </div>

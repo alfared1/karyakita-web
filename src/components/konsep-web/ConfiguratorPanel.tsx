@@ -135,7 +135,7 @@ export function ConfiguratorPanel(props: ConfiguratorPanelProps) {
         {step === 1 && <StepIdentity {...props} />}
         {step === 2 && <StepAppearance {...props} />}
         {step === 3 && <StepSections {...props} />}
-        {step === 4 && <StepSummary state={state} rec={rec} />}
+        {step === 4 && <StepSummary state={state} rec={rec} logoUrl={props.logoUrl} />}
       </div>
 
       {/* Navigasi langkah */}
@@ -745,7 +745,7 @@ function AddonsList({ state, onToggleAddon }: ConfiguratorPanelProps) {
 
 // ── Langkah 4 ────────────────────────────────────────────────────────────────
 
-function StepSummary({ state, rec }: { state: WebConceptState; rec: WebRecommendation }) {
+function StepSummary({ state, rec, logoUrl }: { state: WebConceptState; rec: WebRecommendation; logoUrl: string | null }) {
   const quote = rec.quote;
   const pct = quote ? Math.round(quote.discountRate * 100) : 0;
   const modules = conceptModuleList(state);
@@ -824,7 +824,7 @@ function StepSummary({ state, rec }: { state: WebConceptState; rec: WebRecommend
 
       <ConceptExtrasRecap state={state} modules={modules} />
 
-      <ConceptActions state={state} rec={rec} />
+      <ConceptActions state={state} rec={rec} logoUrl={logoUrl} />
 
       <Link
         href="/cara-kerja"

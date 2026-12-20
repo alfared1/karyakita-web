@@ -13,14 +13,18 @@ import {
   type WebConceptState,
   type WebRecommendation,
 } from "@/lib/web-concept/recommendation";
+import { BlueprintPdfButton } from "./BlueprintPdfButton";
 
 export function ConceptActions({
   state,
   rec,
   layout = "stack",
+  logoUrl = null,
 }: {
   state: WebConceptState;
   rec: WebRecommendation;
+  /** Logo unggahan klien, ikut tampil di gambar pratinjau PDF. */
+  logoUrl?: string | null;
   /** stack: tombol penuh bertumpuk (langkah 4); row: satu baris ringkas (bawah pratinjau). */
   layout?: "stack" | "row";
 }) {
@@ -50,6 +54,7 @@ export function ConceptActions({
         <MessageCircle className="w-4 h-4" />
         Kirim Konsep ke WhatsApp
       </a>
+      <BlueprintPdfButton state={state} rec={rec} logoUrl={logoUrl} className={`${base} ${row ? "flex-1 min-w-[170px]" : ""}`} />
       <Link
         href={conceptKontakHref(state, rec)}
         prefetch={false}
