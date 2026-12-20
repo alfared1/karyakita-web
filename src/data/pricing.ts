@@ -1,385 +1,730 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Sumber tunggal harga resmi KaryaKita: 17 paket satuan, 26 kombinasi bundling,
+// dan mesin hitung yang sama dipakai oleh Interactive Bundle Builder.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type ServiceCategoryId = "design" | "webtech" | "data" | "media" | "academy";
+
 export interface PricingPackage {
   id: string;
-  unitId: string;
+  unitId: ServiceCategoryId;
   unitName: string;
   name: string;
   badge?: string;
   originalPrice?: string;
+  /** Harga tampilan, mis. "Rp2.000.000" atau "Bagi Hasil 10%–25%". */
   price: string;
+  /** Nilai rupiah untuk perhitungan. Kosong untuk skema bagi hasil. */
+  priceIdr?: number;
+  /** Tampilkan awalan "Mulai" di depan harga. */
+  startingFrom?: boolean;
   period: string;
   akad: string;
   sla: string;
   description: string;
   deliverables: string[];
+  /** Garansi Teknis / Data 1 Tahun. */
+  hasWarranty: boolean;
+  /** Catatan kecil di bawah harga. */
+  note?: string;
+  /** Boleh dipilih di Bundle Builder & matriks bundling. */
+  bundleEligible: boolean;
+  /** Label ringkas untuk pilihan sub-paket di Bundle Builder. */
+  shortName?: string;
   directOrderHref?: string;
 }
 
-export interface PricingGroup {
-  id: string;
+export interface ServiceCategory {
+  id: ServiceCategoryId;
   title: string;
   subtitle: string;
+  hasWarranty: boolean;
+  /** Warna aksen kategori yang tenang. */
+  accent: string;
+  builderNote?: string;
+}
+
+export interface PricingGroup extends ServiceCategory {
   packages: PricingPackage[];
 }
 
-export const pricingGroups: PricingGroup[] = [
+export const serviceCategories: ServiceCategory[] = [
   {
     id: "design",
     title: "Design",
-    subtitle: "Brand Identity & UI/UX Design Studio",
-    packages: [
-      {
-        id: "design-starter",
-        unitId: "design",
-        unitName: "Design",
-        name: "Starter Brand Asset",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp500.000",
-        period: "/ proyek",
-        sla: "SLA 4–6 Hari Kerja · 2x Revisi Minor",
-        description:
-          "Fondasi visual esensial untuk bisnis baru atau UMKM yang ingin tampil rapi dan kredibel.",
-        deliverables: [
-          "Desain Logo Vektor (3 konsep awal)",
-          "Palet Warna Resmi & Panduan Tipografi",
-          "Aset Visual Profil Sosial Media (IG/WA)",
-          "Master File Lengkap (.AI, .PNG, .SVG)",
-        ],
-      },
-      {
-        id: "design-corporate",
-        unitId: "design",
-        unitName: "Design",
-        name: "Corporate Brand Guidelines",
-        badge: "PALING DIMINATI",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp1.250.000",
-        period: "/ proyek",
-        sla: "SLA 7–12 Hari Kerja · 3x Revisi",
-        description:
-          "Sistem identitas merek komprehensif berstandar korporat untuk meningkatkan nilai dan kepercayaan merek.",
-        deliverables: [
-          "Full Brand Identity Guideline Book (PDF)",
-          "Filosofi Logo, Do & Don't Penggunaan",
-          "Desain Kartu Nama, Kop Surat, & Map Bisnis",
-          "Mockup Kemasan / Packaging & Adab Visual Islami",
-        ],
-      },
-      {
-        id: "design-uiux",
-        unitId: "design",
-        unitName: "Design",
-        name: "UI/UX Prototype Studio",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp1.500.000",
-        period: "/ proyek",
-        sla: "SLA 10–14 Hari Kerja · 3x Revisi",
-        description:
-          "Desain antarmuka aplikasi web atau mobile modern di Figma yang siap diimplementasikan developer.",
-        deliverables: [
-          "Desain Antarmuka Figma Responsif (Mobile & Desktop)",
-          "Interactive Clickable Prototype & User Flow",
-          "Design Token & Component Library (Atoms-Molecules)",
-          "Developer Handover File & Asset Export",
-        ],
-      },
-    ],
+    subtitle: "Brand Identity & UI/UX",
+    hasWarranty: false,
+    accent: "#7C3AED",
   },
   {
     id: "webtech",
     title: "WebTech",
     subtitle: "Custom Web Engineering & Scalable Platforms",
-    packages: [
-      {
-        id: "web-landing",
-        unitId: "webtech",
-        unitName: "WebTech",
-        name: "High-Converting Landing Page",
-        badge: "REKOMENDASI SCALE-UP",
-        akad: "Akad Ijarah bi al-'Amal (DP 50%)",
-        price: "Rp1.250.000",
-        period: "/ proyek",
-        sla: "SLA 7–10 Hari Kerja · Garansi Bug 30 Hari",
-        description:
-          "Landing page modern berbasis Next.js & Tailwind CSS, super cepat di ponsel dan teroptimasi konversi.",
-        deliverables: [
-          "1 Halaman Panjang Teroptimasi Konversi (CRO)",
-          "Integrasi Tombol WhatsApp & Formulir Prospek",
-          "Mobile-First, SEO On-Page, & Skor Kecepatan Tinggi",
-          "Gratis Hosting Vercel & Sertifikat SSL Resmi",
-        ],
-      },
-      {
-        id: "web-company",
-        unitId: "webtech",
-        unitName: "WebTech",
-        name: "Modern Corporate Website",
-        akad: "Akad Ijarah bi al-'Amal (DP 50%)",
-        price: "Rp2.500.000",
-        period: "/ proyek",
-        sla: "SLA 14–21 Hari Kerja · Pendampingan CMS",
-        description:
-          "Website multi-halaman lengkap untuk membangun otoritas bisnis di mata klien korporat dan mitra.",
-        deliverables: [
-          "5–7 Halaman Resmi (Home, About, Layanan, Portofolio, Kontak)",
-          "Panel CMS Pengelolaan Konten Mandiri",
-          "Setup Email Domain Bisnis Resmi (misal: halo@namabisnis.id)",
-          "Gratis Domain Resmi 1 Tahun (.id / .com)",
-        ],
-      },
-      {
-        id: "web-app",
-        unitId: "webtech",
-        unitName: "WebTech",
-        name: "Custom Web App & Dashboard",
-        akad: "Akad Ijarah bi al-'Amal (DP 50%)",
-        price: "Rp3.500.000",
-        period: "/ sistem (mulai dari)",
-        sla: "SLA 21–30 Hari Kerja · Sesuai Scope Fitur",
-        description:
-          "Sistem informasi berbasis web kustom: dashboard operasional, otomasi data, dan portal internal.",
-        deliverables: [
-          "Arsitektur Web App Kustom (Next.js App Router)",
-          "Dashboard Internal & Role-Based Authentication",
-          "Integrasi Database Cloud (Neon PostgreSQL / Supabase)",
-          "Full Source Code & Dokumentasi Teknis Sistem",
-        ],
-      },
-    ],
+    hasWarranty: true,
+    accent: "#0284C7",
   },
   {
     id: "data",
     title: "Assist & Data",
     subtitle: "Technical Assistance & Business Documentation",
-    packages: [
-      {
-        id: "data-analysis",
-        unitId: "data",
-        unitName: "Assist & Data",
-        name: "Data Cleaning & Statistical Analysis",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp250.000",
-        period: "/ modul (mulai dari)",
-        sla: "SLA 2–4 Hari Kerja · 2x Revisi",
-        description:
-          "Pengolahan dan pembersihan data mentah bisnis menjadi visualisasi insight yang mudah dipahami.",
-        deliverables: [
-          "Pembersihan Data Mentah (Data Cleaning & Wrangling)",
-          "Uji Statistik Deskriptif & Inferensial (Excel/SPSS/Python)",
-          "Visualisasi Grafik Tren Bisnis Siap Presentasi",
-          "Ringkasan Temuan Eksekutif (.pdf)",
-        ],
-      },
-      {
-        id: "data-pitchdeck",
-        unitId: "data",
-        unitName: "Assist & Data",
-        name: "Executive Pitch Deck & SOP",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp500.000",
-        period: "/ dokumen",
-        sla: "SLA 4–7 Hari Kerja · 2x Revisi",
-        description:
-          "Penyusunan slide presentasi bisnis investor berstandar venture studio atau dokumen SOP operasional.",
-        deliverables: [
-          "10–15 Slide Pitch Deck Investor Berstruktur Logis",
-          "Penyusunan Dokumen SOP Alur Bisnis / Modul Sistem",
-          "Desain Visual Presentasi Profesional (.pptx & .pdf)",
-          "Format Siap Cetak dan Siap Presentasi",
-        ],
-      },
-      {
-        id: "data-feasibility",
-        unitId: "data",
-        unitName: "Assist & Data",
-        name: "Feasibility Study & Market Research",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp1.000.000",
-        period: "/ laporan",
-        sla: "SLA 7–12 Hari Kerja · Diskusi Pendampingan",
-        description:
-          "Riset pasar mendalam dan analisis kelayakan komersial untuk validasi produk baru sebelum rilis.",
-        deliverables: [
-          "Laporan Riset Pasar & Pemetaan Kompetitor Indonesia",
-          "Analisis SWOT-TOWS & 5 Kekuatan Porter",
-          "Model Proyeksi Keuangan & Perhitungan BEP",
-          "Dokumen Lengkap 20–30 Halaman Standar Akademik/Industri",
-        ],
-      },
-    ],
+    hasWarranty: true,
+    accent: "#0D9488",
   },
   {
     id: "media",
     title: "Media & Affiliate",
-    subtitle: "Performance Video Production & Growth Network",
-    packages: [
-      {
-        id: "media-single",
-        unitId: "media",
-        unitName: "Media & Affiliate",
-        name: "Single Performance Video",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp150.000",
-        period: "/ video",
-        sla: "SLA 2–3 Hari Kerja · 2x Revisi Minor",
-        description:
-          "1 video pendek berorientasi konversi penjualan untuk TikTok, Instagram Reels, atau Shopee Video.",
-        deliverables: [
-          "Naskah Video Berbasis Hook-Story-Offer",
-          "Penyuntingan Dinamis (CapCut / DaVinci Resolve)",
-          "Sound Effect & Subtitle Teks Dinamis",
-          "Format Siap Unggah (Full HD 9:16)",
-        ],
-      },
-      {
-        id: "media-retainer",
-        unitId: "media",
-        unitName: "Media & Affiliate",
-        name: "Monthly Growth (10 Video)",
-        badge: "PALING EFISIEN",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp1.250.000",
-        period: "/ bulan",
-        sla: "Distribusi Mingguan · Retainer Bulanan",
-        description:
-          "Paket retainer bulanan 10 video komersial terstruktur untuk menjaga konsistensi trafik akun bisnis.",
-        deliverables: [
-          "10 Video Pendek Terjadwal Siap Posting per Bulan",
-          "Riset Topik & Naskah Copywriting Caption Lengkap",
-          "Penyuntingan Visual Berkualitas Tinggi",
-          "Optimasi Tautan Penjualan & Tagar Strategis",
-        ],
-      },
-      {
-        id: "media-affiliate",
-        unitId: "media",
-        unitName: "Media & Affiliate",
-        name: "Dedicated Affiliate Co-Selling",
-        akad: "Akad Ju'alah / Wakalah bil Ujrah",
-        price: "Bagi Hasil 10%–25%",
-        period: "/ penjualan berhasil",
-        sla: "Kemitraan Berkelanjutan",
-        description:
-          "Kemitraan pemasaran produk fisik/digital mitra terkurasi tanpa biaya tetap produksi video di muka.",
-        deliverables: [
-          "Distribusi Promosi Video Tanpa Modal Stok Klien",
-          "Optimasi Jalur Trafik Langsung ke Toko / Landing Page",
-          "Pencatatan Penjualan Terbuka Bebas Manipulasi",
-          "Fokus Khusus Produk Kuliner/F&B & Ritel Halal",
-        ],
-      },
-    ],
+    subtitle: "Performance Video & Growth Network",
+    hasWarranty: false,
+    accent: "#EA580C",
+    builderNote:
+      "Dedicated Affiliate Co-Selling tersedia sebagai add-on bagi hasil 10%–25% di luar diskon fixed-fee.",
   },
   {
     id: "academy",
     title: "AI Academy",
     subtitle: "Corporate AI Academy & Executive Enablement",
-    packages: [
-      {
-        id: "academy-batch1",
-        unitId: "academy",
-        unitName: "AI Academy",
-        name: "Workshop Publik AI One-to-Many",
-        badge: "DISKON BATCH 1",
-        akad: "Akad Ijarah (Upah Edukasi)",
-        originalPrice: "Rp75.000",
-        price: "Rp25.000",
-        period: "/ peserta (lunas di muka)",
-        sla: "Batch 1 · Terbatas 30 Kursi",
-        description:
-          "Sesi live praktik interaktif menguasai prompt engineering praktis untuk efisiensi kerja harian.",
-        deliverables: [
-          "1 Sesi Live Praktik Hands-On (2,5 Jam via Google Meet)",
-          "Akses Rekaman Video Kelas Sepuasnya",
-          "Template Prompt Pack Siap Pakai KaryaKita",
-          "E-Sertifikat Resmi Terverifikasi KaryaKita AI Academy",
-        ],
-        directOrderHref: "/daftar/ai-academy",
-      },
-      {
-        id: "academy-corporate",
-        unitId: "academy",
-        unitName: "AI Academy",
-        name: "In-House Corporate AI Training",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp1.500.000",
-        period: "/ sesi (hingga 15 peserta)",
-        sla: "Jadwal Fleksibel (Online / On-Site Bogor-Jabodetabek)",
-        description:
-          "Pelatihan kustom untuk tim internal perusahaan guna mengotomatisasi alur kerja dan memangkas jam kerja.",
-        deliverables: [
-          "Pelatihan Kustom 1 Hari Disesuaikan Kasus Bisnis Klien",
-          "Audit Kesiapan Alur Kerja AI Organisasi",
-          "Panduan SOP Integrasi AI ke Tim Internal",
-          "Pendampingan Pascapelatihan Selama 14 Hari",
-        ],
-      },
-      {
-        id: "academy-advisory",
-        unitId: "academy",
-        unitName: "AI Academy",
-        name: "Executive AI Advisory (1-on-1)",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp750.000",
-        period: "/ orang (sesi privat)",
-        sla: "Sesi Eksklusif Terbatas",
-        description:
-          "Mentoring privat intensif bersama pimpinan AI KaryaKita untuk merancang arsitektur otomasi bisnis.",
-        deliverables: [
-          "2 Sesi Konsultasi Eksklusif 1-on-1 (Total 3 Jam)",
-          "Audit Alur Kerja Pribadi/Bisnis & Peta Jalan Adopsi AI",
-          "Custom Workflow & Tool Selection Berbiaya Efisien",
-          "Konsultasi Tanya Jawab via WhatsApp Selama 1 Bulan",
-        ],
-      },
-    ],
-  },
-  {
-    id: "bundle",
-    title: "Ecosystem Bundling",
-    subtitle: "Solusi Terpadu Venture Transformation — Hemat Hingga Rp1.250.000",
-    packages: [
-      {
-        id: "bundle-launchpad",
-        unitId: "bundle",
-        unitName: "Ecosystem Bundling",
-        name: "Paket 'Digital Launchpad'",
-        badge: "HEMAT RP500.000",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp2.500.000",
-        period: "/ paket terpadu",
-        sla: "SLA 14 Hari Kerja · DP 50%",
-        description:
-          "Kombinasi identitas merek profesional dan landing page berkonversi tinggi untuk peluncuran bisnis baru.",
-        deliverables: [
-          "Design: Full Brand Identity Guidelines + Aset Lengkap",
-          "WebTech: High-Converting Landing Page di Next.js",
-          "Gratis Domain Resmi 1 Tahun & Hosting Vercel",
-          "Integrasi WhatsApp Chatbot & Analitik Penjualan",
-        ],
-      },
-      {
-        id: "bundle-fullstack",
-        unitId: "bundle",
-        unitName: "Ecosystem Bundling",
-        name: "Paket 'Full Venture Transformation'",
-        badge: "PALING KOMPLIT",
-        akad: "Akad Ijarah bi al-'Amal",
-        price: "Rp4.500.000",
-        period: "/ paket lengkap",
-        sla: "SLA 30 Hari Kerja · DP 50%",
-        description:
-          "Transformasi digital ujung-ke-ujung: branding, web sistem, 10 konten video iklan, dan pelatihan AI tim.",
-        deliverables: [
-          "Design: Corporate Brand Identity Book Lengkap",
-          "WebTech: Custom Multi-Page Website + Sistem Database",
-          "Media: 10 Video Iklan Komersial Siap Posting",
-          "AI Academy: 1 Sesi Pelatihan In-House AI untuk Tim Klien",
-        ],
-      },
-    ],
+    hasWarranty: false,
+    accent: "#0F4C3A",
+    builderNote:
+      "Promo Workshop Publik Batch 1 Rp25rb tidak digabung dengan diskon bundling.",
   },
 ];
 
-export const allPricingPackages: PricingPackage[] = pricingGroups.flatMap(
-  (group) => group.packages
-);
+const AKAD_IJARAH = "Akad Ijarah bi al-'Amal";
+const AKAD_IJARAH_DP = "Akad Ijarah bi al-'Amal (DP 50%)";
+
+export const allPricingPackages: PricingPackage[] = [
+  // ── Kategori 1: Design ─────────────────────────────────────────────────────
+  {
+    id: "design-starter",
+    unitId: "design",
+    unitName: "Design",
+    name: "Starter Brand Asset",
+    akad: AKAD_IJARAH,
+    price: "Rp500.000",
+    priceIdr: 500_000,
+    period: "/ proyek",
+    sla: "SLA 4–6 Hari Kerja · 2x Revisi Minor",
+    description:
+      "Fondasi visual esensial untuk bisnis baru atau UMKM yang ingin tampil rapi dan kredibel.",
+    deliverables: [
+      "Desain Logo Vektor (3 konsep awal)",
+      "Palet Warna Resmi & Panduan Tipografi",
+      "Aset Visual Profil Sosial Media (IG/WA)",
+      "Master File Lengkap (.AI, .PNG, .SVG)",
+    ],
+    hasWarranty: false,
+    bundleEligible: true,
+  },
+  {
+    id: "design-corporate",
+    unitId: "design",
+    unitName: "Design",
+    name: "Corporate Brand Guidelines",
+    badge: "PALING DIMINATI",
+    akad: AKAD_IJARAH,
+    price: "Rp1.250.000",
+    priceIdr: 1_250_000,
+    period: "/ proyek",
+    sla: "SLA 7–12 Hari Kerja · 3x Revisi",
+    description:
+      "Sistem identitas merek komprehensif berstandar korporat untuk meningkatkan nilai dan kepercayaan merek.",
+    deliverables: [
+      "Full Brand Identity Guideline Book (PDF)",
+      "Filosofi Logo, Do & Don't Penggunaan",
+      "Desain Kartu Nama, Kop Surat, & Map Bisnis",
+      "Mockup Kemasan / Packaging & Adab Visual Islami",
+    ],
+    hasWarranty: false,
+    bundleEligible: true,
+  },
+  {
+    id: "design-uiux",
+    unitId: "design",
+    unitName: "Design",
+    name: "UI/UX Prototype Studio",
+    akad: AKAD_IJARAH,
+    price: "Rp1.500.000",
+    priceIdr: 1_500_000,
+    period: "/ proyek",
+    sla: "SLA 10–14 Hari Kerja · 3x Revisi",
+    description:
+      "Desain antarmuka aplikasi web atau mobile modern di Figma yang siap diimplementasikan developer.",
+    deliverables: [
+      "Desain Antarmuka Figma Responsif (Mobile & Desktop)",
+      "Interactive Clickable Prototype & User Flow",
+      "Design Token & Component Library",
+      "Developer Handover File & Asset Export",
+    ],
+    hasWarranty: false,
+    bundleEligible: true,
+  },
+
+  // ── Kategori 2: WebTech (Garansi Teknis 1 Tahun, DP 50%) ───────────────────
+  {
+    id: "web-landing",
+    unitId: "webtech",
+    unitName: "WebTech",
+    name: "High-Converting Landing Page",
+    badge: "REKOMENDASI SCALE-UP",
+    akad: AKAD_IJARAH_DP,
+    price: "Rp2.000.000",
+    priceIdr: 2_000_000,
+    period: "/ proyek",
+    sla: "SLA 7–10 Hari Kerja · Garansi Teknis 1 Tahun",
+    description:
+      "Landing page modern berbasis Next.js & Tailwind CSS, super cepat di ponsel dan teroptimasi konversi.",
+    deliverables: [
+      "1 Halaman Panjang Teroptimasi Konversi (CRO)",
+      "Integrasi Tombol WhatsApp & Formulir Prospek",
+      "Mobile-First, SEO On-Page, & Skor Kecepatan Tinggi",
+      "Setup Hosting Vercel & SSL Resmi + Garansi Bug 1 Tahun",
+    ],
+    hasWarranty: true,
+    bundleEligible: true,
+    shortName: "Landing Page",
+  },
+  {
+    id: "web-company",
+    unitId: "webtech",
+    unitName: "WebTech",
+    name: "Modern Corporate Website",
+    akad: AKAD_IJARAH_DP,
+    price: "Rp4.000.000",
+    priceIdr: 4_000_000,
+    period: "/ proyek",
+    sla: "SLA 14–21 Hari Kerja · Garansi Teknis 1 Tahun",
+    description:
+      "Website multi-halaman lengkap untuk membangun otoritas bisnis di mata klien korporat dan mitra.",
+    deliverables: [
+      "5–7 Halaman Resmi (Home, About, Layanan, Portofolio, Kontak)",
+      "Panel CMS Pengelolaan Konten Mandiri + Pendampingan",
+      "Setup Email Domain Bisnis Resmi",
+      "Gratis Domain Resmi Tahun Pertama (.id / .com) + Garansi CMS & Bug 1 Tahun",
+    ],
+    hasWarranty: true,
+    bundleEligible: true,
+    shortName: "Corporate Website",
+  },
+  {
+    id: "web-app",
+    unitId: "webtech",
+    unitName: "WebTech",
+    name: "Custom Web App & Dashboard",
+    akad: AKAD_IJARAH_DP,
+    price: "Rp6.000.000",
+    priceIdr: 6_000_000,
+    startingFrom: true,
+    period: "/ sistem",
+    sla: "SLA 21–30 Hari Kerja · Garansi Teknis 1 Tahun",
+    description:
+      "Sistem informasi berbasis web kustom: dashboard operasional, otomasi data, dan portal internal.",
+    deliverables: [
+      "Arsitektur Web App Kustom (Next.js App Router)",
+      "Dashboard Internal & Role-Based Authentication",
+      "Integrasi Database Cloud (Neon PostgreSQL / Supabase)",
+      "Full Source Code, Dokumentasi Teknis & Garansi Sistem 1 Tahun",
+    ],
+    hasWarranty: true,
+    bundleEligible: true,
+    shortName: "Custom Web App",
+  },
+  {
+    id: "web-fasttrack-growth",
+    unitId: "webtech",
+    unitName: "WebTech",
+    name: "Fast-Track Dashboard Growth",
+    badge: "FAST-TRACK 14–16 HARI",
+    akad: AKAD_IJARAH_DP,
+    price: "Rp7.500.000",
+    priceIdr: 7_500_000,
+    period: "/ sistem",
+    note: "Opsi garansi 30 hari Rp5.500.000",
+    sla: "SLA 14–16 Hari Kerja · Garansi Teknis 1 Tahun",
+    description:
+      "Dashboard operasional siap pakai dengan jalur pengerjaan cepat untuk tim yang perlu segera bergerak.",
+    deliverables: [
+      "Jalur Pengerjaan Cepat (Staging Preview Hari ke-10)",
+      "2–3 Role Pengguna & 3–4 Modul CRUD + Ringkasan KPI",
+      "Filter Data & Ekspor Laporan Excel/CSV",
+      "Full Source Code, Setup Cloud DB & Garansi Teknis 1 Tahun",
+    ],
+    hasWarranty: true,
+    bundleEligible: true,
+    shortName: "Fast-Track Growth",
+  },
+  {
+    id: "web-fasttrack-scaleup",
+    unitId: "webtech",
+    unitName: "WebTech",
+    name: "Fast-Track Dashboard Scale-Up",
+    badge: "PRIORITAS BISNIS",
+    akad: AKAD_IJARAH_DP,
+    price: "Rp9.500.000",
+    priceIdr: 9_500_000,
+    period: "/ sistem",
+    note: "Opsi garansi 30 hari Rp7.000.000",
+    sla: "SLA 17–20 Hari Kerja · Garansi Teknis 1 Tahun",
+    description:
+      "Sistem dashboard terintegrasi untuk operasional penuh dengan alur persetujuan dan analitik real-time.",
+    deliverables: [
+      "Jalur Pengerjaan Cepat untuk Operasional Penuh",
+      "3–4 Role + Alur Persetujuan (Approval) & 5–6 Modul Terintegrasi",
+      "Grafik Analitik Real-Time + Ekspor PDF Resmi & Excel",
+      "Notifikasi WA/Email, 1x Sesi Onboarding Tim & Garansi Teknis 1 Tahun",
+    ],
+    hasWarranty: true,
+    bundleEligible: true,
+    shortName: "Fast-Track Scale-Up",
+  },
+
+  // ── Kategori 3: Assist & Data (Garansi Data & Rumus 1 Tahun) ──────────────
+  {
+    id: "data-analysis",
+    unitId: "data",
+    unitName: "Assist & Data",
+    name: "Data Cleaning & Statistical Analysis",
+    akad: AKAD_IJARAH,
+    price: "Rp500.000",
+    priceIdr: 500_000,
+    startingFrom: true,
+    period: "/ modul",
+    sla: "SLA 2–4 Hari Kerja · 2x Revisi · Garansi Data 1 Tahun",
+    description:
+      "Pengolahan dan pembersihan data mentah bisnis menjadi visualisasi insight yang mudah dipahami.",
+    deliverables: [
+      "Pembersihan Data Mentah (Data Cleaning & Wrangling)",
+      "Uji Statistik Deskriptif & Inferensial (Excel/SPSS/Python)",
+      "Visualisasi Grafik Tren Bisnis Siap Presentasi",
+      "Ringkasan Eksekutif (.pdf) + Garansi Perbaikan Error Rumus/Skrip 1 Tahun",
+    ],
+    hasWarranty: true,
+    bundleEligible: true,
+    shortName: "Data Cleaning & Analysis",
+  },
+  {
+    id: "data-pitchdeck",
+    unitId: "data",
+    unitName: "Assist & Data",
+    name: "Executive Pitch Deck & SOP",
+    akad: AKAD_IJARAH,
+    price: "Rp850.000",
+    priceIdr: 850_000,
+    period: "/ dokumen",
+    sla: "SLA 4–7 Hari Kerja · 2x Revisi · Garansi Teknis 1 Tahun",
+    description:
+      "Penyusunan slide presentasi bisnis investor berstandar venture studio atau dokumen SOP operasional.",
+    deliverables: [
+      "10–15 Slide Pitch Deck Investor Berstruktur Logis",
+      "Penyusunan Dokumen SOP Alur Bisnis / Modul Sistem",
+      "Format Siap Cetak & Presentasi (.pptx & .pdf)",
+      "Garansi Penyesuaian Minor Angka & Struktur SOP 1 Tahun",
+    ],
+    hasWarranty: true,
+    bundleEligible: true,
+  },
+  {
+    id: "data-feasibility",
+    unitId: "data",
+    unitName: "Assist & Data",
+    name: "Feasibility Study & Market Research",
+    akad: AKAD_IJARAH,
+    price: "Rp1.500.000",
+    priceIdr: 1_500_000,
+    period: "/ laporan",
+    sla: "SLA 7–12 Hari Kerja · Garansi Model Keuangan 1 Tahun",
+    description:
+      "Riset pasar mendalam dan analisis kelayakan komersial untuk validasi produk baru sebelum rilis.",
+    deliverables: [
+      "Laporan Riset Pasar & Pemetaan Kompetitor Indonesia",
+      "Analisis SWOT-TOWS & 5 Kekuatan Porter",
+      "Model Proyeksi Keuangan & Perhitungan BEP (20–30 Halaman)",
+      "Diskusi Pendampingan + Garansi Validasi & Perbaikan Rumus Keuangan 1 Tahun",
+    ],
+    hasWarranty: true,
+    bundleEligible: true,
+    shortName: "Feasibility Study",
+  },
+
+  // ── Kategori 4: Media & Affiliate ──────────────────────────────────────────
+  {
+    id: "media-single",
+    unitId: "media",
+    unitName: "Media & Affiliate",
+    name: "Single Performance Video",
+    akad: AKAD_IJARAH,
+    price: "Rp150.000",
+    priceIdr: 150_000,
+    period: "/ video",
+    sla: "SLA 2–3 Hari Kerja · 2x Revisi Minor",
+    description:
+      "1 video pendek berorientasi konversi penjualan untuk TikTok, Instagram Reels, atau Shopee Video.",
+    deliverables: [
+      "Naskah Video Berbasis Hook-Story-Offer",
+      "Penyuntingan Dinamis (CapCut / DaVinci Resolve)",
+      "Sound Effect & Subtitle Teks Dinamis",
+      "Format Siap Unggah (Full HD 9:16)",
+    ],
+    hasWarranty: false,
+    bundleEligible: true,
+  },
+  {
+    id: "media-retainer",
+    unitId: "media",
+    unitName: "Media & Affiliate",
+    name: "Monthly Growth (10 Video)",
+    badge: "PALING EFISIEN",
+    akad: AKAD_IJARAH,
+    price: "Rp1.250.000",
+    priceIdr: 1_250_000,
+    period: "/ bulan",
+    sla: "Distribusi Mingguan · Retainer Bulanan",
+    description:
+      "Paket retainer bulanan 10 video komersial terstruktur untuk menjaga konsistensi trafik akun bisnis.",
+    deliverables: [
+      "10 Video Pendek Terjadwal Siap Posting per Bulan",
+      "Riset Topik & Naskah Copywriting Caption Lengkap",
+      "Penyuntingan Visual Berkualitas Tinggi",
+      "Optimasi Tautan Penjualan & Tagar Strategis",
+    ],
+    hasWarranty: false,
+    bundleEligible: true,
+    shortName: "Monthly Growth 10 Video",
+  },
+  {
+    id: "media-affiliate",
+    unitId: "media",
+    unitName: "Media & Affiliate",
+    name: "Dedicated Affiliate Co-Selling",
+    akad: "Akad Ju'alah / Wakalah bil Ujrah",
+    price: "Bagi Hasil 10%–25%",
+    period: "/ penjualan berhasil",
+    sla: "Kemitraan Berkelanjutan",
+    description:
+      "Kemitraan pemasaran produk fisik/digital mitra terkurasi tanpa biaya tetap produksi video di muka.",
+    deliverables: [
+      "Distribusi Promosi Video Tanpa Modal Stok Klien",
+      "Optimasi Jalur Trafik Langsung ke Toko / Landing Page",
+      "Pencatatan Penjualan Terbuka Bebas Manipulasi",
+      "Fokus Khusus Produk Kuliner/F&B & Ritel Halal",
+    ],
+    hasWarranty: false,
+    bundleEligible: false,
+  },
+
+  // ── Kategori 5: AI Academy ─────────────────────────────────────────────────
+  {
+    id: "academy-batch1",
+    unitId: "academy",
+    unitName: "AI Academy",
+    name: "Workshop Publik AI One-to-Many",
+    badge: "DISKON BATCH 1",
+    akad: "Akad Ijarah (Upah Edukasi)",
+    originalPrice: "Rp75.000",
+    price: "Rp25.000",
+    priceIdr: 25_000,
+    period: "/ peserta (lunas di muka)",
+    sla: "Batch 1 · Terbatas 30 Kursi",
+    description:
+      "Sesi live praktik interaktif menguasai prompt engineering praktis untuk efisiensi kerja harian.",
+    deliverables: [
+      "1 Sesi Live Praktik Hands-On (2,5 Jam via Google Meet)",
+      "Akses Rekaman Video Kelas Sepuasnya",
+      "Template Prompt Pack Siap Pakai KaryaKita",
+      "E-Sertifikat Resmi Terverifikasi KaryaKita AI Academy",
+    ],
+    hasWarranty: false,
+    bundleEligible: false,
+    directOrderHref: "/daftar/ai-academy",
+  },
+  {
+    id: "academy-advisory",
+    unitId: "academy",
+    unitName: "AI Academy",
+    name: "Executive AI Advisory (1-on-1)",
+    akad: AKAD_IJARAH,
+    price: "Rp750.000",
+    priceIdr: 750_000,
+    period: "/ orang (sesi privat)",
+    sla: "Sesi Eksklusif Terbatas",
+    description:
+      "Mentoring privat intensif bersama pimpinan AI KaryaKita untuk merancang arsitektur otomasi bisnis.",
+    deliverables: [
+      "2 Sesi Konsultasi Eksklusif 1-on-1 (Total 3 Jam)",
+      "Audit Alur Kerja Pribadi/Bisnis & Peta Jalan Adopsi AI",
+      "Custom Workflow & Tool Selection Berbiaya Efisien",
+      "Konsultasi Tanya Jawab via WhatsApp Selama 1 Bulan",
+    ],
+    hasWarranty: false,
+    bundleEligible: true,
+    shortName: "Executive AI Advisory 1-on-1",
+  },
+  {
+    id: "academy-corporate",
+    unitId: "academy",
+    unitName: "AI Academy",
+    name: "In-House Corporate AI Training",
+    akad: AKAD_IJARAH,
+    price: "Rp1.500.000",
+    priceIdr: 1_500_000,
+    period: "/ sesi (hingga 15 peserta)",
+    sla: "Jadwal Fleksibel (Online / On-Site Bogor-Jabodetabek)",
+    description:
+      "Pelatihan kustom untuk tim internal perusahaan guna mengotomatisasi alur kerja dan memangkas jam kerja.",
+    deliverables: [
+      "Pelatihan Kustom 1 Hari Disesuaikan Kasus Bisnis Klien",
+      "Audit Kesiapan Alur Kerja AI Organisasi",
+      "Panduan SOP Integrasi AI ke Tim Internal",
+      "Pendampingan Pascapelatihan Selama 14 Hari",
+    ],
+    hasWarranty: false,
+    bundleEligible: true,
+    shortName: "In-House Corporate AI Training",
+  },
+];
+
+export const pricingGroups: PricingGroup[] = serviceCategories.map((cat) => ({
+  ...cat,
+  packages: allPricingPackages.filter((p) => p.unitId === cat.id),
+}));
+
+const packageById = new Map(allPricingPackages.map((p) => [p.id, p]));
+
+export function getPackage(id: string): PricingPackage | undefined {
+  return packageById.get(id);
+}
+
+export function getCategory(id: ServiceCategoryId): ServiceCategory {
+  return serviceCategories.find((c) => c.id === id)!;
+}
+
+/** Sub-paket yang bisa dipilih per kategori di Bundle Builder. */
+export function getBundleOptions(categoryId: ServiceCategoryId): PricingPackage[] {
+  return allPricingPackages.filter(
+    (p) => p.unitId === categoryId && p.bundleEligible && p.priceIdr !== undefined
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Mesin hitung bundling
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const BUNDLE_DISCOUNT_TIERS: Record<number, number> = {
+  2: 0.1,
+  3: 0.15,
+  4: 0.2,
+  5: 0.25,
+};
+
+/** 5 paket acuan unggulan untuk matriks 26 kombinasi. */
+export const BASELINE_PACKAGE_IDS: Record<ServiceCategoryId, string> = {
+  design: "design-corporate",
+  webtech: "web-landing",
+  data: "data-feasibility",
+  media: "media-retainer",
+  academy: "academy-corporate",
+};
+
+export type BundleSelection = Partial<Record<ServiceCategoryId, string>>;
+
+export interface BundleQuote {
+  items: PricingPackage[];
+  count: number;
+  discountRate: number;
+  normalIdr: number;
+  savingsIdr: number;
+  finalIdr: number;
+  hasWebTech: boolean;
+  hasData: boolean;
+  hasWarranty: boolean;
+  warrantyLabel: string;
+}
+
+export function formatRupiah(value: number): string {
+  return `Rp${Math.round(value).toLocaleString("id-ID")}`;
+}
+
+/** Rp500.000 → "Rp500rb", Rp1.250.000 → "Rp1,25 Jt". */
+export function formatRupiahShort(value: number): string {
+  if (value >= 1_000_000) {
+    const jt = value / 1_000_000;
+    return `Rp${jt.toLocaleString("id-ID", { maximumFractionDigits: 2 })} Jt`;
+  }
+  return `Rp${Math.round(value / 1000)}rb`;
+}
+
+export function getWarrantyLabel(hasWebTech: boolean, hasData: boolean): string {
+  if (hasWebTech && hasData) return "Garansi 1 Thn (WebTech & Data)";
+  if (hasWebTech) return "Garansi 1 Thn (WebTech)";
+  if (hasData) return "Garansi 1 Thn (Assist & Data)";
+  return "Kuota Revisi (Tanpa Garansi 1 Thn)";
+}
+
+export function computeBundleQuote(selection: BundleSelection): BundleQuote {
+  const items = serviceCategories
+    .map((cat) => selection[cat.id])
+    .filter((id): id is string => Boolean(id))
+    .map((id) => packageById.get(id))
+    .filter((p): p is PricingPackage => Boolean(p && p.priceIdr !== undefined));
+
+  const count = items.length;
+  const discountRate = BUNDLE_DISCOUNT_TIERS[count] ?? 0;
+  const normalIdr = items.reduce((sum, p) => sum + (p.priceIdr ?? 0), 0);
+  const savingsIdr = Math.round(normalIdr * discountRate);
+  const hasWebTech = items.some((p) => p.unitId === "webtech");
+  const hasData = items.some((p) => p.unitId === "data");
+
+  return {
+    items,
+    count,
+    discountRate,
+    normalIdr,
+    savingsIdr,
+    finalIdr: normalIdr - savingsIdr,
+    hasWebTech,
+    hasData,
+    hasWarranty: hasWebTech || hasData,
+    warrantyLabel: getWarrantyLabel(hasWebTech, hasData),
+  };
+}
+
+/** Teks ringkas untuk parameter `package` di /kontak & pesan WhatsApp. */
+export function describeBundle(quote: BundleQuote, title?: string): string {
+  const head = title ?? `Bundling ${quote.count} Layanan`;
+  const list = quote.items.map((p) => p.name).join(" + ");
+  const pct = Math.round(quote.discountRate * 100);
+  return `${head}: ${list} | Total ${formatRupiah(quote.finalIdr)}${
+    pct ? ` (hemat ${pct}% dari ${formatRupiah(quote.normalIdr)})` : ""
+  }`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Matriks 26 kombinasi bundling (2, 3, 4, dan 5 layanan)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface BundlePreset {
+  id: string;
+  size: 2 | 3 | 4 | 5;
+  title: string;
+  alias?: string;
+  featured?: boolean;
+  selection: BundleSelection;
+}
+
+const CATEGORY_ORDER: ServiceCategoryId[] = [
+  "design",
+  "webtech",
+  "data",
+  "media",
+  "academy",
+];
+
+const BUNDLE_ALIASES: Record<string, string> = {
+  "design+webtech": "Brand & Launchpad",
+  "design+data": "Brand & Blueprint",
+  "design+media": "Visual & Campaign",
+  "design+academy": "Brand & AI Team",
+  "webtech+data": "Web & Intelligence",
+  "webtech+media": "Web & Traffic Growth",
+  "webtech+academy": "Web & AI Ops",
+  "data+media": "Data & Content",
+  "data+academy": "Data & AI Enablement",
+  "media+academy": "Content & AI Workflow",
+  "design+webtech+media": "Growth Accelerator",
+};
+
+const FEATURED_BUNDLES = new Set([
+  "design+webtech",
+  "design+webtech+media",
+  "webtech+data",
+]);
+
+function combinations<T>(arr: T[], k: number): T[][] {
+  if (k === 0) return [[]];
+  if (arr.length < k) return [];
+  const [head, ...rest] = arr;
+  return [
+    ...combinations(rest, k - 1).map((c) => [head, ...c]),
+    ...combinations(rest, k),
+  ];
+}
+
+function buildPresets(size: 2 | 3 | 4): BundlePreset[] {
+  return combinations(CATEGORY_ORDER, size).map((cats) => {
+    const key = cats.join("+");
+    const selection: BundleSelection = {};
+    cats.forEach((c) => (selection[c] = BASELINE_PACKAGE_IDS[c]));
+    return {
+      id: `bundle-${key}`,
+      size,
+      title: cats.map((c) => getCategory(c).title).join(" + "),
+      alias: BUNDLE_ALIASES[key],
+      featured: FEATURED_BUNDLES.has(key),
+      selection,
+    };
+  });
+}
+
+const ecosystemBase: BundleSelection = { ...BASELINE_PACKAGE_IDS };
+
+export const bundlePresets: Record<2 | 3 | 4 | 5, BundlePreset[]> = {
+  2: buildPresets(2),
+  3: buildPresets(3),
+  4: buildPresets(4),
+  5: [
+    {
+      id: "bundle-ecosystem-starter",
+      size: 5,
+      title: "Complete Ecosystem · Starter",
+      alias: "Landing Page",
+      featured: true,
+      selection: { ...ecosystemBase, webtech: "web-landing" },
+    },
+    {
+      id: "bundle-ecosystem-corporate",
+      size: 5,
+      title: "Complete Ecosystem · Corporate",
+      alias: "Corporate Web 5–7 Hal",
+      selection: { ...ecosystemBase, webtech: "web-company" },
+    },
+    {
+      id: "bundle-ecosystem-pro",
+      size: 5,
+      title: "Complete Ecosystem · Pro",
+      alias: "Custom Web App & Dashboard",
+      selection: { ...ecosystemBase, webtech: "web-app" },
+    },
+  ],
+};
+
+export const allBundlePresets: BundlePreset[] = [
+  ...bundlePresets[2],
+  ...bundlePresets[3],
+  ...bundlePresets[4],
+  ...bundlePresets[5],
+];
+
+export function bundlePresetLabel(preset: BundlePreset): string {
+  return preset.alias ? `${preset.title} (${preset.alias})` : preset.title;
+}
+
+/**
+ * Katalog harga fixed-fee (paket satuan + 28 kartu bundling) untuk validasi
+ * harga di server pembayaran dan formulir /order. Workshop Publik memakai
+ * katalog batch Mayar tersendiri; skema bagi hasil tidak punya harga tetap.
+ */
+export function getFixedPriceCatalog(): Record<string, { price: number; label: string }> {
+  const catalog: Record<string, { price: number; label: string }> = {};
+  for (const p of allPricingPackages) {
+    if (p.priceIdr !== undefined && !p.directOrderHref) {
+      catalog[p.id] = { price: p.priceIdr, label: p.name };
+    }
+  }
+  for (const preset of allBundlePresets) {
+    catalog[preset.id] = {
+      price: computeBundleQuote(preset.selection).finalIdr,
+      label: `Bundling ${bundlePresetLabel(preset)}`,
+    };
+  }
+  return catalog;
+}

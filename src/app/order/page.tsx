@@ -18,6 +18,13 @@ import { buildWhatsAppUrl } from "@/config/contacts";
 import { PaymentMethodPicker, CancelPaymentButton } from "@/components/payment-gate";
 import { PaymentMethodCode } from "@/config/payment-methods";
 import { formatDeadlineWib } from "@/lib/payment/expiry";
+import {
+  allBundlePresets,
+  allPricingPackages,
+  bundlePresetLabel,
+  computeBundleQuote,
+  type ServiceCategoryId,
+} from "@/data/pricing";
 
 interface ServicePreset {
   id: string;
@@ -25,35 +32,32 @@ interface ServicePreset {
   price: number;
 }
 
+// Harga diambil dari src/data/pricing.ts (sumber yang sama dengan /harga).
+function fixedPackages(unit: ServiceCategoryId): ServicePreset[] {
+  return allPricingPackages
+    .filter((p) => p.unitId === unit && p.priceIdr !== undefined && !p.directOrderHref)
+    .map((p) => ({ id: p.id, name: p.name, price: p.priceIdr as number }));
+}
+
+// Bundling unggulan + 3 skala ekosistem; kombinasi lain via Rakit Paket Sendiri di /harga.
+const ORDER_BUNDLES: ServicePreset[] = allBundlePresets
+  .filter((b) => b.featured || b.size === 5)
+  .map((b) => ({
+    id: b.id,
+    name: `Bundling ${bundlePresetLabel(b)}`,
+    price: computeBundleQuote(b.selection).finalIdr,
+  }));
+
 const PRESET_PACKAGES: Record<string, ServicePreset[]> = {
-  design: [
-    { id: "design-starter", name: "Starter Brand Asset", price: 500000 },
-    { id: "design-corporate", name: "Corporate Brand Guidelines", price: 1250000 },
-    { id: "design-uiux", name: "UI/UX Prototype Studio", price: 1500000 },
-  ],
-  webtech: [
-    { id: "web-landing", name: "High-Converting Landing Page", price: 1250000 },
-    { id: "web-company", name: "Modern Corporate Website", price: 2500000 },
-    { id: "web-app", name: "Custom Web App & Dashboard", price: 3500000 },
-  ],
-  assist: [
-    { id: "data-analysis", name: "Data Cleaning & Statistical Analysis", price: 250000 },
-    { id: "data-pitchdeck", name: "Executive Pitch Deck & SOP", price: 500000 },
-    { id: "data-feasibility", name: "Feasibility Study & Market Research", price: 1000000 },
-  ],
+  design: fixedPackages("design"),
+  webtech: fixedPackages("webtech"),
+  assist: fixedPackages("data"),
   media: [
-    { id: "media-single", name: "Single Performance Video", price: 150000 },
-    { id: "media-retainer", name: "Monthly Growth (10 Video Komersial)", price: 1250000 },
+    ...fixedPackages("media"),
     { id: "media-affiliate", name: "Dedicated Affiliate Co-Selling (Komitmen)", price: 500000 },
   ],
-  academy: [
-    { id: "academy-corporate", name: "In-House Corporate AI Training", price: 1500000 },
-    { id: "academy-advisory", name: "Executive AI Advisory (1-on-1)", price: 750000 },
-  ],
-  bundle: [
-    { id: "bundle-launchpad", name: "Paket 'Digital Launchpad'", price: 2500000 },
-    { id: "bundle-fullstack", name: "Paket 'Full Venture Transformation'", price: 4500000 },
-  ],
+  academy: fixedPackages("academy"),
+  bundle: ORDER_BUNDLES,
 };
 
 function normalizeUnitCode(rawUnit: string | null): string {
@@ -197,7 +201,7 @@ function OrderFormContent() {
                     : "bg-white text-[#4B5563] border border-[#CFE0D8] hover:bg-[#EEF5F2]"
                 }`}
               >
-                <span>{info.lineNum}: {info.name.replace("KaryaKita ", "")}</span>
+                <span>{info.name.replace("KaryaKita ", "")}</span>
               </button>
             ))}
           </div>

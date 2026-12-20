@@ -164,7 +164,6 @@ export const DEFAULT_BANK_SYARIAH: BankConfig = {
 export interface BusinessUnitInfo {
   code: string;
   name: string;
-  lineNum: string;
   badgeColor: string;
   description: string;
 }
@@ -173,44 +172,38 @@ export const BUSINESS_UNITS: Record<string, BusinessUnitInfo> = {
   design: {
     code: "design",
     name: "KaryaKita Design",
-    lineNum: "LINI 1",
     badgeColor: "bg-purple-100 text-purple-800 border-purple-200",
     description: "Brand Identity, Logo & UI/UX Design Studio",
   },
   webtech: {
     code: "webtech",
     name: "KaryaKita WebTech",
-    lineNum: "LINI 2",
     badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
     description: "Custom Landing Page, Web App & Internal Dashboard",
   },
   assist: {
     code: "assist",
     name: "KaryaKita Assist & Data",
-    lineNum: "LINI 3",
     badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
     description: "Business Intelligence, Pitch Deck & Studi Kelayakan",
   },
   media: {
     code: "media",
     name: "KaryaKita Media & Affiliate",
-    lineNum: "LINI 4",
     badgeColor: "bg-orange-100 text-orange-800 border-orange-200",
     description: "Performance Video Production & Growth Network",
   },
   academy: {
     code: "academy",
     name: "KaryaKita AI Academy",
-    lineNum: "LINI 5",
     badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
     description: "Corporate AI Academy & Executive Enablement",
   },
   bundle: {
     code: "bundle",
     name: "KaryaKita Ecosystem Bundling",
-    lineNum: "PAKET KHUSUS",
     badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
-    description: "Paket Transformasi Terpadu Lintas Unit (Hemat hingga Rp1.250.000)",
+    description: "Bundling 2–5 Layanan Lintas Unit · Hemat Otomatis 10%–25%",
   },
 };
 

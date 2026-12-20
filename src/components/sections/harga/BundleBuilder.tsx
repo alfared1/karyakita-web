@@ -1,0 +1,415 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Check, MessageCircle, ShieldCheck } from "lucide-react";
+import {
+  BUNDLE_DISCOUNT_TIERS,
+  computeBundleQuote,
+  describeBundle,
+  formatRupiah,
+  formatRupiahShort,
+  getBundleOptions,
+  serviceCategories,
+  type BundleSelection,
+  type ServiceCategoryId,
+} from "@/data/pricing";
+import {
+  SectionHeading,
+  ServiceIcon,
+  WarrantyBadge,
+  kontakHref,
+  whatsappHref,
+} from "./shared";
+
+/** Bundle Builder selalu "ingat" sub-paket terakhir per kategori saat dimatikan. */
+const DEFAULT_CHOICES: Record<ServiceCategoryId, string> = {
+  design: "design-corporate",
+  webtech: "web-landing",
+  data: "data-feasibility",
+  media: "media-retainer",
+  academy: "academy-corporate",
+};
+
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+      className={`relative shrink-0 w-[46px] h-[28px] rounded-full transition-colors duration-200 cursor-pointer ${
+        checked ? "bg-[#0F4C3A]" : "bg-slate-300/80"
+      }`}
+    >
+      <span
+        className={`absolute top-[3px] left-[3px] w-[22px] h-[22px] rounded-full bg-white shadow-sm transition-transform duration-200 ${
+          checked ? "translate-x-[18px]" : ""
+        }`}
+      />
+    </button>
+  );
+}
+
+export function BundleBuilder({
+  selection,
+  onSelectionChange,
+}: {
+  selection: BundleSelection;
+  onSelectionChange: (next: BundleSelection) => void;
+}) {
+  const [memory, setMemory] = useState<Record<ServiceCategoryId, string>>(
+    DEFAULT_CHOICES
+  );
+  const sectionRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+
+  const quote = useMemo(() => computeBundleQuote(selection), [selection]);
+  const pct = Math.round(quote.discountRate * 100);
+  const ready = quote.count >= 2;
+
+  // Sticky bottom bar mobile hanya tampil saat builder terlihat,
+  // agar footer (rekening BSI, Zakat 2,5%) tetap mudah dijangkau.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: "-20% 0px -20% 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const toggleCategory = (id: ServiceCategoryId) => {
+    const next = { ...selection };
+    const current = next[id];
+    if (current) {
+      setMemory((m) => ({ ...m, [id]: current }));
+      delete next[id];
+    } else {
+      next[id] = memory[id];
+    }
+    onSelectionChange(next);
+  };
+
+  const choosePackage = (cat: ServiceCategoryId, pkgId: string) => {
+    setMemory((m) => ({ ...m, [cat]: pkgId }));
+    onSelectionChange({ ...selection, [cat]: pkgId });
+  };
+
+  const summaryText = describeBundle(quote, "Rakit Paket Sendiri");
+  const waMessage = [
+    "Assalamu'alaikum Tim KaryaKita, saya ingin konsultasi paket bundling berikut:",
+    "",
+    ...quote.items.map(
+      (p) => `• ${p.unitName}: ${p.name} (${formatRupiah(p.priceIdr ?? 0)})`
+    ),
+    "",
+    `Harga Normal: ${formatRupiah(quote.normalIdr)}`,
+    `Diskon ${quote.count} Layanan (${pct}%): −${formatRupiah(quote.savingsIdr)}`,
+    `Total Final: ${formatRupiah(quote.finalIdr)}`,
+    `Status: ${quote.warrantyLabel}`,
+  ].join("\n");
+
+  const orderHref = ready ? kontakHref("bundle", summaryText) : undefined;
+  const waHref = ready ? whatsappHref(waMessage) : undefined;
+
+  return (
+    <div ref={sectionRef} className="space-y-6">
+      <SectionHeading
+        eyebrow="Rakit Paket Sendiri"
+        title="Bundle Builder: Mix & Match Real-Time"
+        description="Aktifkan 2 hingga 5 kategori, pilih sub-paketnya, dan lihat potongan otomatis langsung. Diskon bertambah setiap kategori yang Anda gabungkan."
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 lg:gap-6 items-start">
+        {/* Panel Kiri: 5 kategori */}
+        <div className="space-y-3">
+          {serviceCategories.map((cat) => {
+            const active = Boolean(selection[cat.id]);
+            const options = getBundleOptions(cat.id);
+            const current = selection[cat.id] ?? memory[cat.id];
+            return (
+              <div
+                key={cat.id}
+                className={`rounded-3xl p-5 border transition-all ${
+                  active
+                    ? "bg-white border-[#0F4C3A]/30 shadow-md"
+                    : "bg-white/70 border-slate-200/80 shadow-sm"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ServiceIcon unitId={cat.id} />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="font-display text-sm font-bold text-[#1D1D1F]">
+                          {cat.title}
+                        </h3>
+                        {cat.hasWarranty && <WarrantyBadge label="Garansi 1 Thn" />}
+                      </div>
+                      <p className="text-[11px] text-[#5F6662] truncate">
+                        {cat.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <Toggle
+                    checked={active}
+                    onChange={() => toggleCategory(cat.id)}
+                    label={`${active ? "Nonaktifkan" : "Aktifkan"} ${cat.title}`}
+                  />
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label={`Sub-paket ${cat.title}`}
+                  className={`mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 transition-opacity ${
+                    active ? "" : "opacity-50"
+                  }`}
+                >
+                  {options.map((opt) => {
+                    const checked = active && current === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={checked}
+                        // Memilih sub-paket pada kategori nonaktif langsung mengaktifkannya.
+                        onClick={() => choosePackage(cat.id, opt.id)}
+                        className={`text-left min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 transition-all apple-press cursor-pointer ${
+                          checked
+                            ? "border-[#0F4C3A] bg-[#0F4C3A]/[0.05] ring-1 ring-[#0F4C3A]/30"
+                            : "border-slate-200/80 bg-white hover:border-[#0F4C3A]/30"
+                        }`}
+                      >
+                        <span className="text-xs font-semibold text-[#1D1D1F] leading-snug">
+                          {opt.shortName ?? opt.name}
+                        </span>
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-xs text-[#5F6662] tabular-nums">
+                            {formatRupiahShort(opt.priceIdr ?? 0)}
+                          </span>
+                          <span
+                            className={`w-4 h-4 rounded-full flex items-center justify-center ${
+                              checked
+                                ? "bg-[#0F4C3A] text-white"
+                                : "border border-slate-300"
+                            }`}
+                          >
+                            {checked && <Check className="w-3 h-3" />}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {cat.builderNote && (
+                  <p className="text-[11px] text-[#5F6662] leading-relaxed mt-3">
+                    {cat.builderNote}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Panel Kanan: ringkasan sticky */}
+        <aside
+          aria-live="polite"
+          className="lg:sticky lg:top-[88px] rounded-3xl p-6 bg-white border border-slate-200/80 shadow-md"
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F6662]">
+            Ringkasan Paket Anda
+          </p>
+
+          {quote.count === 0 ? (
+            <p className="text-sm text-[#5F6662] mt-3">
+              Belum ada layanan dipilih. Aktifkan minimal 2 kategori.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {quote.items.map((p) => (
+                <li
+                  key={p.id}
+                  className="flex items-baseline justify-between gap-3 text-xs"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.06em] text-[#0F4C3A]/80">
+                      {p.unitName}
+                    </span>
+                    <span className="text-[#1D1D1F]">{p.name}</span>
+                  </span>
+                  <span className="text-[#5F6662] tabular-nums shrink-0">
+                    {formatRupiah(p.priceIdr ?? 0)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/* Tier diskon */}
+          <div className="grid grid-cols-4 gap-1.5 mt-5">
+            {[2, 3, 4, 5].map((n) => {
+              const isActive = quote.count === n;
+              return (
+                <div
+                  key={n}
+                  className={`rounded-xl px-1 py-2 text-center border transition-all ${
+                    isActive
+                      ? "bg-[#0F4C3A] border-[#0F4C3A] text-white"
+                      : quote.count > n
+                        ? "bg-[#0F4C3A]/[0.06] border-[#0F4C3A]/15 text-[#0F4C3A]"
+                        : "bg-white border-slate-200/80 text-[#5F6662]"
+                  }`}
+                >
+                  <p className="text-[10px] font-medium leading-none">{n} Layanan</p>
+                  <p className="text-xs font-bold tabular-nums mt-1">
+                    −{Math.round(BUNDLE_DISCOUNT_TIERS[n] * 100)}%
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-5 pt-4 border-t border-slate-200/80 space-y-1.5">
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="text-[#5F6662]">Harga Normal</span>
+              <span
+                className={`tabular-nums text-[#5F6662] ${ready ? "line-through" : ""}`}
+              >
+                {formatRupiah(quote.normalIdr)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="text-[#5F6662]">
+                {ready ? `Diskon ${quote.count} Layanan (${pct}%)` : "Diskon Bundling"}
+              </span>
+              <span className="tabular-nums font-semibold text-[#B45309]">
+                {ready ? `−${formatRupiah(quote.savingsIdr)}` : "—"}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between pt-2">
+              <span className="text-sm font-semibold text-[#1D1D1F]">Total Final</span>
+              <span className="font-display text-[28px] leading-none font-bold text-[#1D1D1F] tabular-nums">
+                {formatRupiah(quote.finalIdr)}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 min-h-[28px]">
+            {quote.hasWarranty ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0F4C3A]/8 border border-[#0F4C3A]/15 text-[11px] font-semibold text-[#0F4C3A]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Garansi Teknis 1 Tahun · {quote.warrantyLabel.replace("Garansi 1 Thn ", "")}
+              </span>
+            ) : (
+              quote.count > 0 && (
+                <span className="text-[11px] text-[#5F6662]">
+                  {quote.warrantyLabel}
+                </span>
+              )
+            )}
+          </div>
+
+          {!ready && (
+            <p className="text-[11px] text-[#B45309] mt-3">
+              Aktifkan minimal 2 kategori untuk membuka diskon bundling.
+            </p>
+          )}
+
+          <div className="mt-5 grid gap-2">
+            {orderHref ? (
+              <Link
+                href={orderHref}
+                prefetch={true}
+                className="w-full min-h-[46px] rounded-full btn-emerald-grad text-white px-4 text-sm font-semibold flex items-center justify-center gap-1.5 apple-press"
+              >
+                Pesan Kombinasi Ini
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="w-full min-h-[46px] rounded-full bg-slate-200 text-slate-500 px-4 text-sm font-semibold flex items-center justify-center gap-1.5"
+              >
+                Pesan Kombinasi Ini
+              </span>
+            )}
+            {waHref ? (
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[42px] rounded-full bg-white hover:bg-[#0F4C3A]/[0.04] border border-[#0F4C3A]/20 text-[#0F4C3A] px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Konsultasi via WhatsApp
+              </a>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="w-full min-h-[42px] rounded-full border border-slate-200 text-slate-400 px-4 text-xs font-semibold flex items-center justify-center gap-1.5"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Konsultasi via WhatsApp
+              </span>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* Sticky Bottom Bar (mobile), di atas navigasi bawah */}
+      <div
+        aria-hidden={!inView}
+        className={`lg:hidden fixed inset-x-3 bottom-[78px] z-30 transition-all duration-300 ${
+          inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
+        }`}
+      >
+        <div className="glass-nav border border-[#0F4C3A]/10 rounded-2xl shadow-lg px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] text-[#5F6662] tabular-nums">
+              {quote.count} layanan
+              {ready && (
+                <>
+                  {" · "}
+                  <span className="line-through">{formatRupiah(quote.normalIdr)}</span>
+                  {" · −"}
+                  {pct}%
+                </>
+              )}
+            </p>
+            <p className="font-display text-lg font-bold text-[#1D1D1F] tabular-nums leading-tight">
+              {formatRupiah(quote.finalIdr)}
+            </p>
+          </div>
+          {orderHref ? (
+            <Link
+              href={orderHref}
+              tabIndex={inView ? 0 : -1}
+              className="shrink-0 min-h-[42px] px-4 rounded-full btn-emerald-grad text-white text-xs font-semibold flex items-center gap-1.5 apple-press"
+            >
+              Pesan
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          ) : (
+            <span className="shrink-0 text-[11px] text-[#B45309] font-semibold">
+              Pilih min. 2
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

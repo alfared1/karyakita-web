@@ -6,7 +6,7 @@ import { HargaClient } from "@/components/sections/HargaClient";
 export const metadata: Metadata = {
   title: "Daftar Harga & Paket | KaryaKita AI & Venture Studio",
   description:
-    "17 paket layanan transparan dari KaryaKita dengan Akad Ijarah bi al-'Amal bebas riba dan garansi hasil terukur.",
+    "17 paket satuan, 26 kombinasi bundling hemat hingga 25%, dan Garansi Teknis 1 Tahun untuk WebTech serta Assist & Data. Akad Ijarah bi al-'Amal bebas riba.",
 };
 
 function HargaLoadingFallback() {
@@ -32,14 +32,15 @@ export default function HargaPage() {
         <header className="max-w-2xl space-y-2.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-card text-xs font-semibold text-[#0F4C3A]">
             <ShieldCheck className="w-3.5 h-3.5" />
-            17 Paket Transparan · Zero Gharar
+            17 Paket Satuan · 26 Kombinasi Bundling · Zero Gharar
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#1D1D1F]">
             Investasi Terukur Sesuai Skala Bisnis
           </h1>
           <p className="text-sm text-[#5F6662] leading-relaxed">
             Seluruh harga, estimasi waktu kerja (SLA), serta ruang lingkup
-            disepakati tertulis sejak awal tanpa biaya tersembunyi.
+            disepakati tertulis sejak awal tanpa biaya tersembunyi. Gabungkan
+            2–5 layanan untuk potongan otomatis 10% hingga 25%.
           </p>
         </header>
 

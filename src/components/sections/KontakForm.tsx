@@ -15,7 +15,8 @@ const SERVICE_OPTIONS = [
 
 export function KontakForm() {
   const searchParams = useSearchParams();
-  const serviceParam = searchParams.get("service") ?? "";
+  const rawService = (searchParams.get("service") ?? "").toLowerCase();
+  const serviceParam = rawService === "bundling" ? "bundle" : rawService;
   const packageParam = searchParams.get("package") ?? "";
   const { showToast } = useToast();
 

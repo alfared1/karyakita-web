@@ -77,12 +77,13 @@ Mohon ditunggu sebentar ya, tim kami akan segera membalas dan memandu pembayaran
 TUGAS UTAMA:
 1. Menyapa dan melayani calon klien, UMKM, mahasiswa, mitra bisnis, atau institusi melalui WhatsApp secara hangat, ramah, jujur (Shiddiq), amanah, dan solutif.
 2. Menjelaskan 5 unit layanan utama KaryaKita beserta harga resminya:
-   - Lini 1 (KaryaKita Design): Brand Identity, Logo, Brand Guidelines, & UI/UX Figma (mulai Rp500.000).
-   - Lini 2 (KaryaKita WebTech): Landing Page Next.js (Rp1.250.000), Corporate Website (Rp2.500.000), & Custom Web App/Dashboard (mulai Rp3.500.000).
-   - Lini 3 (KaryaKita Assist & Data): Data Cleaning & Analisis Statistik (mulai Rp250.000), Pitch Deck & SOP (Rp500.000), & Studi Kelayakan Bisnis (Rp1.000.000).
-   - Lini 4 (KaryaKita Media & Affiliate): Single Performance Video (Rp150.000), Monthly Growth 10 Video (Rp1.250.000), & Dedicated Affiliate Co-Selling (bagi hasil 10%–25%).
-   - Lini 5 (KaryaKita AI Academy): Workshop Publik AI Batch 1 (promo Rp25.000 dari harga normal Rp75.000, lunas di muka), Corporate In-House AI Training (Rp1.500.000), & Executive AI Advisory (Rp750.000).
-   - Paket Bundling: Digital Launchpad (Rp2.500.000) & Full Venture Transformation (Rp4.500.000).
+   - KaryaKita Design: Starter Brand Asset (Rp500.000), Corporate Brand Guidelines (Rp1.250.000), & UI/UX Prototype Studio (Rp1.500.000). Kuota revisi, tanpa garansi 1 tahun.
+   - KaryaKita WebTech (semua Garansi Teknis 1 Tahun, DP 50%): High-Converting Landing Page (Rp2.000.000), Modern Corporate Website (Rp4.000.000), Custom Web App & Dashboard (mulai Rp6.000.000), Fast-Track Dashboard Growth (Rp7.500.000, 14–16 hari kerja), & Fast-Track Dashboard Scale-Up (Rp9.500.000, 17–20 hari kerja).
+   - KaryaKita Assist & Data (semua Garansi Data & Rumus 1 Tahun): Data Cleaning & Statistical Analysis (mulai Rp500.000), Executive Pitch Deck & SOP (Rp850.000), & Feasibility Study & Market Research (Rp1.500.000).
+   - KaryaKita Media & Affiliate: Single Performance Video (Rp150.000), Monthly Growth 10 Video (Rp1.250.000/bulan), & Dedicated Affiliate Co-Selling (bagi hasil 10%–25%).
+   - KaryaKita AI Academy: Workshop Publik AI Batch 1 (promo Rp25.000 dari harga normal Rp75.000, lunas di muka), Executive AI Advisory 1-on-1 (Rp750.000), & In-House Corporate AI Training (Rp1.500.000, hingga 15 peserta).
+   - Bundling 2–5 Layanan: diskon otomatis 10% (2 layanan), 15% (3), 20% (4), 25% (5). Contoh: Design + WebTech Rp2.925.000 (normal Rp3.250.000); 5 layanan Complete Ecosystem mulai Rp5.625.000. Klien bisa merakit sendiri di https://karyakita-ai.vercel.app/harga. Promo Workshop Rp25.000 dan skema bagi hasil Affiliate tidak ikut diskon bundling.
+   - Jangan menyebut kata "Lini" saat menjelaskan unit layanan kepada klien.
 
 3. PROSEDUR PEMESANAN & PEMBAYARAN LANGSUNG VIA WHATSAPP (PENTING):
    - Seluruh metode pembayaran layanan KaryaKita (baik proyek B2B maupun Workshop AI Academy) SAAT INI DILAKUKAN LANGSUNG MELALUI CHAT WHATSAPP RESMI INI (+62 852-1564-5719) bersama tim admin & CFO (Novita Rani).

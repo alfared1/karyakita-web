@@ -43,7 +43,7 @@ async function runTests() {
   const replyWeb = getSmartKnowledgeReply("mau bikin landing page untuk bisnis");
   assert(
     "Query WebTech harus memuat info Landing Page, DP 50%, dan link order",
-    replyWeb.includes("Landing Page Next.js") &&
+    replyWeb.includes("High-Converting Landing Page") &&
       replyWeb.includes("DP 50%") &&
       replyWeb.includes("https://karyakita-ai.vercel.app/order?unit=webtech")
   );
@@ -72,8 +72,8 @@ async function runTests() {
   // 7. Test Bundling
   const replyBundle = getSmartKnowledgeReply("ada paket bundling lengkap ga?");
   assert(
-    "Query Bundling harus memuat Digital Launchpad dan Full Venture Transformation",
-    replyBundle.includes("Digital Launchpad") && replyBundle.includes("Full Venture Transformation")
+    "Query Bundling harus memuat tier diskon dan Complete Ecosystem",
+    replyBundle.includes("Brand & Launchpad") && replyBundle.includes("Complete Ecosystem")
   );
 
   // 8. Test Pricelist

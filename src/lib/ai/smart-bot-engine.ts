@@ -253,7 +253,7 @@ Website resmi: https://karyakita-ai.vercel.app`;
     "kursus", "training ai"
   ];
   if (aiKeywords.some((k) => norm.includes(k))) {
-    return `🎓 *KaryaKita AI Academy (Lini 5)*
+    return `🎓 *KaryaKita AI Academy*
 
 Program edukasi & akselerasi kecerdasan buatan praktis untuk mahasiswa, profesional, dan pelaku usaha.
 
@@ -279,17 +279,19 @@ Atau balas chat ini dengan nama & email Anda agar tim kami langsung membantu pen
     "custom web", "bikin web", "jasa web", "buat web", "buatkan web"
   ];
   if (webKeywords.some((k) => norm.includes(k))) {
-    return `💻 *KaryaKita WebTech (Lini 2)*
+    return `💻 *KaryaKita WebTech*
 
-Layanan pembuatan website modern berbasis *Next.js App Router* dan cloud serverless yang cepat, responsif di ponsel, dan SEO-friendly.
+Layanan pembuatan website modern berbasis *Next.js App Router* dan cloud serverless yang cepat, responsif di ponsel, dan SEO-friendly. Semua paket sudah termasuk *Garansi Teknis 1 Tahun*.
 
 📋 *Pilihan Paket:*
-1. *Landing Page Next.js*: Mulai *Rp1.250.000* (DP 50%: Rp625.000)
+1. *High-Converting Landing Page*: *Rp2.000.000* (DP 50%: Rp1.000.000)
    Cocok untuk promosi produk, UMKM, personal branding, & event.
-2. *Corporate Website*: Mulai *Rp2.500.000* (DP 50%: Rp1.250.000)
-   Multi-halaman, profil perusahaan, struktur SEO lengkap, & CMS.
-3. *Custom Web App & Dashboard*: Mulai *Rp3.500.000* (DP 50%: Rp1.750.000)
+2. *Modern Corporate Website*: *Rp4.000.000* (DP 50%: Rp2.000.000)
+   5–7 halaman, CMS mandiri, email domain bisnis, & gratis domain tahun pertama.
+3. *Custom Web App & Dashboard*: Mulai *Rp6.000.000* (DP 50%: Rp3.000.000)
    Sistem database (PostgreSQL), login role-based, & manajemen operasional.
+4. *Fast-Track Dashboard Growth*: *Rp7.500.000* (14–16 hari kerja)
+5. *Fast-Track Dashboard Scale-Up*: *Rp9.500.000* (17–20 hari kerja)
 
 🛡️ *Skema Pembayaran Syariah:*
 DP 50% di muka sebagai pengikat komitmen produksi (Akad Ijarah), pelunasan 50% setelah website selesai dan disetujui bersama (*zero riba*).
@@ -305,16 +307,16 @@ https://karyakita-ai.vercel.app/order?unit=webtech`;
     "bikin logo", "jasa logo"
   ];
   if (designKeywords.some((k) => norm.includes(k))) {
-    return `🎨 *KaryaKita Design (Lini 1)*
+    return `🎨 *KaryaKita Design*
 
 Identitas visual dan desain antarmuka digital yang berkarakter kuat, estetik, dan fungsional.
 
 📋 *Pilihan Paket:*
-• *Brand Identity & Logo Starter*: Mulai *Rp500.000* (DP 50%: Rp250.000)
-  Konsep logo orisinal, filosofi brand, palet warna, & format master (SVG/PNG/PDF).
-• *Full Visual Identity & Guidelines*: Mulai *Rp1.000.000* (DP 50%: Rp500.000)
-  Panduan identitas merek komprehensif, tipografi, kartu nama, & template medsos.
-• *UI/UX Design Figma*: Mulai *Rp1.500.000* (DP 50%: Rp750.000)
+• *Starter Brand Asset*: *Rp500.000* (DP 50%: Rp250.000)
+  Logo vektor (3 konsep), palet warna, panduan tipografi, & master file (AI/PNG/SVG).
+• *Corporate Brand Guidelines*: *Rp1.250.000* (DP 50%: Rp625.000)
+  Brand guideline book, kartu nama, kop surat, map bisnis, & mockup kemasan.
+• *UI/UX Prototype Studio*: *Rp1.500.000* (DP 50%: Rp750.000)
   High-fidelity wireframe, sistem komponen Figma, dan interactive prototype aplikasi.
 
 🔗 *Formulir Pemesanan Desain:*
@@ -328,17 +330,17 @@ https://karyakita-ai.vercel.app/order?unit=design`;
     "feasibility", "kelayakan", "studi kelayakan", "assist", "bantu data"
   ];
   if (dataKeywords.some((k) => norm.includes(k))) {
-    return `📊 *KaryaKita Assist & Data (Lini 3)*
+    return `📊 *KaryaKita Assist & Data*
 
-Dukungan riset data, olah data statistik kuantitatif, dan penyusunan dokumen bisnis strategis.
+Dukungan riset data, olah data statistik kuantitatif, dan penyusunan dokumen bisnis strategis. Semua paket termasuk *Garansi Data & Rumus 1 Tahun*.
 
 📋 *Pilihan Paket:*
-• *Data Cleaning & Analisis Statistik*: Mulai *Rp250.000* (DP 50%: Rp125.000)
+• *Data Cleaning & Statistical Analysis*: Mulai *Rp500.000* (DP 50%: Rp250.000)
   Olah data SPSS/Python, uji instrumen (validitas/reliabilitas), regresi, & interpretasi ilmiah.
-• *Pitch Deck & SOP*: Mulai *Rp500.000* (DP 50%: Rp250.000)
+• *Executive Pitch Deck & SOP*: *Rp850.000* (DP 50%: Rp425.000)
   Slide presentasi bisnis persuasif untuk investor & dokumen standar operasional rapi.
-• *Studi Kelayakan Bisnis*: Mulai *Rp1.000.000* (DP 50%: Rp500.000)
-  Riset pasar mendalam, proyeksi cash-flow, dan analisis kelayakan investasi.
+• *Feasibility Study & Market Research*: *Rp1.500.000* (DP 50%: Rp750.000)
+  Riset pasar mendalam, proyeksi keuangan & BEP, dan analisis kelayakan investasi.
 
 🔗 *Konsultasi & Order Layanan Data:*
 https://karyakita-ai.vercel.app/order?unit=assist`;
@@ -351,7 +353,7 @@ https://karyakita-ai.vercel.app/order?unit=assist`;
     "co selling", "marketing", "bikin video"
   ];
   if (mediaKeywords.some((k) => norm.includes(k))) {
-    return `🎬 *KaryaKita Media & Affiliate (Lini 4)*
+    return `🎬 *KaryaKita Media & Affiliate*
 
 Produksi video promosi berkonversi tinggi dan jaringan promosi afiliasi digital.
 
@@ -374,19 +376,21 @@ https://karyakita-ai.vercel.app/order?unit=media`;
   if (bundleKeywords.some((k) => norm.includes(k))) {
     return `🚀 *Paket Bundling Ekosistem KaryaKita*
 
-Akselerasi bisnis Anda dengan paket gabungan lintas lini berbiaya jauh lebih hemat:
+Gabungkan 2 sampai 5 layanan dan dapatkan potongan otomatis:
+• 2 Layanan: hemat *10%*
+• 3 Layanan: hemat *15%*
+• 4 Layanan: hemat *20%*
+• 5 Layanan: hemat *25%*
 
-1. *Digital Launchpad Bundle*: *Rp2.500.000* (DP 50%: Rp1.250.000)
-   • Brand Identity & Logo Master
-   • Landing Page Next.js Cepat & Modern
-   • 3 Video Konten Promosi Media Sosial
-   • Dokumen SOP Bisnis Dasar
+📋 *Contoh Bundling Unggulan:*
+1. *Design + WebTech (Brand & Launchpad)*: *Rp2.925.000* (normal Rp3.250.000)
+   Corporate Brand Guidelines + Landing Page, Garansi 1 Tahun (WebTech).
+2. *Design + WebTech + Media (Growth Accelerator)*: *Rp3.825.000* (normal Rp4.500.000)
+3. *Complete Ecosystem (5 Layanan)*: mulai *Rp5.625.000* (normal Rp7.500.000)
+   Tersedia skala Starter, Corporate (Rp7.125.000), & Pro (Rp8.625.000).
 
-2. *Full Venture Transformation*: *Rp4.500.000* (DP 50%: Rp2.250.000)
-   • Full Brand Guidelines & Design System
-   • Corporate Website / Web App + Dashboard
-   • 10 Video Konten Bulanan
-   • In-House AI Workflow Training untuk tim internal
+🧮 *Rakit Paket Sendiri & Lihat 26 Kombinasi:*
+https://karyakita-ai.vercel.app/harga
 
 🔗 *Formulir Pemesanan Bundling:*
 https://karyakita-ai.vercel.app/order?unit=bundle`;
@@ -400,11 +404,13 @@ https://karyakita-ai.vercel.app/order?unit=bundle`;
   if (priceKeywords.some((k) => norm.includes(k))) {
     return `💰 *Daftar Harga Resmi Layanan KaryaKita:*\n
 🎨 *1. KaryaKita Design:* Mulai Rp500 rb (Logo, Branding, UI/UX Figma)
-💻 *2. KaryaKita WebTech:* Mulai Rp1,25 jt (Landing Page Next.js, Corporate Web, Web App)
-📊 *3. KaryaKita Assist & Data:* Mulai Rp250 rb (Olah data SPSS, Pitch Deck, SOP)
+💻 *2. KaryaKita WebTech:* Mulai Rp2 jt (Landing Page, Corporate Web, Web App, Fast-Track Dashboard) · Garansi 1 Tahun
+📊 *3. KaryaKita Assist & Data:* Mulai Rp500 rb (Olah data SPSS, Pitch Deck, SOP, Studi Kelayakan) · Garansi 1 Tahun
 🎬 *4. KaryaKita Media:* Mulai Rp150 rb (Video Reels/TikTok & Affiliate Co-Selling)
 🎓 *5. KaryaKita AI Academy:* *Promo Batch 1 Rp25.000* (Corporate Training Rp1,5 jt)
-🚀 *Paket Bundling Launchpad:* Rp2,5 jt (Brand + Web + 3 Video + SOP)
+🚀 *Bundling 2–5 Layanan:* hemat otomatis 10%–25%
+
+🧮 Daftar lengkap & kalkulator bundling: https://karyakita-ai.vercel.app/harga
 
 🛡️ Semua pengerjaan proyek B2B menerapkan *Akad Syariah DP 50% di muka* dan pelunasan setelah selesai.
 

@@ -27,7 +27,7 @@ export const forumSeedThreads: ForumThreadItem[] = [
   {
     id: "seed-thread-1",
     category: "Tanya KaryaKita",
-    title: "Apakah UMKM kuliner pemula lebih cocok ambil Landing Page atau Digital Launchpad?",
+    title: "Apakah UMKM kuliner pemula lebih cocok ambil Landing Page saja atau bundling Brand & Launchpad?",
     body: "Assalamu'alaikum Tim KaryaKita. Kami baru merintis usaha frozen food halal di Bogor dan belum punya logo rapi maupun website pemesanan ke WhatsApp. Baiknya mulai dari paket mana ya?",
     author: "Rizky Pratama",
     role: "Calon Klien",
@@ -41,7 +41,7 @@ export const forumSeedThreads: ForumThreadItem[] = [
         author: "Ilham Akbar",
         role: "Tim KaryaKita",
         isTeam: true,
-        text: "Wa'alaikumussalam Kak Rizky! Jika belum memiliki panduan logo sama sekali dan ingin langsung siap jualan online dengan website Next.js, Paket Digital Launchpad (Rp2.500.000) jauh lebih hemat Rp500.000 dibanding mengambil Brand Guidelines + Landing Page terpisah. Namun bila logo sudah ada, High-Converting Landing Page (Rp1.250.000) sudah sangat cukup untuk mulai mengalirkan order ke WhatsApp.",
+        text: "Wa'alaikumussalam Kak Rizky! Jika belum memiliki panduan logo sama sekali dan ingin langsung siap jualan online dengan website Next.js, bundling Design + WebTech (Brand & Launchpad) seharga Rp2.925.000 lebih hemat Rp325.000 (diskon 10%) dibanding mengambil Corporate Brand Guidelines + Landing Page terpisah, dan Landing Page-nya sudah bergaransi teknis 1 tahun. Namun bila logo sudah ada, High-Converting Landing Page (Rp2.000.000) sudah sangat cukup untuk mulai mengalirkan order ke WhatsApp.",
         createdAt: "2026-12-16T09:42:00.000Z",
       },
       {

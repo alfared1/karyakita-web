@@ -12,24 +12,14 @@ import {
 } from "@/lib/mayar/client";
 import { computePaymentExpiresAt } from "@/lib/payment/expiry";
 import { syncOrderToHub } from "@/lib/hub/sync-service";
+import { getFixedPriceCatalog } from "@/data/pricing";
 
+// Harga server diturunkan langsung dari src/data/pricing.ts agar tidak pernah
+// berbeda dengan harga yang tampil di /harga dan /order.
 const SERVER_B2B_CATALOG_PRICES: Record<string, { price: number; label: string }> = {
-  "design-starter": { price: 500000, label: "Starter Brand Asset" },
-  "design-corporate": { price: 1250000, label: "Corporate Brand Guidelines" },
-  "design-uiux": { price: 1500000, label: "UI/UX Prototype Studio" },
-  "web-landing": { price: 1250000, label: "High-Converting Landing Page" },
-  "web-company": { price: 2500000, label: "Modern Corporate Website" },
-  "web-app": { price: 3500000, label: "Custom Web App & Dashboard" },
-  "data-analysis": { price: 250000, label: "Data Cleaning & Statistical Analysis" },
-  "data-pitchdeck": { price: 500000, label: "Executive Pitch Deck & SOP" },
-  "data-feasibility": { price: 1000000, label: "Feasibility Study & Market Research" },
-  "media-single": { price: 150000, label: "Single Performance Video" },
-  "media-retainer": { price: 1250000, label: "Monthly Growth (10 Video Komersial)" },
+  ...getFixedPriceCatalog(),
+  // Biaya komitmen awal skema bagi hasil (komisi 10%–25% dihitung terpisah).
   "media-affiliate": { price: 500000, label: "Dedicated Affiliate Co-Selling" },
-  "academy-corporate": { price: 1500000, label: "In-House Corporate AI Training" },
-  "academy-advisory": { price: 750000, label: "Executive AI Advisory (1-on-1)" },
-  "bundle-launchpad": { price: 2500000, label: "Paket Digital Launchpad" },
-  "bundle-fullstack": { price: 4500000, label: "Paket Full Venture Transformation" },
 };
 
 const createMayarSchema = z.object({
