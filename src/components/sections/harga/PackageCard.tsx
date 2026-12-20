@@ -1,15 +1,23 @@
 "use client";
 
-import React from "react";
+import React, { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import type { PricingPackage } from "@/data/pricing";
-import { PriceText, ServiceIcon, WarrantyBadge, kontakHref } from "./shared";
+import {
+  CARD_BADGE,
+  CARD_CTA,
+  DetailsToggle,
+  PriceText,
+  ServiceIcon,
+  WarrantyBadge,
+  kontakHref,
+} from "./shared";
 
 function PackageCtas({ pkg, compact = false }: { pkg: PricingPackage; compact?: boolean }) {
-  const base = `min-h-[44px] rounded-full px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press ${
-    compact ? "" : "w-full"
-  }`;
+  const base = compact
+    ? "min-h-[44px] rounded-full px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
+    : CARD_CTA;
   return (
     <>
       {pkg.directOrderHref && (
@@ -38,20 +46,22 @@ function PackageCtas({ pkg, compact = false }: { pkg: PricingPackage; compact?: 
   );
 }
 
-/** Kartu paket untuk Uniform Grid (tinggi seragam). */
+/** Kartu paket untuk Uniform Grid (tinggi seragam di md+, ringkas di mobile). */
 export function PackageCard({ pkg }: { pkg: PricingPackage }) {
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
   return (
     <article
-      className={`h-full flex flex-col justify-between rounded-3xl p-6 bg-white/90 border shadow-sm hover:shadow-md transition-all ${
+      className={`h-auto md:h-full flex flex-col justify-between rounded-2xl md:rounded-3xl p-4 md:p-6 bg-white/90 border shadow-sm hover:shadow-md transition-all ${
         pkg.badge ? "border-[#0F4C3A]/30" : "border-slate-200/80"
       }`}
     >
       <div>
         <div className="flex items-start justify-between gap-3">
           <ServiceIcon unitId={pkg.unitId} />
-          <div className="flex flex-col items-end gap-1.5 min-h-[44px]">
+          <div className="flex flex-col items-end gap-1.5 md:min-h-[44px]">
             {pkg.badge && (
-              <span className="px-2.5 py-1 rounded-full bg-[#0F4C3A] text-white text-[10px] font-bold tracking-wide text-right">
+              <span className={`px-2.5 py-1 rounded-full bg-[#0F4C3A] text-white text-right ${CARD_BADGE}`}>
                 {pkg.badge}
               </span>
             )}
@@ -59,20 +69,24 @@ export function PackageCard({ pkg }: { pkg: PricingPackage }) {
           </div>
         </div>
 
-        <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-[#0F4C3A]/80">
+        <p className="mt-3 md:mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-[#0F4C3A]/80">
           {pkg.unitName}
         </p>
-        <h3 className="font-display text-base font-bold text-[#1D1D1F] leading-snug line-clamp-2 min-h-[3rem] mt-0.5">
+        <h3 className="font-display text-lg md:text-base font-bold text-[#1D1D1F] leading-snug line-clamp-2 md:min-h-[3rem] mt-0.5">
           {pkg.name}
         </h3>
         <p className="text-[11px] font-medium text-[#0F4C3A]">{pkg.akad}</p>
 
-        <div className="mt-4 pb-4 border-b border-slate-200/80 min-h-[104px]">
-          <p className="text-xs text-[#5F6662] line-through tabular-nums min-h-[16px]">
-            {pkg.originalPrice ?? ""}
-          </p>
+        <div className="mt-3 md:mt-4 pb-3 md:pb-4 border-b border-slate-200/80 md:min-h-[104px]">
+          {pkg.originalPrice ? (
+            <p className="text-xs text-[#5F6662] line-through tabular-nums">
+              {pkg.originalPrice}
+            </p>
+          ) : (
+            <p aria-hidden="true" className="hidden md:block min-h-[16px]" />
+          )}
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="font-display text-2xl font-bold text-[#1D1D1F] tabular-nums">
+            <span className="font-display text-[22px] md:text-2xl font-extrabold md:font-bold tracking-tight text-[#1D1D1F] tabular-nums">
               <PriceText pkg={pkg} />
             </span>
             <span className="text-xs text-[#5F6662]">{pkg.period}</span>
@@ -87,24 +101,32 @@ export function PackageCard({ pkg }: { pkg: PricingPackage }) {
           </p>
         </div>
 
-        <p className="text-xs text-[#5F6662] leading-relaxed mt-4">
-          {pkg.description}
-        </p>
-
-        <ul className="mt-4 space-y-2">
-          {pkg.deliverables.map((item) => (
-            <li
-              key={item}
-              className="flex items-start gap-2 text-xs text-[#1D1D1F]/85 leading-relaxed"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0 mt-0.5" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
+        {/* Rincian: tersembunyi di mobile sampai dibuka, selalu tampil di md+ */}
+        <div id={detailsId} className={`${open ? "block" : "hidden"} md:block`}>
+          <p className="text-[13px] md:text-xs text-[#5F6662] leading-relaxed mt-3 md:mt-4">
+            {pkg.description}
+          </p>
+          <ul className="mt-3 md:mt-4 space-y-1.5 md:space-y-2">
+            {pkg.deliverables.map((item) => (
+              <li
+                key={item}
+                className="flex items-start gap-2 text-[13px] md:text-xs text-[#1D1D1F]/85 leading-relaxed"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0 mt-1 md:mt-0.5" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <DetailsToggle
+          open={open}
+          count={pkg.deliverables.length}
+          onToggle={() => setOpen((o) => !o)}
+          controls={detailsId}
+        />
       </div>
 
-      <div className="mt-6 pt-4 border-t border-slate-200/80 space-y-2">
+      <div className="mt-4 md:mt-6 pt-3 md:pt-4 border-t border-slate-200/80 space-y-2">
         <PackageCtas pkg={pkg} />
       </div>
     </article>

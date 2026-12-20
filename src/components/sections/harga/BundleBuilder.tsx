@@ -187,7 +187,7 @@ export function BundleBuilder({
                 <div
                   role="group"
                   aria-label={`Sub-paket ${cat.title} (boleh pilih lebih dari satu)`}
-                  className={`mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 transition-opacity ${
+                  className={`mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 md:gap-2 transition-opacity ${
                     active ? "" : "opacity-50"
                   }`}
                 >
@@ -201,21 +201,23 @@ export function BundleBuilder({
                         aria-checked={checked}
                         // Mencentang sub-paket pada layanan nonaktif langsung mengaktifkannya.
                         onClick={() => togglePackage(cat.id, opt.id)}
-                        className={`text-left min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 transition-all apple-press cursor-pointer ${
+                        // Mobile: nama di atas + harga di bawah (2 kolom ringkas).
+                        // md+: satu baris nama | harga seperti desktop sebelumnya.
+                        className={`relative text-left min-h-[64px] md:min-h-[48px] p-3 md:px-3.5 md:py-2.5 rounded-xl md:rounded-2xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-1.5 md:gap-2 transition-all apple-press cursor-pointer ${
                           checked
                             ? "border-[#0F4C3A] bg-[#0F4C3A]/[0.05] ring-1 ring-[#0F4C3A]/30"
                             : "border-slate-200/80 bg-white hover:border-[#0F4C3A]/30"
                         }`}
                       >
-                        <span className="text-xs font-semibold text-[#1D1D1F] leading-snug">
+                        <span className="text-xs font-semibold text-[#1D1D1F] leading-snug line-clamp-2 pr-5 md:pr-0">
                           {opt.shortName ?? opt.name}
                         </span>
                         <span className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-xs text-[#5F6662] tabular-nums">
+                          <span className="text-sm md:text-xs font-bold md:font-normal text-[#1D1D1F] md:text-[#5F6662] tabular-nums">
                             {formatRupiahShort(opt.priceIdr ?? 0)}
                           </span>
                           <span
-                            className={`w-4 h-4 rounded-[5px] flex items-center justify-center ${
+                            className={`absolute top-3 right-3 md:static w-4 h-4 rounded-[5px] flex items-center justify-center ${
                               checked
                                 ? "bg-[#0F4C3A] text-white"
                                 : "border border-slate-300"
@@ -395,42 +397,36 @@ export function BundleBuilder({
         </aside>
       </div>
 
-      {/* Sticky Bottom Bar (mobile), di atas navigasi bawah */}
+      {/* Sticky Summary Bar (mobile & tablet), tepat di atas navbar kapsul.
+          Tampil saat builder terlihat dan minimal 1 layanan aktif. */}
       <div
-        aria-hidden={!inView}
-        className={`lg:hidden fixed inset-x-3 bottom-[84px] z-30 transition-all duration-300 ${
-          inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
+        aria-hidden={!(inView && quote.count >= 1)}
+        className={`lg:hidden fixed bottom-[84px] left-3 right-3 z-40 mx-auto max-w-md transition-all duration-300 ${
+          inView && quote.count >= 1 ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
         }`}
       >
-        <div className="glass-nav border border-[#0F4C3A]/10 rounded-2xl shadow-lg px-4 py-3 flex items-center justify-between gap-3">
+        <div className="min-h-[64px] px-4 py-2.5 rounded-2xl bg-[#0F4C3A]/95 backdrop-blur-xl text-white shadow-xl border border-white/15 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] text-[#5F6662] tabular-nums">
+            <p className="text-[11px] text-white/75 tabular-nums truncate">
               {quote.count} layanan · {quote.itemCount} paket
-              {ready && (
-                <>
-                  {" · "}
-                  <span className="line-through">{formatRupiah(quote.normalIdr)}</span>
-                  {" · −"}
-                  {pct}%
-                </>
-              )}
+              {ready ? ` · hemat ${pct}%` : " · tambah 1 layanan lagi"}
             </p>
-            <p className="font-display text-lg font-bold text-[#1D1D1F] tabular-nums leading-tight">
+            <p className="font-display text-lg font-bold tabular-nums leading-tight">
               {formatRupiah(quote.finalIdr)}
             </p>
           </div>
           {orderHref ? (
             <Link
               href={orderHref}
-              tabIndex={inView ? 0 : -1}
-              className="shrink-0 min-h-[42px] px-4 rounded-full btn-emerald-grad text-white text-xs font-semibold flex items-center gap-1.5 apple-press"
+              tabIndex={inView && quote.count >= 1 ? 0 : -1}
+              className="shrink-0 h-10 px-4 rounded-xl bg-white text-[#0F4C3A] text-xs font-semibold flex items-center gap-1.5 apple-press"
             >
               Pesan
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           ) : (
-            <span className="shrink-0 text-[11px] text-[#B45309] font-semibold">
-              Pilih min. 2
+            <span className="shrink-0 h-10 px-3 rounded-xl bg-white/15 text-white/80 text-[11px] font-semibold flex items-center">
+              Min. 2 layanan
             </span>
           )}
         </div>

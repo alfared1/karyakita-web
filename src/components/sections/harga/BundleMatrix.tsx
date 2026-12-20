@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import {
@@ -13,6 +13,9 @@ import {
   type BundleSelection,
 } from "@/data/pricing";
 import {
+  CARD_BADGE,
+  CARD_CTA,
+  DetailsToggle,
   SectionHeading,
   SegmentedControl,
   ServiceIcon,
@@ -36,9 +39,13 @@ export function BundleCard({
   const quote = useMemo(() => computeBundleQuote(preset.selection), [preset]);
   const pct = Math.round(quote.discountRate * 100);
   const title = bundlePresetLabel(preset);
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
 
   return (
-    <article className="h-full flex flex-col justify-between rounded-3xl p-6 bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all overflow-hidden">
+    <article
+      className={`${compact ? "h-full" : "h-auto md:h-full"} flex flex-col justify-between rounded-2xl md:rounded-3xl p-4 md:p-6 bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all overflow-hidden`}
+    >
       <div>
         {/* Ikon + badge boleh turun ke baris kedua bila tidak muat
             (bundling 4–5 layanan di kartu sempit). */}
@@ -50,15 +57,15 @@ export function BundleCard({
               </span>
             ))}
           </div>
-          <span className="w-fit px-2.5 py-1 rounded-full bg-[#B45309]/10 text-[#B45309] text-[10px] font-bold tracking-wide tabular-nums whitespace-nowrap">
+          <span className={`w-fit px-2.5 py-1 rounded-full bg-[#B45309]/10 text-[#B45309] tabular-nums whitespace-nowrap ${CARD_BADGE}`}>
             {preset.size} LAYANAN · HEMAT {pct}%
           </span>
         </div>
 
         {/* Judul + alias dalam satu blok bertinggi tetap: sisa ruang jatuh
             di bawah alias, bukan di antara judul dan alias. */}
-        <div className="mt-4 min-h-[4.25rem]">
-          <h3 className="font-display text-base font-bold text-[#1D1D1F] leading-snug line-clamp-2">
+        <div className={`mt-3 md:mt-4 ${compact ? "min-h-[4.25rem]" : "md:min-h-[4.25rem]"}`}>
+          <h3 className="font-display text-lg md:text-base font-bold text-[#1D1D1F] leading-snug line-clamp-2">
             {preset.title}
           </h3>
           {preset.alias && (
@@ -67,11 +74,15 @@ export function BundleCard({
         </div>
 
         {!compact && (
-          <ul className="mt-4 space-y-1.5">
+          <>
+            <ul
+              id={detailsId}
+              className={`${open ? "block" : "hidden"} md:block mt-3 md:mt-4 space-y-1.5`}
+            >
             {quote.items.map((p) => (
               <li
                 key={p.id}
-                className="flex items-baseline justify-between gap-3 text-xs"
+                className="flex items-baseline justify-between gap-3 text-[13px] md:text-xs leading-relaxed"
               >
                 <span className="text-[#1D1D1F]/85 truncate">
                   <span className="text-[#5F6662]">{p.unitName}:</span> {p.name}
@@ -81,10 +92,17 @@ export function BundleCard({
                 </span>
               </li>
             ))}
-          </ul>
+            </ul>
+            <DetailsToggle
+              open={open}
+              count={quote.items.length}
+              onToggle={() => setOpen((o) => !o)}
+              controls={detailsId}
+            />
+          </>
         )}
 
-        <div className="mt-4 pt-4 border-t border-slate-200/80">
+        <div className="mt-3 md:mt-4 pt-3 md:pt-4 border-t border-slate-200/80">
           <div className="flex items-baseline justify-between gap-2 text-xs">
             <span className="text-[#5F6662]">Harga Normal</span>
             <span className="text-[#5F6662] line-through tabular-nums">
@@ -97,7 +115,7 @@ export function BundleCard({
               −{formatRupiah(quote.savingsIdr)}
             </span>
           </div>
-          <p className="font-display text-2xl font-bold text-[#1D1D1F] tabular-nums mt-2">
+          <p className="font-display text-[22px] md:text-2xl font-extrabold md:font-bold tracking-tight text-[#1D1D1F] tabular-nums mt-2">
             {formatRupiah(quote.finalIdr)}
           </p>
           <p
@@ -111,11 +129,11 @@ export function BundleCard({
         </div>
       </div>
 
-      <div className="mt-5 pt-4 border-t border-slate-200/80 grid grid-cols-1 gap-2">
+      <div className="mt-4 md:mt-5 pt-3 md:pt-4 border-t border-slate-200/80 grid grid-cols-1 gap-2">
         <Link
           href={kontakHref("bundle", describeBundle(quote, title))}
           prefetch={true}
-          className="w-full min-h-[44px] rounded-full btn-emerald-grad text-white px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
+          className={`${CARD_CTA} btn-emerald-grad text-white`}
         >
           Pesan Bundling Ini
           <ArrowRight className="w-3.5 h-3.5" />
@@ -123,7 +141,7 @@ export function BundleCard({
         <button
           type="button"
           onClick={() => onCustomize(preset.selection)}
-          className="w-full min-h-[40px] rounded-full bg-white/80 hover:bg-white border border-[#0F4C3A]/20 text-[#0F4C3A] px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press cursor-pointer"
+          className="w-full h-10 md:h-auto md:min-h-[40px] rounded-xl md:rounded-full bg-white/80 hover:bg-white border border-[#0F4C3A]/20 text-[#0F4C3A] px-4 text-[13px] md:text-xs font-semibold flex items-center justify-center gap-1.5 apple-press cursor-pointer"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
           Ubah Sub-Paket
@@ -172,7 +190,7 @@ export function BundleMatrix({
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5 lg:gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-5 lg:gap-6">
         {visible.map((preset) => (
           <BundleCard key={preset.id} preset={preset} onCustomize={onCustomize} />
         ))}

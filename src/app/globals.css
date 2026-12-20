@@ -146,6 +146,16 @@ body {
   display: none;
 }
 
+/* Rel ringkas: gap 12px di mobile, 20px mulai md */
+.card-rail.rail-gap-compact {
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .card-rail.rail-gap-compact {
+    gap: 20px;
+  }
+}
+
 .rail-item {
   scroll-snap-align: start;
   flex: 0 0 auto;

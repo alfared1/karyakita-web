@@ -7,12 +7,15 @@ interface HorizontalRailProps {
   children: React.ReactNode;
   scrollStep?: number;
   className?: string;
+  /** Kelas tambahan untuk elemen rel (mis. "rail-gap-compact"). */
+  railClassName?: string;
 }
 
 export function HorizontalRail({
   children,
   scrollStep = 360,
   className = "",
+  railClassName = "",
 }: HorizontalRailProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -66,7 +69,7 @@ export function HorizontalRail({
       </button>
 
       {/* Scrollable Horizontal Rail */}
-      <div ref={railRef} className="card-rail">
+      <div ref={railRef} className={`card-rail ${railClassName}`}>
         {children}
       </div>
 

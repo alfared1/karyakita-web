@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ShieldCheck } from "lucide-react";
+import { ChevronDown, ShieldCheck } from "lucide-react";
 import { getServiceLogo } from "@/data/services";
 import type { PricingPackage } from "@/data/pricing";
 import { buildWhatsAppUrl } from "@/config/contacts";
@@ -16,7 +16,8 @@ export function ServiceIcon({
   size?: "sm" | "md";
 }) {
   const logo = getServiceLogo(unitId);
-  const box = size === "sm" ? "w-8 h-8 rounded-lg" : "w-10 h-10 rounded-xl";
+  const box =
+    size === "sm" ? "w-8 h-8 rounded-lg" : "w-9 h-9 md:w-10 md:h-10 rounded-xl";
   return (
     <div
       className={`relative ${box} overflow-hidden shrink-0 bg-[#0F4C3A] ring-1 ring-white/60 shadow-sm`}
@@ -26,7 +27,7 @@ export function ServiceIcon({
         alt={logo.alt}
         fill
         className="object-cover"
-        sizes={size === "sm" ? "32px" : "40px"}
+        sizes={size === "sm" ? "32px" : "(max-width: 767px) 36px, 40px"}
       />
     </div>
   );
@@ -41,7 +42,7 @@ export function WarrantyBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] md:text-[10px] leading-tight font-semibold whitespace-nowrap ${
         tone === "solid"
           ? "bg-[#0F4C3A]/8 text-[#0F4C3A] border border-[#0F4C3A]/15"
           : "bg-white/80 text-[#0F4C3A] border border-[#0F4C3A]/12"
@@ -61,6 +62,42 @@ export function PriceText({ pkg }: { pkg: PricingPackage }) {
       )}
       {pkg.price}
     </>
+  );
+}
+
+/** CTA kartu: 44px & rounded-xl di mobile, bentuk desktop tetap di md+. */
+export const CARD_CTA =
+  "w-full h-11 md:h-auto md:min-h-[44px] rounded-xl md:rounded-full px-4 text-sm md:text-xs font-semibold flex items-center justify-center gap-1.5 apple-press";
+
+/** Badge kartu (PALING DIMINATI, HEMAT 20%, dst.). */
+export const CARD_BADGE =
+  "text-[11px] md:text-[10px] leading-tight font-bold tracking-wide";
+
+/** Toggle "Lihat rincian fitur (N)" yang hanya tampil di mobile. */
+export function DetailsToggle({
+  open,
+  count,
+  onToggle,
+  controls,
+}: {
+  open: boolean;
+  count: number;
+  onToggle: () => void;
+  controls: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={controls}
+      className="md:hidden mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-[#0F4C3A] cursor-pointer"
+    >
+      {open ? "Sembunyikan rincian" : `Lihat rincian fitur (${count})`}
+      <ChevronDown
+        className={`w-4 h-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+      />
+    </button>
   );
 }
 

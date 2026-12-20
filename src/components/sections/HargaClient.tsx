@@ -32,6 +32,8 @@ import {
   ShowMoreButton,
   WarrantyBadge,
   kontakHref,
+  CARD_BADGE,
+  CARD_CTA,
 } from "./harga/shared";
 
 type Mode = "satuan" | "bundling" | "rakit";
@@ -51,12 +53,12 @@ const QUICK_PICK_BUNDLES = allBundlePresets.filter((b) => b.featured);
 
 function QuickPickPackage({ pkg }: { pkg: PricingPackage }) {
   return (
-    <article className="h-full flex flex-col justify-between rounded-3xl p-5 bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+    <article className="h-full flex flex-col justify-between rounded-2xl md:rounded-3xl p-4 md:p-5 bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
       <div>
         <div className="flex items-start justify-between gap-2 min-h-[50px]">
           <ServiceIcon unitId={pkg.unitId} />
           <div className="flex flex-col items-end gap-1.5">
-            <span className="px-2.5 py-1 rounded-full bg-[#0F4C3A] text-white text-[10px] font-bold tracking-wide text-right">
+            <span className={`px-2.5 py-1 rounded-full bg-[#0F4C3A] text-white text-right ${CARD_BADGE}`}>
               {pkg.badge}
             </span>
             {pkg.hasWarranty && <WarrantyBadge />}
@@ -65,11 +67,11 @@ function QuickPickPackage({ pkg }: { pkg: PricingPackage }) {
         <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[#0F4C3A]/80">
           {pkg.unitName}
         </p>
-        <h3 className="font-display text-base font-bold text-[#1D1D1F] leading-snug line-clamp-2 mt-0.5">
+        <h3 className="font-display text-lg md:text-base font-bold text-[#1D1D1F] leading-snug line-clamp-2 mt-0.5">
           {pkg.name}
         </h3>
         <div className="mt-3 flex items-baseline gap-1.5 flex-wrap">
-          <span className="font-display text-xl font-bold text-[#1D1D1F] tabular-nums">
+          <span className="font-display text-[22px] md:text-xl font-extrabold md:font-bold tracking-tight text-[#1D1D1F] tabular-nums">
             <PriceText pkg={pkg} />
           </span>
           {pkg.originalPrice && (
@@ -86,7 +88,7 @@ function QuickPickPackage({ pkg }: { pkg: PricingPackage }) {
           {pkg.deliverables.slice(0, 3).map((item) => (
             <li
               key={item}
-              className="flex items-start gap-2 text-xs text-[#1D1D1F]/85 leading-snug"
+              className="flex items-start gap-2 text-[13px] md:text-xs text-[#1D1D1F]/85 leading-snug"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0 mt-px" />
               <span className="line-clamp-2">{item}</span>
@@ -97,7 +99,7 @@ function QuickPickPackage({ pkg }: { pkg: PricingPackage }) {
       <Link
         href={pkg.directOrderHref ?? kontakHref(pkg.unitId, pkg.name)}
         prefetch={true}
-        className="mt-4 w-full min-h-[42px] rounded-full btn-emerald-grad text-white px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
+        className={`mt-4 ${CARD_CTA} btn-emerald-grad text-white`}
       >
         {pkg.directOrderHref ? "Daftar & Bayar Instan" : "Pilih Paket"}
         <ArrowRight className="w-3.5 h-3.5" />
@@ -257,9 +259,9 @@ export function HargaClient() {
             (kartu bundling jauh lebih tinggi daripada kartu paket satuan). */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-[#5F6662]">Paket Satuan Terlaris</p>
-          <HorizontalRail scrollStep={320}>
+          <HorizontalRail scrollStep={320} railClassName="rail-gap-compact">
             {QUICK_PICK_PACKAGES.map((pkg) => (
-              <div key={pkg.id} className="rail-item w-[272px] sm:w-[288px]">
+              <div key={pkg.id} className="rail-item w-[82vw] max-w-[310px] md:w-[288px] md:max-w-none">
                 <QuickPickPackage pkg={pkg} />
               </div>
             ))}
@@ -267,9 +269,9 @@ export function HargaClient() {
         </div>
         <div className="space-y-2">
           <p className="text-xs font-semibold text-[#5F6662]">Bundling Unggulan</p>
-          <HorizontalRail scrollStep={340}>
+          <HorizontalRail scrollStep={340} railClassName="rail-gap-compact">
             {QUICK_PICK_BUNDLES.map((preset) => (
-              <div key={preset.id} className="rail-item w-[300px] sm:w-[320px]">
+              <div key={preset.id} className="rail-item w-[82vw] max-w-[310px] md:w-[320px] md:max-w-none">
                 <BundleCard preset={preset} onCustomize={loadIntoBuilder} compact />
               </div>
             ))}
@@ -351,7 +353,7 @@ export function HargaClient() {
         </div>
 
         {view === "grid" ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5 lg:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-5 lg:gap-6">
             {visiblePackages.map((pkg) => (
               <PackageCard key={pkg.id} pkg={pkg} />
             ))}
