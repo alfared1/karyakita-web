@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Check,
   ImagePlus,
-  Lock,
   Palette,
   Search,
   ShieldCheck,
@@ -32,20 +31,20 @@ import {
   type ThemeId,
 } from "@/data/webConceptPresets";
 import {
-  APP_SUMMARY_LABEL,
-  LOCKED_SHELL_MODULES,
-  SHELL_FIXED_SECTIONS,
-  appModules,
+  SHELL_MODULE_IDS,
+  getAppModule,
   shellSectionLabel,
   type AppModuleId,
 } from "@/data/webConceptShells";
 import {
   conceptFieldLabel,
   conceptModuleList,
+  type ConceptReference,
   type WebConceptState,
   type WebRecommendation,
 } from "@/lib/web-concept/recommendation";
 import { ConceptActions } from "./ConceptActions";
+import { ConceptExtrasRecap, ConceptNotesField, ReferencesField } from "./ConceptExtras";
 import { FALLBACK_ICON, PRESET_ICONS } from "./shared";
 
 export type ConfigStep = 1 | 2 | 3 | 4;
@@ -74,6 +73,11 @@ export interface ConfiguratorPanelProps {
   onMoveSection: (id: SectionId, direction: -1 | 1) => void;
   onToggleAddon: (id: AddonId) => void;
   onToggleAppModule: (id: AppModuleId) => void;
+  onMoveAppModule: (id: AppModuleId, direction: -1 | 1) => void;
+  /** Pilih Semua / Reset Bawaan pada daftar modul tipe saat ini. */
+  onModulesAction: (action: "all" | "reset") => void;
+  onReferencesChange: (references: ConceptReference[]) => void;
+  onNotesChange: (text: string) => void;
   logoUrl: string | null;
   onLogoChange: (file: File | null) => void;
 }
@@ -322,6 +326,7 @@ function StepAppearance({
   onThemeChange,
   onCustomColorChange,
   onHeroChange,
+  onReferencesChange,
   logoUrl,
   onLogoChange,
 }: ConfiguratorPanelProps) {
@@ -463,9 +468,11 @@ function StepAppearance({
         <p className="rounded-xl bg-[#0F4C3A]/[0.05] border border-[#0F4C3A]/10 px-3 py-2.5 text-[11px] text-[#5F6662] leading-relaxed">
           {state.archetypeId === "webapp"
             ? "Tipe Web App tampil sebagai aplikasi dashboard, jadi tidak memakai gaya hero halaman depan."
-            : "Tipe Korporasi memakai header katalog dengan pencarian lebar, jadi tidak memakai gaya hero."}
+            : "Tipe Korporasi memakai banner promo dengan tata letak tetap. Nyalakan atau matikan di langkah 3."}
         </p>
       )}
+
+      <ReferencesField references={state.references} onChange={onReferencesChange} />
 
       <div className="space-y-2">
         <GroupTitle>Logo (Opsional)</GroupTitle>
@@ -518,232 +525,220 @@ function StepAppearance({
 // ── Langkah 3 ────────────────────────────────────────────────────────────────
 
 function StepSections(props: ConfiguratorPanelProps) {
-  return props.state.archetypeId === "webapp" ? <AppModulesStep {...props} /> : <WebsiteSectionsStep {...props} />;
-}
-
-function WebsiteSectionsStep({ state, onToggleSection, onMoveSection, onToggleAddon }: ConfiguratorPanelProps) {
-  const archetypeId = state.archetypeId === "webapp" ? "company" : state.archetypeId;
-  const locked = LOCKED_SHELL_MODULES[archetypeId];
-  const fixed = SHELL_FIXED_SECTIONS[state.archetypeId] ?? [];
-  const movable = state.sections.filter((s) => !fixed.includes(s.id));
-  const count = conceptModuleList(state).length;
-  const total = locked.length + movable.length;
-
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <GroupTitle>{state.archetypeId === "landing" ? "Blok Halaman" : "Modul Halaman"}</GroupTitle>
-          <span className="text-[11px] text-[#5F6662] tabular-nums">
-            {count} dari {total} aktif
-          </span>
-        </div>
-        <ul className="space-y-1.5">
-          {locked.map((label) => (
-            <li
-              key={label}
-              className="flex items-center gap-2.5 min-h-[44px] px-3 rounded-xl bg-[#0F4C3A]/[0.04] border border-[#0F4C3A]/10"
-            >
-              <Lock className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0" />
-              <span className="flex-1 text-xs font-semibold text-[#1D1D1F]">{label}</span>
-              <span className="text-[10px] text-[#5F6662]">Selalu aktif</span>
-            </li>
-          ))}
-          {movable.map((s, i) => {
-            const mod = { label: shellSectionLabel(state.archetypeId, s.id, getSectionModule(s.id).label) };
-            return (
-              <li
-                key={s.id}
-                className={`flex items-center gap-2 min-h-[44px] pl-2 pr-1.5 rounded-xl border transition-colors ${
-                  s.enabled ? "bg-white border-slate-200/80" : "bg-white/50 border-slate-200/60"
-                }`}
-              >
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={s.enabled}
-                  onClick={() => onToggleSection(s.id)}
-                  className="flex-1 flex items-center gap-2.5 text-left min-h-[44px] cursor-pointer min-w-0"
-                >
-                  <span
-                    className={`w-4 h-4 rounded-[5px] shrink-0 flex items-center justify-center ${
-                      s.enabled ? "bg-[#0F4C3A] text-white" : "border border-slate-300"
-                    }`}
-                  >
-                    {s.enabled && <Check className="w-3 h-3" />}
-                  </span>
-                  <span className={`text-xs font-medium leading-snug ${s.enabled ? "text-[#1D1D1F]" : "text-[#5F6662]"}`}>
-                    {mod.label}
-                  </span>
-                </button>
-                <span className="flex shrink-0">
-                  <button
-                    type="button"
-                    aria-label={`Naikkan ${mod.label}`}
-                    disabled={i === 0}
-                    onClick={() => onMoveSection(s.id, -1)}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.06] disabled:opacity-25 cursor-pointer disabled:cursor-default"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5 rotate-180" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Turunkan ${mod.label}`}
-                    disabled={i === movable.length - 1}
-                    onClick={() => onMoveSection(s.id, 1)}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.06] disabled:opacity-25 cursor-pointer disabled:cursor-default"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      {props.state.archetypeId === "webapp" ? <AppModulesList {...props} /> : <WebsiteModulesList {...props} />}
+      <AddonsList {...props} />
+      <ConceptNotesField value={props.state.conceptNotes} onChange={props.onNotesChange} />
+    </div>
+  );
+}
 
-      <div className="space-y-2">
-        <GroupTitle>Fitur Tambahan</GroupTitle>
-        <ul className="space-y-1.5">
-          {conceptAddons.map((a) => {
-            const checked = state.addons.includes(a.id);
-            return (
-              <li key={a.id}>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={checked}
-                  onClick={() => onToggleAddon(a.id)}
-                  className={`w-full flex items-start gap-2.5 text-left px-3 py-2.5 rounded-xl border transition-all apple-press cursor-pointer ${
-                    checked
-                      ? "border-[#0F4C3A] bg-[#0F4C3A]/[0.05] ring-1 ring-[#0F4C3A]/20"
-                      : "border-slate-200/80 bg-white hover:border-[#0F4C3A]/30"
-                  }`}
-                >
-                  <span
-                    className={`w-4 h-4 mt-0.5 rounded-[5px] shrink-0 flex items-center justify-center ${
-                      checked ? "bg-[#0F4C3A] text-white" : "border border-slate-300"
-                    }`}
-                  >
-                    {checked && <Check className="w-3 h-3" />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-[#1D1D1F] leading-snug">{a.label}</span>
-                    <span
-                      className={`block text-[11px] leading-snug mt-0.5 tabular-nums ${
-                        a.bundlePackageId ? "text-[#B45309]" : "text-[#5F6662]"
-                      }`}
-                    >
-                      {a.hint}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+function ModuleListHeader({
+  title,
+  count,
+  total,
+  onAction,
+}: {
+  title: string;
+  count: number;
+  total: number;
+  onAction: (action: "all" | "reset") => void;
+}) {
+  const mini =
+    "min-h-[30px] px-3 rounded-full text-[11px] font-semibold apple-press cursor-pointer disabled:opacity-40 disabled:cursor-default";
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <GroupTitle>{title}</GroupTitle>
+        <span className="text-[11px] text-[#5F6662] tabular-nums" data-kw-module-count>
+          {count} dari {total} aktif
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          disabled={count === total}
+          onClick={() => onAction("all")}
+          className={`${mini} bg-[#0F4C3A] text-white`}
+        >
+          Pilih Semua
+        </button>
+        <button
+          type="button"
+          onClick={() => onAction("reset")}
+          className={`${mini} bg-white border border-slate-200/80 text-[#0F4C3A]`}
+        >
+          Reset Bawaan
+        </button>
       </div>
     </div>
   );
 }
 
-function AppModulesStep({ state, onToggleAppModule, onToggleAddon }: ConfiguratorPanelProps) {
-  const count = state.appModules.length + 1;
+function ModuleRow({
+  label,
+  hint,
+  enabled,
+  first,
+  last,
+  onToggle,
+  onMove,
+}: {
+  label: string;
+  hint?: string;
+  enabled: boolean;
+  first: boolean;
+  last: boolean;
+  onToggle: () => void;
+  onMove: (direction: -1 | 1) => void;
+}) {
+  const arrow =
+    "w-8 h-8 rounded-lg flex items-center justify-center text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.06] disabled:opacity-25 cursor-pointer disabled:cursor-default";
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <GroupTitle>Modul Dashboard Aktif</GroupTitle>
-          <span className="text-[11px] text-[#5F6662] tabular-nums">
-            {count} dari {appModules.length + 1} aktif
-          </span>
-        </div>
-        <p className="text-[11px] text-[#5F6662] leading-relaxed">
-          Tipe Web App tampil sebagai aplikasi. Matikan modul yang belum dibutuhkan; menu di prototype ikut berubah.
-        </p>
-        <ul className="space-y-1.5">
-            <li
-              key={"ringkasan"}
-              className="flex items-center gap-2.5 min-h-[44px] px-3 rounded-xl bg-[#0F4C3A]/[0.04] border border-[#0F4C3A]/10"
-            >
-              <Lock className="w-3.5 h-3.5 text-[#0F4C3A] shrink-0" />
-              <span className="flex-1 text-xs font-semibold text-[#1D1D1F]">{APP_SUMMARY_LABEL}</span>
-              <span className="text-[10px] text-[#5F6662]">Selalu aktif</span>
-            </li>
-          {appModules.map((m) => {
-            const checked = state.appModules.includes(m.id);
-            return (
-              <li key={m.id}>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={checked}
-                  onClick={() => onToggleAppModule(m.id)}
-                  className={`w-full flex items-start gap-2.5 text-left min-h-[44px] px-3 py-2.5 rounded-xl border transition-colors cursor-pointer ${
-                    checked ? "bg-white border-slate-200/80" : "bg-white/50 border-slate-200/60"
-                  }`}
-                >
-                  <span
-                    className={`w-4 h-4 mt-0.5 rounded-[5px] shrink-0 flex items-center justify-center ${
-                      checked ? "bg-[#0F4C3A] text-white" : "border border-slate-300"
-                    }`}
-                  >
-                    {checked && <Check className="w-3 h-3" />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className={`block text-xs font-semibold leading-snug ${checked ? "text-[#1D1D1F]" : "text-[#5F6662]"}`}>
-                      {m.label}
-                    </span>
-                    <span className="block text-[11px] text-[#5F6662] leading-snug mt-0.5">{m.hint}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+    <li
+      className={`flex items-center gap-2 min-h-[44px] pl-2 pr-1.5 rounded-xl border transition-colors ${
+        enabled ? "bg-white border-slate-200/80" : "bg-white/50 border-slate-200/60"
+      }`}
+    >
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        onClick={onToggle}
+        className="flex-1 flex items-center gap-2.5 text-left min-h-[44px] py-1.5 cursor-pointer min-w-0"
+      >
+        <span
+          aria-hidden="true"
+          className={`relative w-8 h-[18px] rounded-full shrink-0 transition-colors ${enabled ? "bg-[#0F4C3A]" : "bg-slate-300"}`}
+        >
+          <span
+            className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow-sm transition-[left] duration-200 ${
+              enabled ? "left-[16px]" : "left-[2px]"
+            }`}
+          />
+        </span>
+        <span className="min-w-0">
+          <span className={`block text-xs font-medium leading-snug ${enabled ? "text-[#1D1D1F]" : "text-[#5F6662]"}`}>{label}</span>
+          {hint && <span className="block text-[11px] text-[#5F6662] leading-snug mt-0.5">{hint}</span>}
+        </span>
+      </button>
+      <span className="flex shrink-0">
+        <button type="button" aria-label={`Naikkan ${label}`} disabled={first} onClick={() => onMove(-1)} className={arrow}>
+          <ArrowDown className="w-3.5 h-3.5 rotate-180" />
+        </button>
+        <button type="button" aria-label={`Turunkan ${label}`} disabled={last} onClick={() => onMove(1)} className={arrow}>
+          <ArrowDown className="w-3.5 h-3.5" />
+        </button>
+      </span>
+    </li>
+  );
+}
 
-      <div className="space-y-2">
-        <GroupTitle>Fitur Tambahan</GroupTitle>
-        <ul className="space-y-1.5">
-          {conceptAddons.map((a) => {
-            const checked = state.addons.includes(a.id);
-            return (
-              <li key={a.id}>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={checked}
-                  onClick={() => onToggleAddon(a.id)}
-                  className={`w-full flex items-start gap-2.5 text-left px-3 py-2.5 rounded-xl border transition-all apple-press cursor-pointer ${
-                    checked
-                      ? "border-[#0F4C3A] bg-[#0F4C3A]/[0.05] ring-1 ring-[#0F4C3A]/20"
-                      : "border-slate-200/80 bg-white hover:border-[#0F4C3A]/30"
+function WebsiteModulesList({ state, onToggleSection, onMoveSection, onModulesAction }: ConfiguratorPanelProps) {
+  const available = SHELL_MODULE_IDS[state.archetypeId];
+  const rows = state.sections.filter((s) => available.includes(s.id));
+  const count = rows.filter((s) => s.enabled).length;
+
+  return (
+    <div className="space-y-2.5">
+      <ModuleListHeader
+        title={state.archetypeId === "landing" ? "Blok Halaman" : "Modul Halaman"}
+        count={count}
+        total={rows.length}
+        onAction={onModulesAction}
+      />
+      <p className="text-[11px] text-[#5F6662] leading-relaxed">
+        Semua modul bebas dinyalakan, dimatikan, dan diurutkan. Prototype langsung mengikuti pilihan Anda.
+      </p>
+      <ul className="space-y-1.5" data-kw-module-list>
+        {rows.map((s, i) => (
+          <ModuleRow
+            key={s.id}
+            label={shellSectionLabel(state.archetypeId, s.id, getSectionModule(s.id).label)}
+            enabled={s.enabled}
+            first={i === 0}
+            last={i === rows.length - 1}
+            onToggle={() => onToggleSection(s.id)}
+            onMove={(direction) => onMoveSection(s.id, direction)}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AppModulesList({ state, onToggleAppModule, onMoveAppModule, onModulesAction }: ConfiguratorPanelProps) {
+  const count = state.appModules.filter((m) => m.enabled).length;
+  return (
+    <div className="space-y-2.5">
+      <ModuleListHeader title="Modul Dashboard Aktif" count={count} total={state.appModules.length} onAction={onModulesAction} />
+      <p className="text-[11px] text-[#5F6662] leading-relaxed">
+        Tipe Web App tampil sebagai aplikasi. Nyalakan, matikan, atau ubah urutan modul; menu di prototype ikut berubah.
+      </p>
+      <ul className="space-y-1.5" data-kw-module-list>
+        {state.appModules.map((m, i) => {
+          const mod = getAppModule(m.id);
+          return (
+            <ModuleRow
+              key={m.id}
+              label={mod.label}
+              hint={mod.hint}
+              enabled={m.enabled}
+              first={i === 0}
+              last={i === state.appModules.length - 1}
+              onToggle={() => onToggleAppModule(m.id)}
+              onMove={(direction) => onMoveAppModule(m.id, direction)}
+            />
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function AddonsList({ state, onToggleAddon }: ConfiguratorPanelProps) {
+  return (
+    <div className="space-y-2">
+      <GroupTitle>Fitur Tambahan</GroupTitle>
+      <ul className="space-y-1.5">
+        {conceptAddons.map((a) => {
+          const checked = state.addons.includes(a.id);
+          return (
+            <li key={a.id}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                onClick={() => onToggleAddon(a.id)}
+                className={`w-full flex items-start gap-2.5 text-left px-3 py-2.5 rounded-xl border transition-all apple-press cursor-pointer ${
+                  checked
+                    ? "border-[#0F4C3A] bg-[#0F4C3A]/[0.05] ring-1 ring-[#0F4C3A]/20"
+                    : "border-slate-200/80 bg-white hover:border-[#0F4C3A]/30"
+                }`}
+              >
+                <span
+                  className={`w-4 h-4 mt-0.5 rounded-[5px] shrink-0 flex items-center justify-center ${
+                    checked ? "bg-[#0F4C3A] text-white" : "border border-slate-300"
                   }`}
                 >
+                  {checked && <Check className="w-3 h-3" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-[#1D1D1F] leading-snug">{a.label}</span>
                   <span
-                    className={`w-4 h-4 mt-0.5 rounded-[5px] shrink-0 flex items-center justify-center ${
-                      checked ? "bg-[#0F4C3A] text-white" : "border border-slate-300"
+                    className={`block text-[11px] leading-snug mt-0.5 tabular-nums ${
+                      a.bundlePackageId ? "text-[#B45309]" : "text-[#5F6662]"
                     }`}
                   >
-                    {checked && <Check className="w-3 h-3" />}
+                    {a.hint}
                   </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-[#1D1D1F] leading-snug">{a.label}</span>
-                    <span
-                      className={`block text-[11px] leading-snug mt-0.5 tabular-nums ${
-                        a.bundlePackageId ? "text-[#B45309]" : "text-[#5F6662]"
-                      }`}
-                    >
-                      {a.hint}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -753,7 +748,8 @@ function AppModulesStep({ state, onToggleAppModule, onToggleAddon }: Configurato
 function StepSummary({ state, rec }: { state: WebConceptState; rec: WebRecommendation }) {
   const quote = rec.quote;
   const pct = quote ? Math.round(quote.discountRate * 100) : 0;
-  const enabledCount = conceptModuleList(state).length;
+  const modules = conceptModuleList(state);
+  const enabledCount = modules.length;
 
   return (
     <div className="space-y-4">
@@ -825,6 +821,8 @@ function StepSummary({ state, rec }: { state: WebConceptState; rec: WebRecommend
           ))}
         </ul>
       )}
+
+      <ConceptExtrasRecap state={state} modules={modules} />
 
       <ConceptActions state={state} rec={rec} />
 

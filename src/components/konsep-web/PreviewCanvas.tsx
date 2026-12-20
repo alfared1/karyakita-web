@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Info, Layers, Lock, MessageCircle, Monitor, RotateCcw, Smartphone } from "lucide-react";
+import { Info, Layers, LayoutTemplate, Lock, MessageCircle, Monitor, RotateCcw, Smartphone } from "lucide-react";
 import { getTheme, toDomainSlug } from "@/data/webConceptPresets";
-import { shellModeLabel } from "@/data/webConceptShells";
-import type { WebConceptState } from "@/lib/web-concept/recommendation";
+import { activeAppModules, shellModeLabel, type AppModuleId } from "@/data/webConceptShells";
+import { activeSectionIds, type WebConceptState } from "@/lib/web-concept/recommendation";
 import { SegmentedControl } from "@/components/sections/harga/shared";
 import { LiveDashboardPreview } from "./LiveDashboardPreview";
 import { themeStyle } from "./shared";
@@ -33,12 +33,16 @@ interface PreviewCanvasProps {
   onViewChange: (view: PreviewView) => void;
   dashboardAvailable: boolean;
   onReset: () => void;
+  /** Aktifkan kembali modul bawaan tipe saat ini (dari empty state). */
+  onRestoreModules: () => void;
   /** Tinggi area pratinjau (nilai CSS). */
   height: string;
 }
 
-function initialPath(kind: ShellKind, appView: AppView): string {
-  if (kind === "app") return appView === "login" ? "/login" : "/app/ringkasan";
+const ADMIN_APP_MODULES: AppModuleId[] = ["ringkasan", "data", "laporan", "tim", "pengaturan"];
+
+function initialPath(kind: ShellKind, appView: AppView, firstMenu: AppModuleId | undefined): string {
+  if (kind === "app") return appView === "login" ? "/login" : firstMenu ? `/app/${firstMenu}` : "/app";
   if (kind === "enterprise") return "/katalog";
   if (kind === "cms") return "/admin";
   return "/";
@@ -53,6 +57,7 @@ export function PreviewCanvas({
   onViewChange,
   dashboardAvailable,
   onReset,
+  onRestoreModules,
   height,
 }: PreviewCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -75,17 +80,20 @@ export function PreviewCanvas({
           ? "app"
           : "cms"
         : state.archetypeId;
-  const loginAvailable = isApp && state.appModules.includes("login");
+  const appModuleIds = isApp ? activeAppModules(state.appModules) : ADMIN_APP_MODULES;
+  const firstMenu = appModuleIds.find((id) => id !== "login");
+  const blocks = activeSectionIds(state);
+  const loginAvailable = isApp && appModuleIds.includes("login");
   const effectiveAppView: AppView = loginAvailable ? appView : "dashboard";
   const isDesktop = device === "desktop";
   const shellKey = `${kind}-${state.archetypeId}-${state.presetId}`;
 
   // Path di bilah alamat; kembali ke halaman utama setiap kali shell berganti.
-  const [path, setPath] = useState(() => initialPath(kind, effectiveAppView));
+  const [path, setPath] = useState(() => initialPath(kind, effectiveAppView, firstMenu));
   const [pathKey, setPathKey] = useState(shellKey);
   if (pathKey !== shellKey) {
     setPathKey(shellKey);
-    setPath(initialPath(kind, effectiveAppView));
+    setPath(initialPath(kind, effectiveAppView, firstMenu));
   }
 
   useLayoutEffect(() => {
@@ -139,14 +147,20 @@ export function PreviewCanvas({
 
   const changeAppView = (next: AppView) => {
     setAppView(next);
-    setPath(initialPath("app", next));
+    setPath(initialPath("app", next, firstMenu));
   };
 
   const theme = getTheme(state.themeId);
   const tokens = themeStyle(theme, state.customColor);
   const domain = `https://${toDomainSlug(previewContext(state).nama)}.id`;
-  const enabled = state.sections.filter((s) => s.enabled).map((s) => s.id);
-  const modeLabel = shellModeLabel(state.archetypeId, enabled, state.presetId, !isApp && effectiveView === "dashboard");
+  const modeLabel = shellModeLabel(state.archetypeId, blocks, state.presetId, !isApp && effectiveView === "dashboard");
+  // Empty state: semua modul tipe ini dimatikan (tidak berlaku untuk panel admin).
+  const noModules = isApp ? appModuleIds.length === 0 : kind !== "cms" && kind !== "app" && blocks.length === 0;
+  // Menu dashboard yang dimatikan tidak lagi tampil di bilah alamat.
+  const appPathMenu = path.startsWith("/app/") ? (path.slice(5) as AppModuleId) : null;
+  const displayPath =
+    kind === "app" && appPathMenu && !appModuleIds.includes(appPathMenu) ? (firstMenu ? `/app/${firstMenu}` : "/app") : path;
+  const showFloatingWa = kind === "landing" && blocks.includes("floatwa") && !noModules;
 
   const shellProps: ShellProps = {
     state,
@@ -245,7 +259,7 @@ export function PreviewCanvas({
               <Lock className="w-3 h-3 text-slate-500 shrink-0" />
               <span data-kw-address className="text-[11px] text-slate-600 truncate tabular-nums">
                 {domain}
-                {path === "/" ? "" : path}
+                {displayPath === "/" ? "" : displayPath}
               </span>
             </span>
           </div>
@@ -280,7 +294,7 @@ export function PreviewCanvas({
                         {...shellProps}
                         appView={isApp ? effectiveAppView : "dashboard"}
                         onAppViewChange={changeAppView}
-                        modules={isApp ? state.appModules : ["data", "laporan", "tim", "pengaturan"]}
+                        modules={appModuleIds}
                       />
                     )}
                     {kind === "cms" && <LiveDashboardPreview state={state} desktop={isDesktop} onNotify={notify} />}
@@ -290,7 +304,31 @@ export function PreviewCanvas({
             </div>
 
             {/* Tombol WhatsApp melayang (khusus Landing Page) */}
-            {kind === "landing" && (
+            {noModules && (
+              <div
+                data-kw-empty
+                className="absolute inset-0 z-20 bg-[#F5F5F7] flex items-center justify-center p-5"
+              >
+                <div className="kw-shell-enter max-w-[340px] w-full rounded-3xl bg-white border border-slate-200/80 shadow-[0_12px_32px_rgba(15,76,58,0.08)] p-6 text-center">
+                  <span className="mx-auto w-12 h-12 rounded-2xl bg-[#0F4C3A]/[0.07] text-[#0F4C3A] flex items-center justify-center">
+                    <LayoutTemplate className="w-6 h-6" />
+                  </span>
+                  <p className="font-display text-[15px] font-bold text-[#1D1D1F] mt-4">Belum ada modul aktif</p>
+                  <p className="text-xs text-[#5F6662] leading-relaxed mt-1.5">
+                    Pilih modul di panel kiri untuk mulai merancang tampilan.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onRestoreModules}
+                    className="mt-4 w-full min-h-[44px] rounded-full bg-[#0F4C3A] text-white text-xs font-semibold apple-press cursor-pointer"
+                  >
+                    Aktifkan Modul Bawaan
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {showFloatingWa && (
               <div className="absolute right-3 transition-[bottom] duration-200" style={{ ...tokens, bottom: notice ? 76 : 14 }}>
                 <button
                   type="button"

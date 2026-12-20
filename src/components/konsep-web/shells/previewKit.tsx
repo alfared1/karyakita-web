@@ -27,7 +27,8 @@ import {
   type HeroLayout,
   type SectionId,
 } from "@/data/webConceptPresets";
-import type { WebConceptState } from "@/lib/web-concept/recommendation";
+import { STRUCTURAL_SECTION_IDS } from "@/data/webConceptShells";
+import { activeSectionIds, type WebConceptState } from "@/lib/web-concept/recommendation";
 import { FALLBACK_ICON, PRESET_ICONS, dm } from "../shared";
 
 // ── Kontrak shell ────────────────────────────────────────────────────────────
@@ -67,7 +68,9 @@ export interface ShellBase {
   tagline: string;
   wa: string;
   multiAdmin: boolean;
-  /** Modul seksi yang aktif, sesuai urutan pengguna. */
+  /** Seluruh modul aktif (termasuk header, hero, formulir), sesuai urutan pengguna. */
+  blocks: SectionId[];
+  /** Seksi konten yang aktif (tanpa modul kerangka), sesuai urutan pengguna. */
   enabled: SectionId[];
   has: (id: SectionId) => boolean;
 }
@@ -75,7 +78,8 @@ export interface ShellBase {
 export function shellBase(state: WebConceptState): ShellBase {
   const preset = getPreset(state.presetId);
   const ctx = previewContext(state);
-  const enabled = state.sections.filter((s) => s.enabled).map((s) => s.id);
+  const blocks = activeSectionIds(state);
+  const enabled = blocks.filter((id) => !STRUCTURAL_SECTION_IDS.includes(id));
   return {
     preset,
     ctx,
@@ -84,8 +88,9 @@ export function shellBase(state: WebConceptState): ShellBase {
     tagline: state.tagline.trim() || preset.sampleTagline,
     wa: formatWa(state.waNumber),
     multiAdmin: state.addons.includes("multiwa"),
+    blocks,
     enabled,
-    has: (id) => enabled.includes(id),
+    has: (id) => blocks.includes(id),
   };
 }
 
@@ -737,9 +742,31 @@ export function MiniMap({ d, className = "" }: { d: boolean; className?: string 
   );
 }
 
-export function PreviewFooter({ base, d, logoUrl }: { base: ShellBase; d: boolean; logoUrl: string | null }) {
+export function PreviewFooter<T extends string = string>({
+  base,
+  d,
+  logoUrl,
+  pages,
+  onSelect,
+}: {
+  base: ShellBase;
+  d: boolean;
+  logoUrl: string | null;
+  /** Tautan halaman di footer (shell multi-halaman), tetap bisa dipakai saat header dimatikan. */
+  pages?: { id: T; label: string }[];
+  onSelect?: (id: T) => void;
+}) {
   return (
     <footer className={`kw-surface border-t kw-border mt-auto ${dm(d, "px-12 py-8", "px-5 py-6")}`}>
+      {pages && pages.length > 1 && onSelect && (
+        <nav aria-label="Tautan halaman footer" className="flex flex-wrap gap-x-4 gap-y-1.5 mb-4 pb-4 border-b kw-border">
+          {pages.map((p) => (
+            <button key={p.id} type="button" onClick={() => onSelect(p.id)} className="kw-muted text-xs font-semibold cursor-pointer hover:underline">
+              {p.label}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className={dm(d, "flex items-center justify-between gap-6", "space-y-3")}>
         <div className="flex items-center gap-2.5 min-w-0">
           <PreviewLogo url={logoUrl} name={base.ctx.nama} size={28} />

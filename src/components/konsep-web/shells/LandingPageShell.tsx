@@ -26,10 +26,9 @@ export function LandingPageShell({ state, desktop: d, logoUrl, onNotify, onScrol
   const offerTarget: SectionId = base.has("pricing") ? "pricing" : base.has("catalog") ? "catalog" : enabled[0] ?? "hero";
   const highlight = preset.tiers.find((tierItem) => tierItem.highlight) ?? preset.tiers[0];
 
-  return (
-    <div className="kw-root relative flex-1 flex flex-col">
-      {/* Header minimalis: tanpa menu agar pengunjung fokus ke WhatsApp */}
-      <header data-kw-section="header" className="kw-bg border-b kw-border">
+  // Header minimalis: tanpa menu agar pengunjung fokus ke WhatsApp.
+  const headerEl = (
+      <header key="header" data-kw-section="header" className="kw-bg border-b kw-border">
         <div className={`flex items-center justify-between gap-3 ${dm(d, "px-12 h-16", "px-4 h-14")}`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <PreviewLogo url={logoUrl} name={ctx.nama} size={d ? 34 : 30} />
@@ -49,7 +48,10 @@ export function LandingPageShell({ state, desktop: d, logoUrl, onNotify, onScrol
           </button>
         </div>
       </header>
+  );
 
+  const heroEl = (
+    <React.Fragment key="hero">
       <ShellHero
         base={base}
         d={d}
@@ -74,13 +76,12 @@ export function LandingPageShell({ state, desktop: d, logoUrl, onNotify, onScrol
           ))}
         </div>
       </div>
+    </React.Fragment>
+  );
 
-      {enabled.map((id, i) => (
-        <LandingSection key={id} id={id} base={base} d={d} alt={i % 2 === 1} onWa={wa} />
-      ))}
-
-      {/* Penutup konversi */}
-      <section className={`kw-grad text-center ${dm(d, "px-12 py-14", "px-5 py-10")}`}>
+  // Penutup konversi (bagian dari modul Ajakan Penutup + Tombol WhatsApp Melayang).
+  const closingEl = (
+      <section key="floatwa" data-kw-section="floatwa" className={`kw-grad text-center ${dm(d, "px-12 py-14", "px-5 py-10")}`}>
         <h2 className={`kw-head font-bold ${dm(d, "text-[30px]", "text-xl")}`}>Siap pesan sekarang?</h2>
         <p className={`opacity-90 mt-2 ${dm(d, "text-[15px]", "text-[13px]")}`}>
           Tim {ctx.nama} siap membantu Anda melalui WhatsApp.
@@ -97,10 +98,21 @@ export function LandingPageShell({ state, desktop: d, logoUrl, onNotify, onScrol
           <MessageCircle className="w-4 h-4" /> {t(preset.primaryCta)}
         </button>
       </section>
+  );
+
+  return (
+    <div className="kw-root relative flex-1 flex flex-col">
+      {base.blocks.map((id) => {
+        if (id === "header") return headerEl;
+        if (id === "hero") return heroEl;
+        if (id === "floatwa") return closingEl;
+        if (id === "form") return null;
+        return <LandingSection key={id} id={id} base={base} d={d} alt={enabled.indexOf(id) % 2 === 1} onWa={wa} />;
+      })}
 
       <PreviewFooter base={base} d={d} logoUrl={logoUrl} />
       {/* Ruang untuk tombol WhatsApp melayang di bingkai */}
-      <div aria-hidden="true" className="kw-surface h-16" />
+      {base.has("floatwa") && <div aria-hidden="true" className="kw-surface h-16" />}
     </div>
   );
 }

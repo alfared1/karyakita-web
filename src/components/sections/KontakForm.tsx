@@ -20,7 +20,7 @@ export function KontakForm() {
   const SERVICE_ALIASES: Record<string, string> = { bundling: "bundle", enterprise: "kustom" };
   const serviceParam = SERVICE_ALIASES[rawService] ?? rawService;
   const packageParam = searchParams.get("package") ?? "";
-  const notesParam = (searchParams.get("notes") ?? "").slice(0, 2000);
+  const notesParam = (searchParams.get("notes") ?? "").slice(0, 4000);
   const { showToast } = useToast();
 
   const initialService = SERVICE_OPTIONS.some((o) => o.value === serviceParam)

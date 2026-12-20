@@ -3,15 +3,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Eye, SlidersHorizontal } from "lucide-react";
 import {
-  MOVABLE_SECTION_IDS,
-  getArchetype,
+  ALL_SECTION_IDS,
   getPreset,
   type AddonId,
   type ArchetypeId,
   type SectionId,
 } from "@/data/webConceptPresets";
-import { ALL_APP_MODULES, type AppModuleId } from "@/data/webConceptShells";
-import { calculateWebRecommendation, type WebConceptState } from "@/lib/web-concept/recommendation";
+import {
+  SHELL_MODULE_IDS,
+  defaultAppModules,
+  defaultSectionIds,
+  type AppModuleId,
+} from "@/data/webConceptShells";
+import {
+  calculateWebRecommendation,
+  type ConceptReference,
+  type WebConceptState,
+} from "@/lib/web-concept/recommendation";
 import { ConceptActions } from "./ConceptActions";
 import { ConfiguratorPanel, type ConfigStep } from "./ConfiguratorPanel";
 import { PreviewCanvas, type PreviewDevice, type PreviewView } from "./PreviewCanvas";
@@ -19,9 +27,21 @@ import { PreviewCanvas, type PreviewDevice, type PreviewView } from "./PreviewCa
 const DEFAULT_PRESET_ID = "kuliner";
 const PREVIEW_HEIGHT = "max(420px, calc(100svh - 300px))";
 
-function sectionsFor(archetypeId: ArchetypeId, order: SectionId[] = MOVABLE_SECTION_IDS) {
-  const defaults = getArchetype(archetypeId).defaultSections;
+function sectionsFor(archetypeId: ArchetypeId, order: SectionId[] = ALL_SECTION_IDS) {
+  const defaults = defaultSectionIds(archetypeId);
   return order.map((id) => ({ id, enabled: defaults.includes(id) }));
+}
+
+/** Tukar posisi dengan tetangga terdekat yang terlihat (modul yang tersedia untuk tipe ini). */
+function moveAmong<T extends { id: string }>(list: T[], id: string, direction: -1 | 1, visible: (id: string) => boolean): T[] {
+  const i = list.findIndex((x) => x.id === id);
+  if (i < 0) return list;
+  let j = i + direction;
+  while (j >= 0 && j < list.length && !visible(list[j].id)) j += direction;
+  if (j < 0 || j >= list.length) return list;
+  const next = [...list];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
 }
 
 function initialState(presetId: string): WebConceptState {
@@ -39,7 +59,9 @@ function initialState(presetId: string): WebConceptState {
     heroLayout: "split",
     sections: sectionsFor(preset.archetype),
     addons: [],
-    appModules: [...ALL_APP_MODULES],
+    appModules: defaultAppModules(),
+    references: [{ url: "", note: "" }],
+    conceptNotes: "",
   };
 }
 
@@ -116,8 +138,32 @@ export function KonsepWebStudio() {
   const handleToggleAppModule = (id: AppModuleId) =>
     setState((s) => ({
       ...s,
-      appModules: s.appModules.includes(id) ? s.appModules.filter((m) => m !== id) : [...s.appModules, id],
+      appModules: s.appModules.map((m) => (m.id === id ? { ...m, enabled: !m.enabled } : m)),
     }));
+
+  const handleMoveAppModule = (id: AppModuleId, direction: -1 | 1) =>
+    setState((s) => ({ ...s, appModules: moveAmong(s.appModules, id, direction, () => true) }));
+
+  /** Pilih Semua / Reset Bawaan untuk daftar modul tipe saat ini. */
+  const handleModules = (action: "all" | "reset") =>
+    setState((s) => {
+      if (s.archetypeId === "webapp") {
+        return {
+          ...s,
+          appModules: action === "all" ? s.appModules.map((m) => ({ ...m, enabled: true })) : defaultAppModules(),
+        };
+      }
+      const available = SHELL_MODULE_IDS[s.archetypeId];
+      return {
+        ...s,
+        sections:
+          action === "all"
+            ? s.sections.map((x) => (available.includes(x.id) ? { ...x, enabled: true } : x))
+            : sectionsFor(s.archetypeId),
+      };
+    });
+
+  const handleReferencesChange = (references: ConceptReference[]) => setState((s) => ({ ...s, references }));
 
   const handleToggleSection = (id: SectionId) =>
     setState((s) => ({
@@ -127,12 +173,8 @@ export function KonsepWebStudio() {
 
   const handleMoveSection = (id: SectionId, direction: -1 | 1) =>
     setState((s) => {
-      const i = s.sections.findIndex((x) => x.id === id);
-      const j = i + direction;
-      if (i < 0 || j < 0 || j >= s.sections.length) return s;
-      const next = [...s.sections];
-      [next[i], next[j]] = [next[j], next[i]];
-      return { ...s, sections: next };
+      const available = SHELL_MODULE_IDS[s.archetypeId];
+      return { ...s, sections: moveAmong(s.sections, id, direction, (x) => available.includes(x as SectionId)) };
     });
 
   const handleToggleAddon = (id: AddonId) =>
@@ -208,6 +250,10 @@ export function KonsepWebStudio() {
             onMoveSection={handleMoveSection}
             onToggleAddon={handleToggleAddon}
             onToggleAppModule={handleToggleAppModule}
+            onMoveAppModule={handleMoveAppModule}
+            onModulesAction={handleModules}
+            onReferencesChange={handleReferencesChange}
+            onNotesChange={(text) => setState((s) => ({ ...s, conceptNotes: text }))}
             logoUrl={logoUrl}
             onLogoChange={handleLogoChange}
           />
@@ -231,6 +277,7 @@ export function KonsepWebStudio() {
             onViewChange={setView}
             dashboardAvailable={dashboardAvailable}
             onReset={handleReset}
+            onRestoreModules={() => handleModules("reset")}
             height={PREVIEW_HEIGHT}
           />
 

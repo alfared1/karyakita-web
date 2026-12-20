@@ -37,7 +37,7 @@ import {
 } from "./previewKit";
 
 export type AppView = "dashboard" | "login";
-type MenuId = "ringkasan" | Exclude<AppModuleId, "login">;
+type MenuId = Exclude<AppModuleId, "login">;
 type Role = "Owner" | "Admin" | "Staf";
 type RowStatus = "Selesai" | "Proses" | "Menunggu";
 
@@ -105,9 +105,10 @@ export function DashboardAppShell({
   const base = shellBase(state);
   const { preset, ctx } = base;
   const rootRef = useRef<HTMLDivElement>(null);
-  const menu = MENU.filter((m) => m.id === "ringkasan" || modules.includes(m.id));
+  // Menu mengikuti modul aktif & urutan pengguna.
+  const menu = modules.flatMap((id) => MENU.filter((m) => m.id === id));
   const [active, setActive] = useState<MenuId>("ringkasan");
-  const current = menu.some((m) => m.id === active) ? active : "ringkasan";
+  const current: MenuId | null = menu.some((m) => m.id === active) ? active : menu[0]?.id ?? null;
   const [role, setRole] = useState<Role>("Owner");
   const [drawer, setDrawer] = useState<FrameWindow | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -160,7 +161,7 @@ export function DashboardAppShell({
         logoUrl={logoUrl}
         onLogin={() => {
           onAppViewChange("dashboard");
-          onPathChange("/app/ringkasan");
+          onPathChange(current ? `/app/${current}` : "/app");
           onNotify("Simulasi: login berhasil. Di sistem asli, akses dicek sesuai peran akun.");
         }}
         onNotify={onNotify}
@@ -168,7 +169,7 @@ export function DashboardAppShell({
     );
   }
 
-  const restricted = RESTRICTED[role].includes(current);
+  const restricted = current !== null && RESTRICTED[role].includes(current);
 
   const sidebar = (
     <nav aria-label="Menu aplikasi" className="space-y-1">
@@ -261,11 +262,17 @@ export function DashboardAppShell({
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="kw-muted text-xs">Masuk sebagai {role}</p>
-          <h1 className={`kw-head font-bold truncate ${dm(d, "text-2xl", "text-lg")}`}>{menu.find((m) => m.id === current)?.label}</h1>
+          <h1 className={`kw-head font-bold truncate ${dm(d, "text-2xl", "text-lg")}`}>{menu.find((m) => m.id === current)?.label ?? "Dashboard"}</h1>
         </div>
         <span className="kw-accent-soft kw-btn px-2.5 py-1 text-[10px] font-bold shrink-0">Contoh Data</span>
       </div>
-      {restricted ? (
+      {current === null ? (
+        <div className="kw-surface kw-card border kw-border p-8 text-center">
+          <LayoutDashboard className="w-8 h-8 mx-auto kw-muted" />
+          <p className="font-semibold mt-3">Belum ada menu dashboard aktif</p>
+          <p className="kw-muted text-[13px] mt-1">Aktifkan modul seperti Ringkasan atau Data Operasional di panel kiri.</p>
+        </div>
+      ) : restricted ? (
         <div className="kw-surface kw-card border kw-border p-8 text-center">
           <Lock className="w-8 h-8 mx-auto kw-muted" />
           <p className="font-semibold mt-3">Akses dibatasi untuk peran Staf</p>

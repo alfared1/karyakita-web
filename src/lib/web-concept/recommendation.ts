@@ -23,12 +23,11 @@ import {
   type ThemeId,
 } from "@/data/webConceptPresets";
 import {
-  APP_SUMMARY_LABEL,
-  LOCKED_SHELL_MODULES,
-  SHELL_FIXED_SECTIONS,
-  appModules,
+  SHELL_MODULE_IDS,
+  activeAppModules,
+  getAppModule,
   shellSectionLabel,
-  type AppModuleId,
+  type AppModuleState,
 } from "@/data/webConceptShells";
 
 export interface WebConceptState {
@@ -43,11 +42,65 @@ export interface WebConceptState {
   themeId: ThemeId;
   customColor: string | null;
   heroLayout: HeroLayout;
-  /** Urutan & status modul yang bisa diatur (header & hero selalu aktif). */
+  /** Urutan & status seluruh modul halaman (semua bebas diatur). */
   sections: { id: SectionId; enabled: boolean }[];
   addons: AddonId[];
-  /** Modul aplikasi yang aktif (khusus tipe Web App & Dashboard). */
-  appModules: AppModuleId[];
+  /** Urutan & status modul aplikasi (khusus tipe Web App & Dashboard). */
+  appModules: AppModuleState;
+  /** 1–3 website referensi pilihan klien. */
+  references: ConceptReference[];
+  /** Deskripsi konsep detail dari klien. */
+  conceptNotes: string;
+}
+
+export interface ConceptReference {
+  url: string;
+  note: string;
+}
+
+export const MAX_REFERENCES = 3;
+export const REFERENCE_URL_MAX = 200;
+export const REFERENCE_NOTE_MAX = 120;
+export const CONCEPT_NOTES_MAX = 1500;
+
+/** Lengkapi alamat tanpa skema, mis. "contoh.com" → "https://contoh.com". */
+export function normalizeReferenceUrl(raw: string): string {
+  const value = raw.trim().replace(/\s+/g, "");
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith("//")) return `https:${value}`;
+  return `https://${value.replace(/^[a-z]+:\/*/i, "")}`;
+}
+
+/** URL aman untuk dijadikan tautan (hanya http/https). */
+export function safeReferenceHref(raw: string): string | null {
+  const normalized = normalizeReferenceUrl(raw);
+  if (!normalized) return null;
+  try {
+    const url = new URL(normalized);
+    if ((url.protocol === "http:" || url.protocol === "https:") && url.hostname.includes(".")) return url.href;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** Referensi yang terisi (alamatnya tidak kosong). */
+export function filledReferences(state: WebConceptState): ConceptReference[] {
+  return state.references
+    .map((r) => ({ url: normalizeReferenceUrl(r.url), note: r.note.trim() }))
+    .filter((r) => r.url);
+}
+
+/** Modul yang aktif untuk tipe website saat ini (sesuai urutan). */
+export function activeSectionIds(state: WebConceptState): SectionId[] {
+  const available = SHELL_MODULE_IDS[state.archetypeId];
+  return state.sections.filter((s) => s.enabled && available.includes(s.id)).map((s) => s.id);
+}
+
+/** Jumlah modul aktif sesuai tipe (modul dashboard untuk Web App). */
+export function activeModuleCount(state: WebConceptState): number {
+  return state.archetypeId === "webapp" ? activeAppModules(state.appModules).length : activeSectionIds(state).length;
 }
 
 export const ENTERPRISE_PACKAGE_LABEL = "Enterprise Custom Proposal (Mulai Rp12 Jt+)";
@@ -187,29 +240,38 @@ export function conceptFieldLabel(state: WebConceptState): string {
 /** Daftar modul yang tampil di prototype, memakai label sesuai tipe website. */
 export function conceptModuleList(state: WebConceptState): string[] {
   if (state.archetypeId === "webapp") {
-    return [APP_SUMMARY_LABEL, ...appModules.filter((m) => state.appModules.includes(m.id)).map((m) => m.label)];
+    return activeAppModules(state.appModules).map((id) => getAppModule(id).label);
   }
-  const fixed = SHELL_FIXED_SECTIONS[state.archetypeId] ?? [];
-  const enabled = state.sections
-    .filter((s) => s.enabled && !fixed.includes(s.id))
-    .map((s) => shellSectionLabel(state.archetypeId, s.id, getSectionModule(s.id).label));
-  return [...LOCKED_SHELL_MODULES[state.archetypeId], ...enabled];
+  return activeSectionIds(state).map((id) => shellSectionLabel(state.archetypeId, id, getSectionModule(id).label));
 }
 
-export function buildConceptBrief(state: WebConceptState, rec: WebRecommendation): string {
+/** Batas aman ringkasan yang dikirim lewat tautan (WhatsApp & /kontak). */
+export const LINK_BRIEF_MAX = 3600;
+
+/**
+ * Ringkasan konsep lengkap. Dengan `maxLength`, deskripsi detail dipangkas agar tautan
+ * WhatsApp / /kontak tetap aman; versi salin selalu lengkap.
+ */
+export function buildConceptBrief(
+  state: WebConceptState,
+  rec: WebRecommendation,
+  { maxLength }: { maxLength?: number } = {}
+): string {
   const preset = getPreset(state.presetId);
   const theme = getTheme(state.themeId);
   const hero = heroLayouts.find((h) => h.id === state.heroLayout)!;
   const sectionList = conceptModuleList(state);
   const isApp = state.archetypeId === "webapp";
-  const usesHero = ["landing", "company", "portal"].includes(state.archetypeId);
+  const usesHero = ["landing", "company", "portal"].includes(state.archetypeId) && activeSectionIds(state).includes("hero");
+  const references = filledReferences(state);
+  const notes = state.conceptNotes.trim();
   const addons = conceptAddons.filter((a) => state.addons.includes(a.id)).map((a) => a.label);
 
   const price = rec.quote && rec.quote.discountRate > 0
     ? `${rec.priceLabel} (normal ${formatRupiah(rec.quote.normalIdr)}, hemat ${formatRupiah(rec.quote.savingsIdr)})`
     : rec.priceLabel;
 
-  return [
+  const lines = [
     `KONSEP WEBSITE: ${state.businessName.trim() || preset.sampleName}`,
     `Bidang: ${conceptFieldLabel(state)}`,
     `Kota/Wilayah: ${state.city.trim() || "-"}`,
@@ -217,7 +279,9 @@ export function buildConceptBrief(state: WebConceptState, rec: WebRecommendation
     `Tipe Website: ${getArchetype(state.archetypeId).name}`,
     `Tema Warna: ${theme.name}${state.customColor ? ` (warna utama ${state.customColor.toUpperCase()})` : ""}`,
     usesHero ? `Gaya Hero: ${hero.label}` : null,
-    `${isApp ? "Modul Dashboard" : "Seksi Terpilih"}: ${sectionList.map((s, i) => `${i + 1}. ${s}`).join("; ")}`,
+    `${isApp ? "Modul Dashboard Aktif" : "Modul Aktif"} (${sectionList.length}): ${
+      sectionList.length ? sectionList.map((s, i) => `${i + 1}. ${s}`).join("; ") : "belum ada modul aktif"
+    }`,
     `Fitur Tambahan: ${addons.length ? addons.join("; ") : "-"}`,
     `Estimasi Paket: ${rec.packageName}${
       rec.bundledAddonNames.length ? ` + ${rec.bundledAddonNames.join(" + ")}` : ""
@@ -225,9 +289,20 @@ export function buildConceptBrief(state: WebConceptState, rec: WebRecommendation
     `Estimasi Harga: ${price}`,
     `Estimasi Waktu: ${rec.sla}`,
     rec.warranty,
+    references.length
+      ? ["Website Referensi:", ...references.map((r, i) => `${i + 1}. ${r.url}${r.note ? ` — Disukai: ${r.note}` : ""}`)].join("\n")
+      : null,
   ]
     .filter((line): line is string => Boolean(line))
     .join("\n");
+
+  if (!notes) return lines;
+  const heading = "Deskripsi Konsep Detail:";
+  const full = `${lines}\n${heading}\n${notes}`;
+  if (!maxLength || full.length <= maxLength) return full;
+  const suffix = "… (deskripsi dipotong karena batas panjang pesan; sisanya bisa dikirim langsung di chat)";
+  const room = maxLength - lines.length - heading.length - suffix.length - 2;
+  return room > 40 ? `${lines}\n${heading}\n${notes.slice(0, room).trimEnd()}${suffix}` : lines;
 }
 
 export function conceptPackageParam(rec: WebRecommendation): string {
@@ -241,7 +316,7 @@ export function conceptKontakHref(state: WebConceptState, rec: WebRecommendation
   const params = new URLSearchParams({
     service: rec.isEnterprise ? "Enterprise" : "WebTech",
     package: conceptPackageParam(rec),
-    notes: buildConceptBrief(state, rec),
+    notes: buildConceptBrief(state, rec, { maxLength: LINK_BRIEF_MAX }),
   });
   return `/kontak?${params.toString()}`;
 }
@@ -250,7 +325,7 @@ export function conceptWhatsappText(state: WebConceptState, rec: WebRecommendati
   return [
     "Assalamu'alaikum Tim KaryaKita, berikut konsep website yang saya rancang di Studio Konsep Web:",
     "",
-    buildConceptBrief(state, rec),
+    buildConceptBrief(state, rec, { maxLength: LINK_BRIEF_MAX }),
     "",
     "Mohon dijadwalkan konsultasi untuk membahas konsep ini. Terima kasih.",
   ].join("\n");

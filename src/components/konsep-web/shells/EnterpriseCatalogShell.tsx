@@ -22,6 +22,7 @@ import {
   PreviewFooter,
   PreviewLogo,
   SectionTitle,
+  ShellHero,
   StandardSection,
   measureFrameWindow,
   sectionPad,
@@ -47,7 +48,7 @@ interface Product {
 }
 
 /** Shell 5 — Katalog Besar & Solusi Korporasi: pencarian lebar, filter, SKU, dan keranjang penawaran (RFQ). */
-export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, onPathChange }: ShellProps) {
+export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, onPathChange, onScrollTo }: ShellProps) {
   const base = shellBase(state);
   const { preset, ctx, t, Icon } = base;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -181,10 +182,10 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
     </label>
   );
 
-  const others = base.enabled.filter((id) => id !== "catalog");
+  const contentIds = base.enabled.filter((id) => id !== "catalog");
 
-  return (
-    <div ref={rootRef} className="kw-root relative flex-1 flex flex-col">
+  const headerEl = (
+    <React.Fragment key="header">
       {/* Bar utilitas B2B */}
       <div className={`flex items-center gap-x-5 gap-y-1 flex-wrap text-[11px] font-medium ${dm(d, "px-8 h-9", "px-4 py-2")}`} style={{ background: "var(--kw-text)", color: "var(--kw-bg)" }}>
         <span className="inline-flex items-center gap-1.5">
@@ -210,9 +211,28 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
         </div>
         {!d && <div className="px-4 pb-3">{searchBox}</div>}
       </header>
+    </React.Fragment>
+  );
 
-      {/* Katalog B2B 2 kolom */}
-      <section data-kw-section="catalog" className={dm(d, "px-8 py-7 flex gap-6 items-start", "px-4 py-5")}>
+  const heroEl = (
+    <ShellHero
+      key="hero"
+      base={base}
+      d={d}
+      layout="split"
+      badge={
+        <span className="kw-accent-soft inline-flex items-center gap-1.5 px-3 py-1 kw-btn text-[11px] font-semibold">
+          <Truck className="w-3.5 h-3.5" /> Harga khusus pembelian partai besar
+        </span>
+      }
+      primary={{ label: "Minta Penawaran Grosir", onClick: openCart }}
+      secondary={{ label: "Lihat Katalog", onClick: () => onScrollTo("catalog") }}
+    />
+  );
+
+  // Katalog B2B 2 kolom
+  const catalogEl = (
+      <section key="catalog" data-kw-section="catalog" className={dm(d, "px-8 py-7 flex gap-6 items-start", "px-4 py-5")}>
         {d ? (
           <aside className="w-56 shrink-0 kw-surface kw-card border kw-border p-4">{filterPanel}</aside>
         ) : (
@@ -272,10 +292,17 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
           {filtered.length === 0 && <p className="kw-muted text-sm text-center py-10">Tidak ada produk yang cocok dengan filter.</p>}
         </div>
       </section>
+  );
 
-      {others.map((id, i) => (
-        <EnterpriseSection key={id} id={id} base={base} d={d} alt={i % 2 === 0} onWa={wa} />
-      ))}
+  return (
+    <div ref={rootRef} className="kw-root relative flex-1 flex flex-col">
+      {base.blocks.map((id) => {
+        if (id === "header") return headerEl;
+        if (id === "hero") return heroEl;
+        if (id === "catalog") return catalogEl;
+        if (id === "form" || id === "floatwa") return null;
+        return <EnterpriseSection key={id} id={id} base={base} d={d} alt={contentIds.indexOf(id) % 2 === 0} onWa={wa} />;
+      })}
 
       <PreviewFooter base={base} d={d} logoUrl={logoUrl} />
 

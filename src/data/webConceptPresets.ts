@@ -1664,19 +1664,20 @@ export type SectionId =
   | "pricing"
   | "testimonials"
   | "faq"
-  | "location";
+  | "location"
+  | "form"
+  | "floatwa";
 
 export interface SectionModule {
   id: SectionId;
   label: string;
   /** Label menu di navigasi prototype. */
   navLabel?: string;
-  locked?: boolean;
 }
 
 export const sectionModules: SectionModule[] = [
-  { id: "header", label: "Header & Navigasi", locked: true },
-  { id: "hero", label: "Hero Banner & Tombol Utama", locked: true },
+  { id: "header", label: "Header & Navigasi" },
+  { id: "hero", label: "Hero Banner & Tombol Utama" },
   { id: "stats", label: "Angka Statistik / Pencapaian" },
   { id: "about", label: "Tentang Kami / Profil Singkat", navLabel: "Tentang" },
   { id: "catalog", label: "Katalog Produk / Daftar Layanan / Program", navLabel: "Katalog" },
@@ -1687,11 +1688,12 @@ export const sectionModules: SectionModule[] = [
   { id: "testimonials", label: "Kata Pelanggan / Testimoni", navLabel: "Testimoni" },
   { id: "faq", label: "Pertanyaan Umum (FAQ)", navLabel: "FAQ" },
   { id: "location", label: "Lokasi, Jam Operasional & Multi-Admin WhatsApp", navLabel: "Kontak" },
+  { id: "form", label: "Formulir Kontak / Pendaftaran Online" },
+  { id: "floatwa", label: "Ajakan Penutup + Tombol WhatsApp Melayang" },
 ];
 
-export const MOVABLE_SECTION_IDS: SectionId[] = sectionModules
-  .filter((s) => !s.locked)
-  .map((s) => s.id);
+/** Urutan bawaan seluruh modul halaman. */
+export const ALL_SECTION_IDS: SectionId[] = sectionModules.map((s) => s.id);
 
 export function getSectionModule(id: SectionId): SectionModule {
   return sectionModules.find((s) => s.id === id)!;
