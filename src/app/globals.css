@@ -290,3 +290,139 @@ body {
 }
 .kw-input::placeholder { color: var(--kw-muted); }
 .kw-input:focus { outline: 2px solid color-mix(in srgb, var(--kw-p) 40%, transparent); }
+
+/* ───────── Splash otomatis (pembuka & transisi antarhalaman) ───────── */
+.kk-splash-initial {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1.5rem;
+  background:
+    radial-gradient(60% 50% at 50% 38%, rgba(15, 76, 58, 0.08), transparent 70%),
+    #f8faf9;
+  animation: kk-splash-exit 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.9s forwards;
+}
+html.kk-splash-seen .kk-splash-initial {
+  display: none;
+}
+.kk-splash-initial-inner {
+  animation: kk-splash-enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes kk-splash-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+@keyframes kk-splash-exit {
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+    visibility: hidden;
+  }
+}
+
+.kk-route-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 75; /* di atas navbar & tab bar, di bawah toast & progress bar */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(248 250 249 / 0.92);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  pointer-events: none; /* tidak pernah menghalangi klik */
+  animation: kk-route-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kk-route-splash-out {
+  animation: kk-route-out 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.kk-route-splash-emblem {
+  animation:
+    kk-emblem-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both,
+    kk-emblem-pulse 0.9s ease-in-out 0.3s infinite;
+}
+.kk-route-splash-out .kk-route-splash-emblem {
+  animation: kk-emblem-exit 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes kk-route-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes kk-route-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes kk-emblem-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes kk-emblem-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.94);
+  }
+}
+@keyframes kk-emblem-exit {
+  to {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+/* ───────── Shimmer skeleton khas Apple ───────── */
+.kk-shimmer {
+  background: linear-gradient(90deg, #eef5f2 0%, #ffffff 50%, #eef5f2 100%);
+  background-size: 200% 100%;
+  box-shadow: inset 0 0 0 1px rgb(15 76 58 / 0.07);
+  animation: kk-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes kk-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.kk-fade-in {
+  animation: kk-fade-in 0.3s ease-out both;
+}
+@keyframes kk-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-shimmer {
+    animation: none;
+    background: #eef5f2;
+  }
+  .kk-splash-initial-inner,
+  .kk-route-splash-emblem,
+  .kk-route-splash-out .kk-route-splash-emblem,
+  .kk-fade-in {
+    animation: none;
+  }
+  .kk-splash-initial {
+    animation: kk-route-out 0.2s linear 0.5s forwards;
+  }
+}

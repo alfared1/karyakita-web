@@ -1,127 +1,131 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 
+/** Kunci sessionStorage: splash pembuka hanya tampil sekali per sesi tab. */
+export const SPLASH_SEEN_KEY = "kk_splash_seen";
+
+/**
+ * Dijalankan di <head> sebelum halaman tampil: bila splash pembuka sudah pernah
+ * tampil di sesi ini, sembunyikan sejak awal agar tidak berkedip.
+ */
+export const SPLASH_BOOT_SCRIPT = `try{if(sessionStorage.getItem("${SPLASH_SEEN_KEY}"))document.documentElement.classList.add("kk-splash-seen")}catch(e){}`;
+
+// Waktu (ms) — selaras dengan animasi CSS .kk-splash-initial & .kk-route-splash
+const INITIAL_TOTAL_MS = 1400; // 900 tampil + 500 fade-out
+const ROUTE_HOLD_MS = 420;
+const ROUTE_FADE_MS = 280;
+const PENDING_RESET_MS = 4000;
+
+type RoutePhase = "idle" | "in" | "out";
+
+/** Link internal yang akan memicu perpindahan halaman (bukan tab baru, hash, atau unduhan). */
+function isInternalNavClick(event: MouseEvent): boolean {
+  if (event.defaultPrevented || event.button !== 0) return false;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+  const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!anchor) return false;
+  if (anchor.target && anchor.target !== "_self") return false;
+  if (anchor.hasAttribute("download")) return false;
+  const url = new URL(anchor.href, window.location.href);
+  if (url.origin !== window.location.origin) return false;
+  return url.pathname !== window.location.pathname;
+}
+
+/** Splash pembuka (initial load) — tanpa data URL agar ikut dirender statis. */
 export function SplashScreen() {
-  const [visible, setVisible] = useState(false);
-  const [fadingOut, setFadingOut] = useState(false);
-  const [progress, setProgress] = useState(0);
-
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearTimers = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    if (fadeTimerRef.current) {
-      clearTimeout(fadeTimerRef.current);
-      fadeTimerRef.current = null;
-    }
-  }, []);
-
-  const runSplashSequence = useCallback(() => {
-    clearTimers();
-    setVisible(true);
-    setFadingOut(false);
-    setProgress(0);
-
-    const startedAt = Date.now();
-    const durationMs = 1250;
-
-    intervalRef.current = setInterval(() => {
-      const elapsed = Date.now() - startedAt;
-      const ratio = Math.min(1, elapsed / durationMs);
-      // Eased curve so progress moves smoothly from 0% to 100%
-      const easedPct = Math.min(
-        100,
-        Math.round((1 - Math.pow(1 - ratio, 2.2)) * 100)
-      );
-      setProgress(easedPct);
-
-      if (ratio >= 1) {
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current);
-          intervalRef.current = null;
-        }
-        setProgress(100);
-        setFadingOut(true);
-        fadeTimerRef.current = setTimeout(() => {
-          setVisible(false);
-          setFadingOut(false);
-        }, 280);
-      }
-    }, 24);
-  }, [clearTimers]);
+  // Markup dirender sejak server agar langsung menutup layar; durasi & fade diatur CSS
+  // sehingga tidak bergantung pada kecepatan hidrasi. Setelah selesai, elemen dilepas.
+  const [initialMounted, setInitialMounted] = useState(true);
 
   useEffect(() => {
     try {
-      const hasSeen = sessionStorage.getItem("kk_splash_seen");
-      if (!hasSeen) {
-        sessionStorage.setItem("kk_splash_seen", "1");
-        const initFrame = requestAnimationFrame(() => runSplashSequence());
-        const onReplay = () => runSplashSequence();
-        window.addEventListener("kk:replay-splash", onReplay);
-        return () => {
-          cancelAnimationFrame(initFrame);
-          window.removeEventListener("kk:replay-splash", onReplay);
-          clearTimers();
-        };
-      }
+      sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
     } catch {
-      // Abaikan jika sessionStorage tidak tersedia
+      // sessionStorage tidak tersedia — abaikan
     }
+    const t = setTimeout(() => setInitialMounted(false), INITIAL_TOTAL_MS);
+    return () => clearTimeout(t);
+  }, []);
 
-    const onReplay = () => runSplashSequence();
-    window.addEventListener("kk:replay-splash", onReplay);
-    return () => {
-      window.removeEventListener("kk:replay-splash", onReplay);
-      clearTimers();
+  if (!initialMounted) return null;
+
+  return (
+    <div className="kk-splash-initial" role="status" aria-label="Memuat KaryaKita AI">
+      <div className="kk-splash-initial-inner flex flex-col items-center text-center gap-4">
+        <div className="rounded-[22px] shadow-[0_18px_44px_rgba(15,76,58,0.28)]">
+          <BrandLogo variant="light" size={76} roundedClass="rounded-[22px]" showWordmark={false} />
+        </div>
+        <div className="space-y-1">
+          <p className="font-display text-2xl font-extrabold text-[#0F4C3A] tracking-tight">KaryaKita AI</p>
+          <p className="text-xs font-medium text-[#5F6662]">Karya Cerdas untuk Pertumbuhan Bersama</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Splash ringan saat berpindah halaman (dibungkus <Suspense> di layout). */
+export function RouteSplash() {
+  const pathname = usePathname();
+  const [phase, setPhase] = useState<RoutePhase>("idle");
+  const [runId, setRunId] = useState(0);
+  const [pendingNav, setPendingNav] = useState(false);
+  const [prevPath, setPrevPath] = useState(pathname);
+
+  // Pathname berubah: bila transisi sudah dimulai dari klik tautan, jangan ulangi;
+  // bila tidak (tombol kembali/maju, router.push), mainkan sekarang.
+  if (pathname !== prevPath) {
+    setPrevPath(pathname);
+    if (pendingNav) {
+      setPendingNav(false);
+    } else {
+      setPhase("in");
+      setRunId((n) => n + 1);
+    }
+  }
+
+  // Mulai transisi tepat saat tautan internal diklik agar terasa instan.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (!isInternalNavClick(event)) return;
+      setPendingNav(true);
+      setPhase("in");
+      setRunId((n) => n + 1);
     };
-  }, [clearTimers, runSplashSequence]);
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
 
-  if (!visible) return null;
+  useEffect(() => {
+    if (runId === 0) return;
+    const hold = setTimeout(() => setPhase("out"), ROUTE_HOLD_MS);
+    const done = setTimeout(() => setPhase("idle"), ROUTE_HOLD_MS + ROUTE_FADE_MS);
+    return () => {
+      clearTimeout(hold);
+      clearTimeout(done);
+    };
+  }, [runId]);
+
+  // Navigasi yang dibatalkan tidak boleh membuat transisi berikutnya terlewat.
+  useEffect(() => {
+    if (!pendingNav) return;
+    const t = setTimeout(() => setPendingNav(false), PENDING_RESET_MS);
+    return () => clearTimeout(t);
+  }, [pendingNav]);
+
+  if (phase === "idle") return null;
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center px-6 karyakita-green-aurora transition-all duration-300 ${
-        fadingOut ? "opacity-0 scale-[1.03] pointer-events-none" : "opacity-100 scale-100"
-      }`}
-      aria-label="Memuat KaryaKita AI"
+      key={runId}
+      aria-hidden="true"
+      className={`kk-route-splash ${phase === "out" ? "kk-route-splash-out" : ""}`}
     >
-      <div className="flex flex-col items-center text-center max-w-xs w-full space-y-5">
-        <div className="animate-logo-morph shadow-xl rounded-[22px]">
-          <BrandLogo
-            variant="light"
-            size={76}
-            roundedClass="rounded-[22px]"
-            showWordmark={false}
-          />
-        </div>
-
-        <div className="space-y-1">
-          <h1 className="font-display text-2xl font-extrabold text-[#0F4C3A] tracking-tight">
-            KaryaKita
-          </h1>
-          <p className="text-xs font-medium text-[#5F6662]">
-            Karya Cerdas untuk Pertumbuhan Bersama
-          </p>
-        </div>
-
-        <div className="w-full space-y-2 pt-1">
-          <div className="w-full h-1.5 rounded-full bg-[#0F4C3A]/10 overflow-hidden">
-            <div
-              className="h-full rounded-full btn-emerald-grad transition-[width] duration-75 ease-out"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[#5F6662] tabular-nums">
-            <span>Menyiapkan Studio</span>
-            <span className="text-[#0F4C3A] font-bold">{progress}%</span>
-          </div>
-        </div>
+      <div className="kk-route-splash-emblem rounded-[18px] shadow-[0_12px_32px_rgba(15,76,58,0.22)]">
+        <BrandLogo variant="light" size={56} roundedClass="rounded-[18px]" showWordmark={false} />
       </div>
     </div>
   );

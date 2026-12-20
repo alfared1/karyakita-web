@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/ToastProvider";
-import { SplashScreen } from "@/components/layout/SplashScreen";
+import { RouteSplash, SPLASH_BOOT_SCRIPT, SplashScreen } from "@/components/layout/SplashScreen";
 import { TopProgressBar } from "@/components/layout/TopProgressBar";
 import { Navbar } from "@/components/layout/Navbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -97,8 +97,10 @@ export default function RootLayout({
     <html
       lang="id"
       className={`${plusJakartaSans.variable} ${inter.variable} scroll-smooth`}
+      suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -107,6 +109,9 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col karyakita-green-aurora text-[#1D1D1F] antialiased pb-0">
         <ToastProvider>
           <SplashScreen />
+          <Suspense fallback={null}>
+            <RouteSplash />
+          </Suspense>
           <Suspense fallback={null}>
             <TopProgressBar />
           </Suspense>

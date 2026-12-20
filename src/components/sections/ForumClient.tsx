@@ -284,7 +284,7 @@ export function ForumClient({
   };
 
   return (
-    <div className="space-y-5 animate-page-enter">
+    <div className="space-y-5 kk-fade-in">
       {/* Header + CTA */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
