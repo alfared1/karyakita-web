@@ -19,7 +19,8 @@ export function LayananClient() {
         {servicesCatalog.map((service) => (
           <article
             key={service.id}
-            className={`rail-item w-[310px] sm:w-[350px] glass-card glass-card-hover rounded-[24px] p-6 flex flex-col justify-between transition-all ${
+            id={service.id}
+            className={`scroll-mt-[90px] rail-item w-[310px] sm:w-[350px] glass-card glass-card-hover rounded-[24px] p-6 flex flex-col justify-between transition-all ${
               service.isFeatured
                 ? "ring-1 ring-[#0F4C3A]/30 bg-white/85"
                 : ""

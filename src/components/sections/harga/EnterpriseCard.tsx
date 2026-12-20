@@ -36,8 +36,9 @@ const WHATSAPP_HREF = whatsappHref(
 export function EnterpriseCard() {
   return (
     <section
+      id="enterprise"
       aria-labelledby="enterprise-title"
-      className="rounded-3xl border border-white/15 bg-gradient-to-br from-[#0F4C3A] to-[#0A3629] p-6 sm:p-8 md:p-10 text-white shadow-md overflow-hidden"
+      className="scroll-mt-[90px] rounded-3xl border border-white/15 bg-gradient-to-br from-[#0F4C3A] to-[#0A3629] p-6 sm:p-8 md:p-10 text-white shadow-md overflow-hidden"
     >
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-8 lg:gap-10 items-center">
         {/* Kolom kiri: positioning & cakupan */}

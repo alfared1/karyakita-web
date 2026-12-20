@@ -198,7 +198,7 @@ export function KonsepWebStudio() {
   return (
     <div ref={studioRef} className="space-y-4">
       {/* Mobile: toggle lengket Atur Konsep | Lihat Prototype */}
-      <div className="lg:hidden sticky top-[76px] z-30">
+      <div className="lg:hidden sticky top-[70px] z-30">
         <div
           role="tablist"
           aria-label="Tampilan studio"

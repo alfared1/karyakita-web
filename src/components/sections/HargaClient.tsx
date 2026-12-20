@@ -143,6 +143,17 @@ export function HargaClient() {
       scrollToMode("satuan");
   }, [unitParam, scrollToMode]);
 
+  // Tautan langsung /harga#enterprise atau #bundle-builder: konten katalog baru
+  // muncul setelah hidrasi, jadi gulir ulang ke anchor-nya sekali.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const t = window.setTimeout(() => {
+      document.getElementById(decodeURIComponent(id))?.scrollIntoView({ block: "start" });
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, []);
+
   // Sorot segmen sesuai seksi yang sedang terlihat.
   useEffect(() => {
     const entries = (Object.keys(SECTION_IDS) as Mode[])
@@ -386,6 +397,7 @@ export function HargaClient() {
 
       {/* 4. Interactive Bundle Builder */}
       <section id={SECTION_IDS.rakit} aria-label="Rakit paket sendiri" className="scroll-mt-[90px]">
+        <span id="bundle-builder" aria-hidden="true" className="block scroll-mt-[90px]" />
         <BundleBuilder selection={selection} onSelectionChange={setSelection} />
       </section>
 

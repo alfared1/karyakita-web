@@ -440,3 +440,12 @@ html.kk-splash-seen .kk-splash-initial {
 @media (prefers-reduced-motion: reduce) {
   .kw-shell-enter, .kw-fade, .kw-pop, .kw-slide-right, .kw-slide-left { animation: none; }
 }
+
+/* Navigasi global — drawer layar penuh ponsel */
+.kk-drawer-in { animation: kk-drawer-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes kk-drawer-in { from { opacity: 0; transform: translateY(-14px); } }
+/* AI Academy — modal & lembar bawah */
+.kk-modal-in { animation: kw-pop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .kk-drawer-in, .kk-modal-in { animation: none; }
+}

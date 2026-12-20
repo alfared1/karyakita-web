@@ -27,7 +27,7 @@ const SECONDARY_LINKS = [
   { label: "Forum Diskusi", href: "/forum" },
   { label: "FAQ", href: "/faq" },
   { label: "Tentang Kami", href: "/tentang" },
-  { label: "AI Academy", href: "/daftar/ai-academy" },
+  { label: "AI Academy", href: "/ai-academy" },
   { label: "Hubungi Kami", href: "/kontak" },
 ];
 
@@ -40,7 +40,7 @@ export function SiteFooter() {
 
   return (
     // pb-28 di bawah lg: ruang untuk navbar kapsul mengambang (lg:hidden).
-    <footer className="mt-10 border-t border-white/15 footer-emerald-radial text-white pb-28 lg:pb-0">
+    <footer className="mt-10 border-t border-white/15 footer-emerald-radial text-white pb-28 md:pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-0 lg:pb-10">
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-8 lg:gap-8">
           {/* Brand & Commitment */}

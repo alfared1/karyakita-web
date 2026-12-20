@@ -13,7 +13,7 @@ const HASH_ROUTE_MAP: Record<string, string> = {
   "#tentang": "/tentang",
   "#tim": "/tentang",
   "#kontak": "/kontak",
-  "#academy": "/daftar/ai-academy",
+  "#academy": "/ai-academy",
 };
 
 export function HashRedirector() {
