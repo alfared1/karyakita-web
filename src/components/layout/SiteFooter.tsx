@@ -39,11 +39,12 @@ export function SiteFooter() {
   }
 
   return (
-    <footer className="mt-10 border-t border-white/15 footer-emerald-radial text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
+    // pb-28 di bawah lg: ruang untuk navbar kapsul mengambang (lg:hidden).
+    <footer className="mt-10 border-t border-white/15 footer-emerald-radial text-white pb-28 lg:pb-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-0 lg:pb-10">
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-8 lg:gap-8">
           {/* Brand & Commitment */}
-          <div className="lg:col-span-4 space-y-3.5">
+          <div className="col-span-2 lg:col-span-4 space-y-3.5">
             <Link href="/" prefetch={true} className="inline-flex items-center">
               <BrandLogo variant="dark" size={34} roundedClass="rounded-[10px]" />
             </Link>
@@ -65,11 +66,11 @@ export function SiteFooter() {
           </div>
 
           {/* Primary Navigation */}
-          <div className="lg:col-span-2 space-y-3">
+          <div className="col-span-1 lg:col-span-2 space-y-3 min-w-0">
             <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-white">
               Solusi &amp; Karya
             </p>
-            <ul className="space-y-2">
+            <ul className="space-y-2.5 lg:space-y-2">
               {PRIMARY_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -85,11 +86,11 @@ export function SiteFooter() {
           </div>
 
           {/* Ecosystem Navigation */}
-          <div className="lg:col-span-3 space-y-3">
+          <div className="col-span-1 lg:col-span-3 space-y-3 min-w-0">
             <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-white">
               Komunitas &amp; Edukasi
             </p>
-            <ul className="space-y-2">
+            <ul className="space-y-2.5 lg:space-y-2">
               {SECONDARY_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -105,7 +106,7 @@ export function SiteFooter() {
           </div>
 
           {/* Contact */}
-          <div className="lg:col-span-3 space-y-3">
+          <div className="col-span-2 lg:col-span-3 space-y-3">
             <p className="font-display text-xs font-bold uppercase tracking-[0.06em] text-white">
               Studio &amp; Kontak
             </p>
