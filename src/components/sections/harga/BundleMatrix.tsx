@@ -51,12 +51,16 @@ export function BundleCard({
           </span>
         </div>
 
-        <h3 className="font-display text-base font-bold text-[#1D1D1F] leading-snug line-clamp-2 min-h-[3rem] mt-4">
-          {preset.title}
-        </h3>
-        <p className="text-xs italic text-[#5F6662] min-h-[16px]">
-          {preset.alias ?? ""}
-        </p>
+        {/* Judul + alias dalam satu blok bertinggi tetap: sisa ruang jatuh
+            di bawah alias, bukan di antara judul dan alias. */}
+        <div className="mt-4 min-h-[4.25rem]">
+          <h3 className="font-display text-base font-bold text-[#1D1D1F] leading-snug line-clamp-2">
+            {preset.title}
+          </h3>
+          {preset.alias && (
+            <p className="text-xs italic text-[#5F6662] mt-0.5">{preset.alias}</p>
+          )}
+        </div>
 
         {!compact && (
           <ul className="mt-4 space-y-1.5">
