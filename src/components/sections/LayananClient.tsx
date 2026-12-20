@@ -7,6 +7,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { servicesCatalog, type ServiceCatalogItem } from "@/data/services";
 import { HorizontalRail } from "@/components/ui/HorizontalRail";
 import { GlassModal } from "@/components/ui/GlassModal";
+import { RancangWebBanner } from "@/components/konsep-web/RancangWebBanner";
 
 export function LayananClient() {
   const [selectedService, setSelectedService] =
@@ -93,6 +94,11 @@ export function LayananClient() {
         ))}
       </HorizontalRail>
 
+      <RancangWebBanner
+        title="Rancang Web: lihat gambaran website Anda dulu"
+        description="Pilih bidang usaha, tema, dan fitur, lalu lihat prototipe live beserta estimasi paket WebTech."
+      />
+
       {/* Detail GlassModal */}
       <GlassModal
         isOpen={Boolean(selectedService)}
@@ -146,6 +152,18 @@ export function LayananClient() {
                 {selectedService.recommendedFor}
               </p>
             </div>
+
+            {selectedService.id === "webtech" && (
+              <Link
+                href="/konsep-web"
+                prefetch={true}
+                onClick={() => setSelectedService(null)}
+                className="flex items-center justify-between gap-3 rounded-2xl bg-[#0F4C3A]/[0.05] border border-[#0F4C3A]/15 px-4 py-3 text-xs font-semibold text-[#0F4C3A] apple-press"
+              >
+                Rancang Web: simulasikan website Anda & lihat prototipenya
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </Link>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
               <Link

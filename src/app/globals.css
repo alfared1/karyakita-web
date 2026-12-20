@@ -230,3 +230,63 @@ body {
   --pg-rejected-text: #991B1B;
   --pg-rejected-border: #F87171;
 }
+
+/* ── Studio Konsep Web: kelas tema prototype (variabel dari themeStyle) ── */
+.kw-root {
+  background: var(--kw-bg);
+  color: var(--kw-text);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+.kw-surface { background: var(--kw-surface); }
+.kw-bg { background: var(--kw-bg); }
+.kw-border { border-color: var(--kw-border); }
+.kw-muted { color: var(--kw-muted); }
+.kw-text { color: var(--kw-text); }
+.kw-primary { background: var(--kw-p); color: var(--kw-p-fg); }
+.kw-primary-text { color: var(--kw-p); }
+.kw-accent-text { color: var(--kw-a); }
+.kw-soft { background: color-mix(in srgb, var(--kw-p) 10%, transparent); }
+.kw-accent-soft {
+  background: color-mix(in srgb, var(--kw-a) 14%, transparent);
+  color: var(--kw-a);
+}
+.kw-outline {
+  border: 1px solid color-mix(in srgb, var(--kw-p) 45%, transparent);
+  color: var(--kw-p);
+}
+.kw-btn { border-radius: var(--kw-r-btn); }
+.kw-card { border-radius: var(--kw-r-card); }
+.kw-head {
+  font-family: var(--kw-font-head);
+  letter-spacing: var(--kw-head-track);
+}
+.kw-ring { box-shadow: 0 0 0 2px var(--kw-p); }
+.kw-grad {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kw-p) 92%, #000) 0%,
+    color-mix(in srgb, var(--kw-p) 70%, var(--kw-a)) 100%
+  );
+  color: var(--kw-p-fg);
+}
+.kw-grad-soft {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kw-p) 16%, var(--kw-surface)) 0%,
+    color-mix(in srgb, var(--kw-a) 14%, var(--kw-surface)) 100%
+  );
+}
+.kw-map {
+  background-color: color-mix(in srgb, var(--kw-p) 6%, var(--kw-surface));
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--kw-p) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--kw-p) 12%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.kw-input {
+  background: var(--kw-surface);
+  border: 1px solid var(--kw-border);
+  color: var(--kw-text);
+}
+.kw-input::placeholder { color: var(--kw-muted); }
+.kw-input:focus { outline: 2px solid color-mix(in srgb, var(--kw-p) 40%, transparent); }

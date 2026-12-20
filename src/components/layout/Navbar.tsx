@@ -6,10 +6,11 @@ import { usePathname } from "next/navigation";
 import { RotateCcw, MessageCircle } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 
-const DESKTOP_NAV_ITEMS = [
+const DESKTOP_NAV_ITEMS: { label: string; href: string; xlOnly?: boolean }[] = [
   { label: "Beranda", href: "/" },
   { label: "Layanan", href: "/layanan" },
   { label: "Harga", href: "/harga" },
+  { label: "Rancang Web", href: "/konsep-web", xlOnly: true },
   { label: "Portofolio", href: "/portofolio" },
   { label: "Cara Kerja", href: "/cara-kerja" },
   { label: "Forum", href: "/forum" },
@@ -60,7 +61,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 prefetch={true}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap apple-press ${
+                className={`${item.xlOnly ? "hidden xl:inline" : ""} px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap apple-press ${
                   isActive
                     ? "bg-white text-[#0F4C3A] shadow-sm"
                     : "text-[#5F6662] hover:text-[#1D1D1F]"

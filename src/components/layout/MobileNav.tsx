@@ -16,10 +16,24 @@ import {
   Users,
   PhoneCall,
   GraduationCap,
+  LayoutTemplate,
 } from "lucide-react";
 import { isStandaloneRoute } from "@/components/layout/Navbar";
 
-const MORE_SHEET_ITEMS = [
+const MORE_SHEET_ITEMS: {
+  label: string;
+  href: string;
+  icon: typeof Briefcase;
+  desc: string;
+  featured?: boolean;
+}[] = [
+  {
+    label: "Rancang Web",
+    href: "/konsep-web",
+    icon: LayoutTemplate,
+    desc: "Simulasi & lihat prototype website Anda",
+    featured: true,
+  },
   { label: "Layanan", href: "/layanan", icon: Briefcase, desc: "6 kapabilitas studio" },
   { label: "Cara Kerja", href: "/cara-kerja", icon: GitMerge, desc: "4 langkah akad jelas" },
   { label: "FAQ", href: "/faq", icon: HelpCircle, desc: "Tanya jawab penting" },
@@ -28,7 +42,7 @@ const MORE_SHEET_ITEMS = [
   { label: "AI Academy", href: "/daftar/ai-academy", icon: GraduationCap, desc: "Jadwal & tiket kelas" },
 ];
 
-const MENU_ROUTES = ["/layanan", "/cara-kerja", "/faq", "/tentang", "/kontak"];
+const MENU_ROUTES = ["/layanan", "/cara-kerja", "/faq", "/tentang", "/kontak", "/konsep-web"];
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -109,7 +123,7 @@ export function MobileNav() {
                     href={item.href}
                     prefetch={true}
                     onClick={() => setSheetOpen(false)}
-                    className={`p-3.5 rounded-2xl border flex items-start gap-2.5 apple-press transition ${
+                    className={`${item.featured ? "col-span-2" : ""} p-3.5 rounded-2xl border flex items-start gap-2.5 apple-press transition ${
                       active
                         ? "bg-[#E8F5EF] border-[#0F4C3A]/30 text-[#0F4C3A]"
                         : "bg-[#F8FAF9] border-[#0F4C3A]/10 text-[#1D1D1F]"

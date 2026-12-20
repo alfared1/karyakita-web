@@ -22,6 +22,7 @@ import { HorizontalRail } from "@/components/ui/HorizontalRail";
 import { PackageCard, PackageRow } from "./harga/PackageCard";
 import { BundleCard, BundleMatrix } from "./harga/BundleMatrix";
 import { BundleBuilder } from "./harga/BundleBuilder";
+import { RancangWebBanner } from "@/components/konsep-web/RancangWebBanner";
 import { WarrantyBlock } from "./harga/WarrantyBlock";
 import { EnterpriseCard } from "./harga/EnterpriseCard";
 import {
@@ -351,6 +352,13 @@ export function HargaClient() {
             ]}
           />
         </div>
+
+        {(filter === "all" || filter === "webtech") && (
+          <RancangWebBanner
+            title="Belum yakin paket WebTech yang cocok?"
+            description="Simulasikan website Anda di Studio Konsep Web, lihat prototipenya, dan dapatkan rekomendasi paket otomatis."
+          />
+        )}
 
         {view === "grid" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-5 lg:gap-6">

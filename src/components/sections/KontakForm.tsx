@@ -20,6 +20,7 @@ export function KontakForm() {
   const SERVICE_ALIASES: Record<string, string> = { bundling: "bundle", enterprise: "kustom" };
   const serviceParam = SERVICE_ALIASES[rawService] ?? rawService;
   const packageParam = searchParams.get("package") ?? "";
+  const notesParam = (searchParams.get("notes") ?? "").slice(0, 2000);
   const { showToast } = useToast();
 
   const initialService = SERVICE_OPTIONS.some((o) => o.value === serviceParam)
@@ -30,7 +31,9 @@ export function KontakForm() {
   const [whatsapp, setWhatsapp] = useState("");
   const [service, setService] = useState(initialService);
   const [notes, setNotes] = useState(() =>
-    packageParam
+    notesParam
+      ? notesParam
+      : packageParam
       ? `Halo Tim KaryaKita, saya tertarik memesan paket "${packageParam}". Mohon informasi alur diskusi dan jadwal terdekat.`
       : ""
   );
