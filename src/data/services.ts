@@ -149,7 +149,7 @@ export const servicesCatalog: ServiceCatalogItem[] = [
     id: "kustom",
     name: "Penawaran Kustom",
     categoryLabel: "Kolaborasi B2B & Institusi",
-    priceStart: "Sesuai Ruang Lingkup",
+    priceStart: "Enterprise Mulai Rp12 Jt",
     accentColor: "#B45309",
     logoPath: "/images/logos/service-ecosystem.png",
     logoAlt: "Logo KaryaKita Penawaran Kustom",

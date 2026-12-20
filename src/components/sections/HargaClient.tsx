@@ -23,6 +23,7 @@ import { PackageCard, PackageRow } from "./harga/PackageCard";
 import { BundleCard, BundleMatrix } from "./harga/BundleMatrix";
 import { BundleBuilder } from "./harga/BundleBuilder";
 import { WarrantyBlock } from "./harga/WarrantyBlock";
+import { EnterpriseCard } from "./harga/EnterpriseCard";
 import {
   PriceText,
   SectionHeading,
@@ -354,7 +355,10 @@ export function HargaClient() {
         <BundleMatrix onCustomize={loadIntoBuilder} />
       </section>
 
-      {/* 6. Garansi + Zakat */}
+      {/* 6. Jalur Enterprise & Korporasi */}
+      <EnterpriseCard />
+
+      {/* 7. Garansi + Zakat */}
       <section aria-label="Garansi dan komitmen zakat" className="space-y-5">
         <WarrantyBlock />
 

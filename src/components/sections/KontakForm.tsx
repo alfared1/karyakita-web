@@ -16,7 +16,9 @@ const SERVICE_OPTIONS = [
 export function KontakForm() {
   const searchParams = useSearchParams();
   const rawService = (searchParams.get("service") ?? "").toLowerCase();
-  const serviceParam = rawService === "bundling" ? "bundle" : rawService;
+  // Alias dari tombol /harga: "Bundling" → bundle, "Enterprise" → Penawaran Kustom (B2B & Institusi).
+  const SERVICE_ALIASES: Record<string, string> = { bundling: "bundle", enterprise: "kustom" };
+  const serviceParam = SERVICE_ALIASES[rawService] ?? rawService;
   const packageParam = searchParams.get("package") ?? "";
   const { showToast } = useToast();
 
