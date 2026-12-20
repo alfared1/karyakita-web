@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import { BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
-import { buildWhatsAppUrl } from "@/config/contacts";
+import { buildWhatsAppUrl, OFFICIAL_WA } from "@/config/contacts";
 import { PaymentMethodPicker, CancelPaymentButton } from "@/components/payment-gate";
 import { PaymentMethodCode } from "@/config/payment-methods";
 import { formatDeadlineWib } from "@/lib/payment/expiry";
@@ -459,7 +459,7 @@ function OrderFormContent() {
               className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-bold bg-[#0F4C3A] hover:bg-[#1A6B52] text-white shadow-md flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-4 h-4 text-[#FCD34D]" />
-              <span>Bayar &amp; Hubungi WhatsApp Resmi (+62 852-1564-5719)</span>
+              <span>Bayar &amp; Hubungi WhatsApp Resmi ({OFFICIAL_WA.display})</span>
             </a>
 
             <Link

@@ -1,3 +1,5 @@
+import { OFFICIAL_WA } from "../config/contacts";
+
 // Alur pemesanan & pengerjaan end-to-end untuk /cara-kerja.
 
 export interface WorkflowAction {
@@ -35,7 +37,7 @@ export const workflowSteps: WorkflowStep[] = [
     title: "Diskusi Singkat & Kesepakatan Tertulis",
     badge: "Konsultasi awal gratis",
     summary:
-      "Kirim kebutuhan Anda lewat halaman Kontak atau WhatsApp +62 852-1564-5719. Tim kami menyusun rincian hasil kerja, jadwal selesai, dan total biaya secara tertulis sebelum proyek dimulai.",
+      "Kirim kebutuhan Anda lewat halaman Kontak atau WhatsApp " + OFFICIAL_WA.display + ". Tim kami menyusun rincian hasil kerja, jadwal selesai, dan total biaya secara tertulis sebelum proyek dimulai.",
     points: ["Rincian hasil kerja & kuota revisi", "Jadwal selesai & total biaya tertulis"],
     actions: [{ label: "Hubungi Kami", href: "/kontak" }],
   },

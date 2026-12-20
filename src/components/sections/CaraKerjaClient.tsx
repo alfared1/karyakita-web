@@ -4,7 +4,7 @@ import { ArrowRight, CircleCheck, LayoutTemplate, MessageCircle, Tag } from "luc
 import { workflowSteps } from "@/data/workflow";
 import { WarrantyBlock } from "@/components/sections/harga/WarrantyBlock";
 import { PaymentMethods } from "@/components/sections/cara-kerja/PaymentMethods";
-import { contacts } from "@/config/contacts";
+import { contacts, OFFICIAL_WA } from "@/config/contacts";
 
 const ACTION_ICONS: Record<string, typeof Tag> = {
   "/harga": Tag,
@@ -108,7 +108,7 @@ export function CaraKerjaClient() {
                         className="min-h-[38px] px-3.5 rounded-full bg-white hover:bg-[#0F4C3A]/[0.04] border border-[#0F4C3A]/15 text-[#0F4C3A] text-xs font-semibold inline-flex items-center gap-1.5 apple-press tabular-nums"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        +62 852-1564-5719
+                        {OFFICIAL_WA.display}
                       </a>
                     )}
                   </div>

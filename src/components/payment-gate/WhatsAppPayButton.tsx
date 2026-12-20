@@ -8,7 +8,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { formatRupiah } from "@/types/payment-gate";
-import { buildWhatsAppUrl } from "@/config/contacts";
+import { buildWhatsAppUrl, OFFICIAL_WA } from "@/config/contacts";
 
 interface WhatsAppPayButtonProps {
   orderCode?: string;
@@ -71,7 +71,7 @@ export function WhatsAppPayButton({
     label ||
     (amountIdr
       ? `Bayar & Hubungi WhatsApp Resmi (${formatRupiah(amountIdr)})`
-      : "Bayar & Hubungi WhatsApp Resmi (+62 852-1564-5719)");
+      : `Bayar & Hubungi WhatsApp Resmi (${OFFICIAL_WA.display})`);
 
   return (
     <div className={`space-y-3 ${className}`}>
@@ -90,7 +90,7 @@ export function WhatsAppPayButton({
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           <span>
             Pembayaran &amp; konfirmasi langsung ke WhatsApp Resmi Studio (
-            <b className="font-mono">+62 852-1564-5719</b>) · Bebas Riba
+            <b className="font-mono">{OFFICIAL_WA.display}</b>) · Bebas Riba
           </span>
         </span>
       </div>

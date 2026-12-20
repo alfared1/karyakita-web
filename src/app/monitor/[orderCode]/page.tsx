@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import { formatRupiah } from "@/types/payment-gate";
+import { OFFICIAL_WA } from "@/config/contacts";
 
 interface MonitorTask {
   id: string;
@@ -688,7 +689,7 @@ function ProjectMonitoringContent({
 
               <div className="space-y-2 pt-1">
                 <a
-                  href={`https://wa.me/6285215645719?text=${encodeURIComponent(
+                  href={`https://wa.me/${OFFICIAL_WA.number}?text=${encodeURIComponent(
                     `Halo tim KaryaKita Studio, saya ${data.customerName} ingin berkonsultasi mengenai progres pesanan *${data.orderCode}*.`
                   )}`}
                   target="_blank"

@@ -1,3 +1,18 @@
+/**
+ * Nomor WhatsApp Bisnis resmi KaryaKita — satu-satunya sumber nomor di seluruh situs.
+ * Ganti di sini saja bila nomor berubah.
+ */
+export const OFFICIAL_WA = {
+  /** Untuk tautan wa.me / api.whatsapp.com. */
+  number: "6285659506628",
+  /** Untuk tel:, metadata, & JSON-LD. */
+  e164: "+6285659506628",
+  /** Format tampilan UI. */
+  display: "+62 856-5950-6628",
+  /** Format lokal berawalan 08. */
+  local: "0856-5950-6628",
+} as const;
+
 export interface TeamRepresentative {
   id: string;
   name: string;
@@ -21,7 +36,7 @@ export interface ContactConfig {
 
 // Konfigurasi terpusat jalur kontak & pendaftaran KaryaKita
 export const contacts: ContactConfig = {
-  whatsappB2BNumber: "6285215645719", // Hotline Resmi Studio & AI Chatbot (+62 852-1564-5719)
+  whatsappB2BNumber: OFFICIAL_WA.number, // WhatsApp Bisnis Resmi KaryaKita
   academyRegistrationUrl: "https://karyakita-ai.vercel.app/daftar/ai-academy",
   officialEmail: "", // Dikosongkan sesuai instruksi
   socials: {
@@ -35,7 +50,7 @@ export const contacts: ContactConfig = {
       name: "Syauqi Muhammad Al Fatih",
       role: "CEO / CTO & Kepala AI R&D",
       unit: "KaryaKita WebTech & AI Academy",
-      phone: "6285215645719",
+      phone: OFFICIAL_WA.number,
       expertise: "Konsultasi Web Next.js, Custom Web App, & Workshop AI",
     },
     {
@@ -43,7 +58,7 @@ export const contacts: ContactConfig = {
       name: "Hilwa Mufida",
       role: "COO & Head of Project Management",
       unit: "Operasional Studio & SLA Pengerjaan",
-      phone: "6285215645719",
+      phone: OFFICIAL_WA.number,
       expertise: "Timeline Proyek, Manajemen Tugas, & Standar Kualitas (Itqan)",
     },
     {
@@ -51,7 +66,7 @@ export const contacts: ContactConfig = {
       name: "Ilham Akbar",
       role: "CBDO & Chief Data Officer",
       unit: "KaryaKita Assist & Data",
-      phone: "6285215645719",
+      phone: OFFICIAL_WA.number,
       expertise: "Kemitraan B2B, Olah Data Statistik SPSS, SOP & Pitch Deck",
     },
     {
@@ -59,7 +74,7 @@ export const contacts: ContactConfig = {
       name: "Ahmad Maulana (Joe)",
       role: "Creative Director",
       unit: "KaryaKita Design",
-      phone: "6285215645719",
+      phone: OFFICIAL_WA.number,
       expertise: "Brand Identity, Desain Logo, Guideline & Prototype UI/UX",
     },
     {
@@ -67,7 +82,7 @@ export const contacts: ContactConfig = {
       name: "Syarah Fauziah",
       role: "Chief Marketing Officer (CMO)",
       unit: "KaryaKita Media & Affiliate",
-      phone: "6285215645719",
+      phone: OFFICIAL_WA.number,
       expertise: "Strategi Konten Video TikTok/Reels & Affiliate Co-Selling",
     },
     {
@@ -75,14 +90,14 @@ export const contacts: ContactConfig = {
       name: "Novita Rani",
       role: "Chief Financial Officer (CFO)",
       unit: "Keuangan Syariah & Payment Gate",
-      phone: "6285215645719",
+      phone: OFFICIAL_WA.number,
       expertise: "Verifikasi Mutasi BSI, Akad Syariah DP 50%, & Faktur Resmi",
     },
   ],
 };
 
 export function buildWhatsAppUrl(unitName?: string, customGreeting?: string): string {
-  const cleanNumber = (contacts.whatsappB2BNumber || "6285215645719").replace(/\D/g, "");
+  const cleanNumber = (contacts.whatsappB2BNumber || OFFICIAL_WA.number).replace(/\D/g, "");
   if (customGreeting) {
     return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(customGreeting)}`;
   }
@@ -93,7 +108,7 @@ export function buildWhatsAppUrl(unitName?: string, customGreeting?: string): st
 }
 
 export function buildRepWhatsAppUrl(rep: TeamRepresentative): string {
-  const cleanNumber = (rep.phone || contacts.whatsappB2BNumber || "6285215645719").replace(/\D/g, "");
+  const cleanNumber = (rep.phone || contacts.whatsappB2BNumber || OFFICIAL_WA.number).replace(/\D/g, "");
   const greeting = `Halo Kak ${rep.name} (${rep.role} KaryaKita), saya ingin berkonsultasi mengenai ${rep.unit}.`;
   return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(greeting)}`;
 }

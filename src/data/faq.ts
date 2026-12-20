@@ -1,3 +1,5 @@
+import { OFFICIAL_WA } from "../config/contacts";
+
 export type FaqCategory =
   | "Layanan & Harga"
   | "Proses & Akad"
@@ -65,7 +67,7 @@ export const faqData: FaqItem[] = [
     category: "Proses & Akad",
     question: "Ke mana saya membayar, dan bagaimana cara konfirmasinya?",
     answer:
-      "Proyek jasa dibayar bertahap (DP 50% di awal, pelunasan 50% setelah serah terima) hanya ke rekening resmi Bank Syariah Indonesia (BSI) 7350300672 a.n. Syauqi Muhammad Al Fatih, lalu bukti transfer dikonfirmasi via WhatsApp +62 852-1564-5719. Kelas Publik AI Academy dibayar lunas melalui tautan Mayar resmi. Panduan lengkapnya ada di halaman Cara Kerja.",
+      "Proyek jasa dibayar bertahap (DP 50% di awal, pelunasan 50% setelah serah terima) hanya ke rekening resmi Bank Syariah Indonesia (BSI) 7350300672 a.n. Syauqi Muhammad Al Fatih, lalu bukti transfer dikonfirmasi via WhatsApp " + OFFICIAL_WA.display + ". Kelas Publik AI Academy dibayar lunas melalui tautan Mayar resmi. Panduan lengkapnya ada di halaman Cara Kerja.",
   },
   {
     id: "faq-7",

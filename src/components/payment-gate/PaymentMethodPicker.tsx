@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { MessageCircle, ShieldCheck } from "lucide-react";
 import { PaymentMethodCode } from "@/config/payment-methods";
 import { formatRupiah } from "@/types/payment-gate";
+import { OFFICIAL_WA } from "@/config/contacts";
 
 interface PaymentMethodPickerProps {
   value: PaymentMethodCode;
@@ -41,7 +42,7 @@ export function PaymentMethodPicker({
           </div>
           <div>
             <p className="font-bold text-[#1F2937]">
-              WhatsApp Resmi KaryaKita (+62 852-1564-5719)
+              WhatsApp Resmi KaryaKita ({OFFICIAL_WA.display})
             </p>
             <p className="text-[11px] text-[#4B5563]">
               Detail invoice &amp; pembayaran langsung dipandu admin resmi via chat WhatsApp (Akad Syariah, Bebas Riba).

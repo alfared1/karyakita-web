@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { isStandaloneRoute } from "@/components/layout/Navbar";
-import { contacts } from "@/config/contacts";
+import { contacts, OFFICIAL_WA } from "@/config/contacts";
 
 const PRIMARY_LINKS = [
   { label: "Beranda", href: "/" },
@@ -126,7 +126,7 @@ export function SiteFooter() {
                 className="inline-flex items-center gap-1.5 text-white hover:text-emerald-200 font-semibold hover:underline pt-0.5 tabular-nums transition-colors"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-emerald-200" />
-                +62 852-1564-5719
+                {OFFICIAL_WA.display}
                 <ArrowUpRight className="w-3 h-3" />
               </a>
             </div>

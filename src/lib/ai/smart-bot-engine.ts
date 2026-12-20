@@ -8,6 +8,7 @@
  */
 
 import { BOT_PERSONA, isHumanHandoverRequested } from "../../config/bot-persona";
+import { OFFICIAL_WA } from "../../config/contacts";
 
 export interface IntentMatch {
   intent: string;
@@ -203,7 +204,7 @@ Halo ${nameTag}! Untuk menjamin transparansi akad dan kemudahan layanan, alur pe
    👉 https://karyakita-ai.vercel.app/order
    Pilih unit layanan (*WebTech, Design, Assist & Data, Media, atau Bundling*) untuk membuat kode tiket pesanan Anda.
 2️⃣ *Pembayaran & Akad Syariah DP 50% via WhatsApp Resmi:*
-   Setelah menekan tombol *Bayar & Hubungi WhatsApp Resmi*, tim Admin & CFO kami (*Novita Rani*) akan langsung mengirimkan invoice resmi & memandu pembayaran Anda di chat WhatsApp ini (+62 852-1564-5719). Transaksi bebas gharar & tanpa denda bunga riba!
+   Setelah menekan tombol *Bayar & Hubungi WhatsApp Resmi*, tim Admin & CFO kami (*Novita Rani*) akan langsung mengirimkan invoice resmi & memandu pembayaran Anda di chat WhatsApp ini (${OFFICIAL_WA.display}). Transaksi bebas gharar & tanpa denda bunga riba!
 3️⃣ *Akses Portal Monitoring Real-Time:*
    Setelah pembayaran terkonfirmasi, Anda mendapatkan tautan monitoring live (https://karyakita-ai.vercel.app/monitor/[orderCode]) yang tersinkronisasi dengan *KaryaKita Hub OS*.
 
@@ -260,7 +261,7 @@ Program edukasi & akselerasi kecerdasan buatan praktis untuk mahasiswa, profesio
 🔥 *PROMO SPESIAL BATCH 1: Workshop Publik*
 • Harga Promo: *Rp25.000* (Diskon dari harga normal Rp75.000)
 • Fasilitas: Akses live interactive, template AI prompt siap pakai, studi kasus nyata, dan e-sertifikat resmi.
-• Pembayaran: 100% lunas di muka dan dikonfirmasi langsung via WhatsApp resmi ini (+62 852-1564-5719).
+• Pembayaran: 100% lunas di muka dan dikonfirmasi langsung via WhatsApp resmi ini (${OFFICIAL_WA.display}).
 
 📌 *Layanan Korporat / In-House:*
 • Corporate In-House AI Training: *Rp1.500.000*
@@ -428,7 +429,7 @@ https://karyakita-ai.vercel.app/order`;
   if (paymentKeywords.some((k) => norm.includes(k))) {
     return `🛡️ *Metode Pembayaran Resmi KaryaKita Studio*
 
-Seluruh pembayaran layanan maupun pendaftaran AI Academy kini diproses *langsung melalui chat WhatsApp resmi ini (+62 852-1564-5719)* bersama Admin & CFO (*Novita Rani*) untuk menjaga kejelasan akad & keamanan transaksi:
+Seluruh pembayaran layanan maupun pendaftaran AI Academy kini diproses *langsung melalui chat WhatsApp resmi ini (${OFFICIAL_WA.display})* bersama Admin & CFO (*Novita Rani*) untuk menjaga kejelasan akad & keamanan transaksi:
 
 1. *Proyek B2B (Akad Ijarah bi al-'Amal):* DP 50% di muka sebagai komitmen pengerjaan dan pelunasan 50% setelah hasil disetujui bersama (*Zero Riba*, bebas denda bunga).
 2. *AI Academy Batch 1:* Lunas di awal sebesar *Rp25.000*.

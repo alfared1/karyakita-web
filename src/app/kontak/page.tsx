@@ -10,7 +10,7 @@ import {
   MessageSquareText,
   ShieldCheck,
 } from "lucide-react";
-import { contacts } from "@/config/contacts";
+import { contacts, OFFICIAL_WA } from "@/config/contacts";
 import { KontakForm } from "@/components/sections/KontakForm";
 import { AfterSendCard } from "@/components/sections/AfterSendCard";
 
@@ -62,7 +62,7 @@ export default function KontakPage() {
                         WhatsApp Bisnis Resmi (B2B &amp; Academy)
                       </p>
                       <p className="text-white/85 font-mono mt-0.5 tabular-nums">
-                        +62 852-1564-5719
+                        {OFFICIAL_WA.display}
                       </p>
                     </div>
                   </div>

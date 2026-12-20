@@ -23,6 +23,7 @@ import {
 } from "@/components/payment-gate";
 import { PublicOrderDTO, BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
 import { resolveOrderExpiresAt } from "@/lib/payment/expiry";
+import { OFFICIAL_WA } from "@/config/contacts";
 
 function ClientPaymentPortalContent({
   params,
@@ -217,7 +218,7 @@ function ClientPaymentPortalContent({
                   Pembayaran {order.paymentGateStatus === "WAITING_FINAL_50" ? "Pelunasan 50%" : "DP 50%"} via WhatsApp Resmi
                 </h3>
                 <p className="text-xs text-[#4B5563]">
-                  Nominal tagihan: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Klik tombol di bawah untuk langsung terhubung ke WhatsApp Admin KaryaKita (+62 852-1564-5719).
+                  Nominal tagihan: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Klik tombol di bawah untuk langsung terhubung ke WhatsApp Admin KaryaKita ({OFFICIAL_WA.display}).
                 </p>
               </div>
 

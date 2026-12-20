@@ -13,7 +13,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
-import { buildWhatsAppUrl } from "@/config/contacts";
+import { buildWhatsAppUrl, OFFICIAL_WA } from "@/config/contacts";
 import { AcademySettings, DEFAULT_ACADEMY_SETTINGS } from "@/config/academy";
 
 export default function MayarThankYouPage() {
@@ -38,7 +38,7 @@ export default function MayarThankYouPage() {
 
   const waSupportUrl =
     buildWhatsAppUrl("Konfirmasi Pembayaran Mayar AI Academy Batch 1") ||
-    "https://wa.me/6285215645719";
+    `https://wa.me/${OFFICIAL_WA.number}`;
 
   return (
     <div className="min-h-screen bg-[#F8FAF9] text-[#1F2937] flex flex-col">

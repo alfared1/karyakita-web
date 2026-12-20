@@ -27,7 +27,7 @@ import {
   PaymentCountdownTimer,
 } from "@/components/payment-gate";
 import { PublicOrderDTO, BUSINESS_UNITS, formatRupiah } from "@/types/payment-gate";
-import { buildWhatsAppUrl } from "@/config/contacts";
+import { buildWhatsAppUrl, OFFICIAL_WA } from "@/config/contacts";
 import { DEFAULT_ACADEMY_SETTINGS, AcademySettings } from "@/config/academy";
 import { resolveOrderExpiresAt } from "@/lib/payment/expiry";
 
@@ -499,7 +499,7 @@ function OrderStatusContent({
                 Alasan: <b>&quot;{order.rejectionReason || "Transaksi belum terdeteksi / kedaluwarsa"}&quot;</b>
               </p>
               <p className="text-[11px] text-red-700 pl-7">
-                Silakan hubungi WhatsApp resmi KaryaKita (+62 852-1564-5719) di bawah ini untuk verifikasi ulang dan penyelesaian pembayaran.
+                Silakan hubungi WhatsApp resmi KaryaKita ({OFFICIAL_WA.display}) di bawah ini untuk verifikasi ulang dan penyelesaian pembayaran.
               </p>
             </div>
 
@@ -535,7 +535,7 @@ function OrderStatusContent({
 
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#1F2937]">
-                  Selesaikan Pembayaran via WhatsApp Resmi (+62 852-1564-5719)
+                  Selesaikan Pembayaran via WhatsApp Resmi ({OFFICIAL_WA.display})
                 </h3>
                 <p className="text-xs text-[#4B5563]">
                   Tagihan resmi: <b className="text-[#0F4C3A]">{formatRupiah(order.requiredAmountIdr)}</b>. Klik tombol di bawah untuk langsung mengirim kode order ke admin resmi KaryaKita via WhatsApp.

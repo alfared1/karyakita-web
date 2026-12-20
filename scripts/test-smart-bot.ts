@@ -6,6 +6,7 @@
 import { generateGeminiReply } from "../src/lib/ai/gemini-whatsapp";
 import { getSmartKnowledgeReply, isKaryaKitaRelevant, clearActiveSessions } from "../src/lib/ai/smart-bot-engine";
 import { BOT_PERSONA } from "../src/config/bot-persona";
+import { OFFICIAL_WA } from "../src/config/contacts";
 
 async function runTests() {
   console.log("===============================================================");
@@ -88,7 +89,7 @@ async function runTests() {
   assert(
     "Query Pembayaran harus mengarahkan langsung ke WhatsApp resmi studio, DP 50%, dan akad Ijarah",
     replyPay.includes("WhatsApp resmi") &&
-      replyPay.includes("+62 852-1564-5719") &&
+      replyPay.includes(OFFICIAL_WA.display) &&
       replyPay.includes("Ijarah") &&
       !replyPay.includes("Mayar")
   );
@@ -117,7 +118,7 @@ async function runTests() {
   assert(
     "Keyword 'hubungi admin' harus memicu handover ke perwakilan tim & WhatsApp resmi",
     replyHandover.includes("Perwakilan Tim KaryaKita Studio") &&
-      replyHandover.includes("+62 852-1564-5719")
+      replyHandover.includes(OFFICIAL_WA.display)
   );
 
   // 11. Test Resiliency generateGeminiReply saat GEMINI_API_KEY kosong (kondisi saat ini)
