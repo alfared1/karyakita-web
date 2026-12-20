@@ -1,68 +1,78 @@
+// Alur pemesanan & pengerjaan end-to-end untuk /cara-kerja.
+
+export interface WorkflowAction {
+  label: string;
+  href: string;
+}
+
 export interface WorkflowStep {
   stepNumber: string;
   shortTitle: string;
   title: string;
-  durationBadge: string;
+  badge: string;
   summary: string;
-  deliverables: string[];
-  guaranteeNote: string;
+  points: string[];
+  actions?: WorkflowAction[];
 }
 
 export const workflowSteps: WorkflowStep[] = [
   {
     stepNumber: "01",
-    shortTitle: "Diskusi & Pemetaan",
-    title: "01 · Diskusi & Pemetaan Kebutuhan",
-    durationBadge: "Gratis · 15–30 Menit",
+    shortTitle: "Pilih Layanan",
+    title: "Pilih Layanan atau Simulasikan Konsep",
+    badge: "Bundling hemat 10%–25%",
     summary:
-      "Ceritakan kebutuhan bisnis, kendala operasional, atau target peluncuran Anda secara santai via WhatsApp maupun Google Meet. Kami membantu merumuskan solusi yang paling efisien tanpa biaya konsultasi awal.",
-    deliverables: [
-      "Analisis singkat kebutuhan bisnis dan target pengguna",
-      "Rekomendasi unit layanan & estimasi anggaran transparan",
-      "Konsultasi langsung dengan tim inti KaryaKita",
+      "Pilih paket satuan atau rakit bundling hemat 10%–25% di halaman Harga. Belum yakin? Simulasikan dulu gambaran website Anda di Studio Konsep Web.",
+    points: ["17 paket satuan dengan harga terbuka", "Estimasi paket otomatis dari prototipe Anda"],
+    actions: [
+      { label: "Lihat Harga", href: "/harga" },
+      { label: "Rancang Web", href: "/konsep-web" },
     ],
-    guaranteeNote: "100% konsultasi awal gratis tanpa ikatan apa pun.",
   },
   {
     stepNumber: "02",
-    shortTitle: "Proposal & Akad",
-    title: "02 · Proposal, Demo Awal & Akad Transparan",
-    durationBadge: "1–2 Hari Kerja · DP 50%",
+    shortTitle: "Diskusi & Kesepakatan",
+    title: "Diskusi Singkat & Kesepakatan Tertulis",
+    badge: "Konsultasi awal gratis",
     summary:
-      "Kami menyusun rincian ruang lingkup kerja (Scope of Work), target waktu selesai, jumlah revisi, serta demo konsep awal secara tertulis. Pengerjaan dimulai setelah kedua pihak sepakat dan DP 50% terverifikasi.",
-    deliverables: [
-      "Dokumen Scope of Work, SLA, & daftar deliverable jelas",
-      "Akad Ijarah syariah bebas denda bunga (Zero Gharar)",
-      "Pembayaran aman ke rekening BSI resmi atau panduan admin WA",
-    ],
-    guaranteeNote: "Semua biaya disepakati di awal tanpa biaya tersembunyi.",
+      "Kirim kebutuhan Anda lewat halaman Kontak atau WhatsApp +62 852-1564-5719. Tim kami menyusun rincian hasil kerja, jadwal selesai, dan total biaya secara tertulis sebelum proyek dimulai.",
+    points: ["Rincian hasil kerja & kuota revisi", "Jadwal selesai & total biaya tertulis"],
+    actions: [{ label: "Hubungi Kami", href: "/kontak" }],
   },
   {
     stepNumber: "03",
-    shortTitle: "Desain & Cek Berkala",
-    title: "03 · Desain, Pengembangan & Cek Berkala",
-    durationBadge: "5 Hari – 3 Minggu · Staging Preview",
+    shortTitle: "DP 50%",
+    title: "Pembayaran Uang Muka (DP 50%) & Konfirmasi",
+    badge: "Transfer ke BSI resmi",
     summary:
-      "Tim KaryaKita memproduksi desain, menulis kode sistem, atau mengolah data menggunakan 100% perangkat lunak resmi dan berlisensi. Anda dapat memantau kemajuan proyek melalui tautan preview berkala.",
-    deliverables: [
-      "Pembaruan progres terstruktur sesuai milestone mingguan",
-      "Staging preview langsung untuk uji tampilan di ponsel & desktop",
-      "Revisi terarah sesuai kesepakatan paket",
-    ],
-    guaranteeNote: "Seluruh aset dibangun dengan perangkat lunak berlisensi legal.",
+      "Proyek jasa dimulai setelah uang muka 50% ditransfer ke rekening resmi BSI dan bukti transfer dikonfirmasi via WhatsApp. Khusus Kelas Publik AI Academy dibayar penuh melalui Mayar.",
+    points: ["Akad Ijarah tanpa bunga atau denda", "Bukti transfer dicek oleh tim keuangan"],
   },
   {
     stepNumber: "04",
-    shortTitle: "Serah Terima & Dukungan",
-    title: "04 · Uji Coba, Serah Terima & Dukungan",
-    durationBadge: "Pelunasan 50% · 100% Kepemilikan Klien",
+    shortTitle: "Pengerjaan",
+    title: "Pengerjaan & Pratinjau Progres Berkala",
+    badge: "Pratinjau berkala",
     summary:
-      "Setelah uji coba akhir berjalan baik dan Anda puas dengan hasilnya, pelunasan 50% diselesaikan dan seluruh file master, akses hosting, serta source code kami serahkan penuh atas nama bisnis Anda.",
-    deliverables: [
-      "100% kepemilikan aset desain, domain, & source code milik klien",
-      "Panduan penggunaan singkat / sesi handover CMS",
-      "Garansi perbaikan bug teknis pasca-rilis selama 14–30 hari",
-    ],
-    guaranteeNote: "Garansi pasca-rilis 14–30 hari + dukungan tim via WhatsApp.",
+      "Anda dapat memantau tampilan sementara secara langsung dan mengajukan revisi sesuai kuota paket, agar hasil akhir benar-benar sesuai harapan.",
+    points: ["Tautan pratinjau di ponsel & desktop", "Revisi terarah sesuai kuota paket"],
+  },
+  {
+    stepNumber: "05",
+    shortTitle: "Pelunasan & Serah Terima",
+    title: "Pengecekan Akhir, Pelunasan 50% & Serah Terima",
+    badge: "100% milik Anda",
+    summary:
+      "Setelah seluruh hasil kerja dicek bersama dan disetujui, pelunasan 50% dilakukan, lalu seluruh file asli, akses admin, dan kode program diserahkan penuh kepada Anda.",
+    points: ["File asli, akses admin & kode program", "Panduan penggunaan singkat"],
+  },
+  {
+    stepNumber: "06",
+    shortTitle: "Garansi 1 Tahun",
+    title: "Garansi Teknis 1 Tahun & Komitmen Zakat 2,5%",
+    badge: "12 bulan · respons maks. 1×24 jam kerja",
+    summary:
+      "Website, sistem aplikasi, dan olahan data Anda kami kawal perbaikan kendala teknisnya selama 12 bulan penuh, dan setiap transaksi menyertakan alokasi Zakat Usaha 2,5%.",
+    points: ["Berlaku untuk WebTech serta Assist & Data", "Desain dan Konten Video memakai kuota revisi"],
   },
 ];

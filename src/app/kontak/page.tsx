@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { contacts } from "@/config/contacts";
 import { KontakForm } from "@/components/sections/KontakForm";
+import { AfterSendCard } from "@/components/sections/AfterSendCard";
 
 export const metadata: Metadata = {
   title: "Hubungi & Konsultasi | KaryaKita AI & Venture Studio",
@@ -126,7 +127,7 @@ export default function KontakPage() {
           </div>
 
           {/* Right 7 Columns: Form */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 space-y-4">
             <Suspense
               fallback={
                 <div className="glass-card rounded-[28px] h-[440px] animate-pulse" />
@@ -134,6 +135,7 @@ export default function KontakPage() {
             >
               <KontakForm />
             </Suspense>
+            <AfterSendCard />
           </div>
         </div>
       </div>

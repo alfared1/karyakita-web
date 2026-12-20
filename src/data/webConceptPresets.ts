@@ -410,7 +410,7 @@ export const conceptPresets: ConceptPreset[] = [
     advantages: [
       ["Estimasi di Awal", "Biaya dan suku cadang disampaikan sebelum pekerjaan dimulai."],
       ["Mekanik Bersertifikat", "Ditangani mekanik berpengalaman dengan alat diagnostik."],
-      ["Garansi Servis", "Garansi pekerjaan 14 hari untuk servis yang sama."],
+      ["Garansi Servis", "Garansi pekerjaan bila keluhan yang sama muncul kembali."],
     ],
     steps: [
       ["Booking Jadwal", "Pilih layanan dan jam kedatangan lewat WhatsApp."],
@@ -420,7 +420,7 @@ export const conceptPresets: ConceptPreset[] = [
     gallery: ["Area servis utama", "Ruang tunggu pelanggan", "Armada rental siap jalan", "Peralatan diagnostik"],
     tiers: [
       tier("Servis Ringan", "Mulai Rp150.000", ["Ganti oli", "Cek 20 titik", "Cuci gratis"]),
-      tier("Servis Berkala", "Mulai Rp350.000", ["Tune up lengkap", "Scan diagnostik", "Garansi 14 hari"], true),
+      tier("Servis Berkala", "Mulai Rp350.000", ["Tune up lengkap", "Scan diagnostik", "Garansi pekerjaan servis"], true),
       tier("Rental Harian", "Mulai Rp550.000", ["Unit terawat", "Opsi sopir", "Asuransi perjalanan"]),
     ],
     testimonials: [

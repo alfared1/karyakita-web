@@ -1,47 +1,52 @@
 import React from "react";
 import { CircleSlash, ShieldCheck } from "lucide-react";
 
+// Sumber tunggal klausul Garansi Teknis 1 Tahun (dipakai /harga & /cara-kerja).
 const INCLUDED = [
-  "Perbaikan bug fungsional pada fitur yang disepakati",
-  "Error tampilan akibat update browser standar",
-  "Perbaikan error query database, rumus, atau skrip data buatan KaryaKita",
+  "Perbaikan bug atau kendala fungsi pada fitur yang disepakati",
+  "Penyesuaian tampilan akibat pembaruan browser standar",
+  "Perbaikan error rumus, query database, atau skrip data buatan KaryaKita",
 ];
 
 const EXCLUDED = [
   "Penambahan fitur atau halaman baru",
-  "Perombakan desain ulang",
-  "Input konten rutin",
-  "Dampak serangan siber atau breaking update API pihak ketiga",
-  "Biaya infrastruktur pihak ketiga (perpanjangan domain, server/database berbayar, lisensi API)",
+  "Perubahan desain ulang",
+  "Pengisian konten rutin bulanan",
+  "Dampak serangan siber atau perubahan layanan pihak ketiga",
+  "Biaya perpanjangan domain atau server berbayar",
 ];
 
-export function WarrantyBlock() {
+export function WarrantyBlock({
+  eyebrow = "Transparansi Klausul",
+  headingLevel = "h2",
+}: {
+  eyebrow?: string;
+  headingLevel?: "h2" | "h3";
+}) {
+  const Heading = headingLevel;
   return (
-    <div className="glass-card rounded-3xl p-6 sm:p-8">
+    <div className="glass-card rounded-3xl p-5 sm:p-8">
       <div className="max-w-2xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B45309]">
-          Transparansi Klausul
-        </p>
-        <h2 className="font-display text-2xl font-bold tracking-tight text-[#1D1D1F] mt-1.5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B45309]">{eyebrow}</p>
+        <Heading className="font-display text-2xl font-bold tracking-tight text-[#1D1D1F] mt-1.5">
           Garansi Teknis 1 Tahun
-        </h2>
+        </Heading>
         <p className="text-sm text-[#5F6662] leading-relaxed mt-2">
-          Berlaku untuk seluruh paket WebTech dan Assist & Data. Batasannya kami
-          tulis terbuka agar tidak ada yang samar (Zero Gharar).
+          Berlaku untuk seluruh layanan Pembuatan Website & Aplikasi (WebTech) serta Bantuan Data & Dokumen
+          Bisnis (Assist & Data). Layanan Desain serta Konten Video & Afiliasi memakai kuota revisi. Batasannya
+          kami tulis terbuka agar tidak ada yang samar (Zero Gharar).
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 mt-6">
         <div className="rounded-2xl bg-white/85 border border-slate-200/80 p-5">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-[#0F4C3A]/10 text-[#0F4C3A] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-xl bg-[#0F4C3A]/10 text-[#0F4C3A] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4.5 h-4.5" />
             </span>
             <div>
-              <p className="text-sm font-bold text-[#1D1D1F]">Termasuk Garansi</p>
-              <p className="text-[11px] text-[#5F6662] tabular-nums">
-                12 Bulan · Respons 1x24 Jam Kerja
-              </p>
+              <p className="text-sm font-bold text-[#1D1D1F]">Termasuk Garansi 1 Tahun</p>
+              <p className="text-[11px] text-[#5F6662] tabular-nums">12 Bulan · Respons maks. 1×24 Jam Kerja</p>
             </div>
           </div>
           <ul className="mt-4 space-y-2">
@@ -56,12 +61,12 @@ export function WarrantyBlock() {
 
         <div className="rounded-2xl bg-white/85 border border-slate-200/80 p-5">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-[#B45309]/10 text-[#B45309] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-xl bg-[#B45309]/10 text-[#B45309] flex items-center justify-center shrink-0">
               <CircleSlash className="w-4.5 h-4.5" />
             </span>
             <div>
               <p className="text-sm font-bold text-[#1D1D1F]">Di Luar Garansi</p>
-              <p className="text-[11px] text-[#5F6662]">Ditangani terpisah</p>
+              <p className="text-[11px] text-[#5F6662]">Biaya terpisah</p>
             </div>
           </div>
           <ul className="mt-4 space-y-2">
@@ -73,8 +78,7 @@ export function WarrantyBlock() {
             ))}
           </ul>
           <p className="text-[11px] text-[#5F6662] leading-relaxed mt-4 pt-3 border-t border-slate-200/80 tabular-nums">
-            Tersedia opsi Maintenance Retainer Tahun ke-2 mulai
-            Rp300.000–Rp750.000/bulan.
+            Tersedia layanan perawatan rutin Tahun ke-2 mulai Rp300.000–Rp750.000/bulan.
           </p>
         </div>
       </div>

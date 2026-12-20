@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowLeft,
@@ -697,6 +698,15 @@ function StepSummary({ state, rec }: { state: WebConceptState; rec: WebRecommend
       )}
 
       <ConceptActions state={state} rec={rec} />
+
+      <Link
+        href="/cara-kerja"
+        prefetch={true}
+        className="flex items-center justify-center gap-1.5 min-h-[36px] text-xs font-semibold text-[#0F4C3A] hover:underline"
+      >
+        Lihat alur kerja, DP 50% &amp; cara pembayaran
+        <ArrowRight className="w-3.5 h-3.5" />
+      </Link>
 
       <p className="text-[10px] text-[#5F6662] leading-relaxed">
         Estimasi awal berdasarkan daftar harga resmi KaryaKita. Ruang lingkup dan harga final disepakati tertulis

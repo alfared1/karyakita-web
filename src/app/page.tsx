@@ -187,10 +187,10 @@ export default function HomePage() {
                 </div>
                 <div className="mt-2.5">
                   <p className="font-display text-sm font-bold text-[#1D1D1F] tabular-nums">
-                    4 Langkah
+                    6 Langkah
                   </p>
                   <p className="text-[11px] text-[#5F6662] mt-0.5">
-                    Alur kerja terukur
+                    Panduan pesan & bayar
                   </p>
                 </div>
               </Link>

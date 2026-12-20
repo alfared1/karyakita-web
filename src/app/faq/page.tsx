@@ -5,7 +5,7 @@ import { FaqClient } from "@/components/sections/FaqClient";
 export const metadata: Metadata = {
   title: "FAQ Pertanyaan Umum | KaryaKita AI & Venture Studio",
   description:
-    "Jawaban lengkap mengenai mekanisme DP 50%, akad Ijarah syariah, estimasi pengerjaan, lisensi software resmi, dan garansi pasca-rilis.",
+    "Jawaban lengkap mengenai mekanisme DP 50%, akad Ijarah syariah, estimasi pengerjaan, lisensi software resmi, dan Garansi Teknis 1 Tahun.",
 };
 
 export default function FaqPage() {

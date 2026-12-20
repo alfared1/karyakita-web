@@ -24,6 +24,7 @@ import { BundleCard, BundleMatrix } from "./harga/BundleMatrix";
 import { BundleBuilder } from "./harga/BundleBuilder";
 import { RancangWebBanner } from "@/components/konsep-web/RancangWebBanner";
 import { WarrantyBlock } from "./harga/WarrantyBlock";
+import { OrderStepsStrip } from "./OrderStepsStrip";
 import { EnterpriseCard } from "./harga/EnterpriseCard";
 import {
   PriceText,
@@ -396,7 +397,10 @@ export function HargaClient() {
       {/* 6. Jalur Enterprise & Korporasi */}
       <EnterpriseCard />
 
-      {/* 7. Garansi + Zakat */}
+      {/* 7. Ringkasan cara memesan */}
+      <OrderStepsStrip />
+
+      {/* 8. Garansi + Zakat */}
       <section aria-label="Garansi dan komitmen zakat" className="space-y-5">
         <WarrantyBlock />
 

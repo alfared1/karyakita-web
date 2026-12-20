@@ -37,7 +37,7 @@ export const faqData: FaqItem[] = [
     category: "Proses & Akad",
     question: "Berapa lama estimasi pengerjaan desain, website, atau data?",
     answer:
-      "Paket ringkas seperti analisis data atau video pendek umumnya selesai dalam 2–4 hari kerja. Desain logo & landing page Next.js berkisar 4–10 hari kerja, sedangkan website korporat dan web app kustom memakan waktu 14–30 hari kerja dengan staging preview berkala.",
+      "Paket ringkas seperti olah data atau video pendek umumnya selesai dalam 2–4 hari kerja. Desain identitas merek berkisar 4–14 hari kerja dan landing page 7–10 hari kerja. Website korporat membutuhkan 14–21 hari kerja, sedangkan web app kustom sekitar 4–6 minggu kerja, dengan tautan pratinjau progres berkala.",
   },
   {
     id: "faq-4",
@@ -58,7 +58,14 @@ export const faqData: FaqItem[] = [
     category: "Proses & Akad",
     question: "Bagaimana ketentuan revisi dan garansi setelah proyek rilis?",
     answer:
-      "Setiap paket mencantumkan kuota revisi terukur (2x–3x revisi sesuai ruang lingkup) pada tahap preview. Setelah serah terima, kami juga memberikan garansi perbaikan bug teknis selama 14–30 hari agar sistem berjalan stabil.",
+      "Seluruh layanan Pembuatan Website & Aplikasi (WebTech) serta Bantuan Data & Dokumen Bisnis (Assist & Data) mendapat Garansi Teknis 1 Tahun: 12 bulan penuh perbaikan bug, kendala fungsi, dan error rumus/skrip buatan KaryaKita, dengan respons maks. 1×24 jam kerja. Layanan Desain serta Konten Video & Afiliasi memakai kuota revisi terukur (2x–3x sesuai paket). Penambahan fitur baru, desain ulang, dan biaya domain/server berbayar berada di luar garansi.",
+  },
+  {
+    id: "faq-8",
+    category: "Proses & Akad",
+    question: "Ke mana saya membayar, dan bagaimana cara konfirmasinya?",
+    answer:
+      "Proyek jasa dibayar bertahap (DP 50% di awal, pelunasan 50% setelah serah terima) hanya ke rekening resmi Bank Syariah Indonesia (BSI) 7350300672 a.n. Syauqi Muhammad Al Fatih, lalu bukti transfer dikonfirmasi via WhatsApp +62 852-1564-5719. Kelas Publik AI Academy dibayar lunas melalui tautan Mayar resmi. Panduan lengkapnya ada di halaman Cara Kerja.",
   },
   {
     id: "faq-7",

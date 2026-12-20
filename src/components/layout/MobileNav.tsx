@@ -35,7 +35,7 @@ const MORE_SHEET_ITEMS: {
     featured: true,
   },
   { label: "Layanan", href: "/layanan", icon: Briefcase, desc: "6 kapabilitas studio" },
-  { label: "Cara Kerja", href: "/cara-kerja", icon: GitMerge, desc: "4 langkah akad jelas" },
+  { label: "Cara Kerja", href: "/cara-kerja", icon: GitMerge, desc: "Panduan pesan & bayar" },
   { label: "FAQ", href: "/faq", icon: HelpCircle, desc: "Tanya jawab penting" },
   { label: "Tentang", href: "/tentang", icon: Users, desc: "7 Co-Founder & liputan" },
   { label: "Kontak", href: "/kontak", icon: PhoneCall, desc: "WhatsApp & alamat" },
