@@ -14,6 +14,28 @@ import makeWASocket, {
 } from "@whiskeysockets/baileys";
 import { Boom } from "@hapi/boom";
 import qrcode from "qrcode-terminal";
+// Encoder QR bawaan qrcode-terminal: QR dirender lokal, tidak dikirim ke layanan luar.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const QRCodeEncoder = require("qrcode-terminal/vendor/QRCode");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const QRErrorCorrectLevel = require("qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel");
+
+/** Ubah teks QR menjadi gambar SVG secara lokal (data login tidak pernah keluar dari komputer ini). */
+function qrToSvg(text: string, size = 280): string {
+  const qr = new QRCodeEncoder(-1, QRErrorCorrectLevel.L);
+  qr.addData(text);
+  qr.make();
+  const count: number = qr.getModuleCount();
+  const quiet = 2;
+  const total = count + quiet * 2;
+  let rects = "";
+  for (let r = 0; r < count; r++) {
+    for (let c = 0; c < count; c++) {
+      if (qr.isDark(r, c)) rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1"/>`;
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${size}" height="${size}" shape-rendering="crispEdges" role="img" aria-label="Kode QR WhatsApp"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
+}
 import pino from "pino";
 import http from "http";
 import fs from "fs";
@@ -95,7 +117,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (currentQR) {
-    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(currentQR)}`;
+    const qrSvg = qrToSvg(currentQR);
     res.end(`
       <!DOCTYPE html>
       <html>
@@ -114,7 +136,7 @@ const server = http.createServer((req, res) => {
         <div class="card">
           <h2 style="margin-top: 0;">Scan QR WhatsApp</h2>
           <p style="color: #94a3b8; font-size: 0.9rem;">Pindai kode QR ini dari aplikasi WhatsApp di HP Anda:</p>
-          <img src="${qrImageUrl}" alt="WhatsApp QR Code" width="280" height="280" />
+          <div style="display:inline-block;border-radius:0.5rem;background:white;padding:10px;margin:1rem 0;">${qrSvg}</div>
           <ol>
             <li>Buka WhatsApp di HP Anda</li>
             <li>Ketuk <b>Menu (titik 3)</b> atau <b>Pengaturan</b></li>
