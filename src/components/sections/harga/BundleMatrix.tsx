@@ -152,7 +152,7 @@ export function BundleMatrix({
     <div className="space-y-6">
       <SectionHeading
         eyebrow="Matriks Bundling"
-        title="26 Kombinasi Bundling, Harga Terbuka"
+        title="Kombinasi Bundling, Harga Terbuka"
         description="Setiap pasangan dari 5 kategori layanan sudah dihitung memakai paket acuan unggulan. Diskon otomatis 10% (2 layanan), 15% (3), 20% (4), hingga 25% (5 layanan penuh)."
       />
 

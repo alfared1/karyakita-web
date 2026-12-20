@@ -525,11 +525,15 @@ export const BASELINE_PACKAGE_IDS: Record<ServiceCategoryId, string> = {
   academy: "academy-corporate",
 };
 
-export type BundleSelection = Partial<Record<ServiceCategoryId, string>>;
+/** Satu kategori boleh berisi lebih dari satu sub-paket. */
+export type BundleSelection = Partial<Record<ServiceCategoryId, string[]>>;
 
 export interface BundleQuote {
   items: PricingPackage[];
+  /** Jumlah layanan (kategori) yang digabung: penentu tier diskon. */
   count: number;
+  /** Jumlah sub-paket yang dipilih di seluruh kategori. */
+  itemCount: number;
   discountRate: number;
   normalIdr: number;
   savingsIdr: number;
@@ -561,13 +565,16 @@ export function getWarrantyLabel(hasWebTech: boolean, hasData: boolean): string 
 }
 
 export function computeBundleQuote(selection: BundleSelection): BundleQuote {
-  const items = serviceCategories
-    .map((cat) => selection[cat.id])
-    .filter((id): id is string => Boolean(id))
-    .map((id) => packageById.get(id))
-    .filter((p): p is PricingPackage => Boolean(p && p.priceIdr !== undefined));
+  // Urutan tetap mengikuti katalog, apa pun urutan klik pengguna.
+  const items = serviceCategories.flatMap((cat) => {
+    const chosen = new Set(selection[cat.id] ?? []);
+    return allPricingPackages.filter(
+      (p) => p.unitId === cat.id && chosen.has(p.id) && p.priceIdr !== undefined
+    );
+  });
 
-  const count = items.length;
+  // Diskon dihitung dari jumlah layanan (kategori), bukan jumlah sub-paket.
+  const count = new Set(items.map((p) => p.unitId)).size;
   const discountRate = BUNDLE_DISCOUNT_TIERS[count] ?? 0;
   const normalIdr = items.reduce((sum, p) => sum + (p.priceIdr ?? 0), 0);
   const savingsIdr = Math.round(normalIdr * discountRate);
@@ -577,6 +584,7 @@ export function computeBundleQuote(selection: BundleSelection): BundleQuote {
   return {
     items,
     count,
+    itemCount: items.length,
     discountRate,
     normalIdr,
     savingsIdr,
@@ -653,7 +661,7 @@ function buildPresets(size: 2 | 3 | 4): BundlePreset[] {
   return combinations(CATEGORY_ORDER, size).map((cats) => {
     const key = cats.join("+");
     const selection: BundleSelection = {};
-    cats.forEach((c) => (selection[c] = BASELINE_PACKAGE_IDS[c]));
+    cats.forEach((c) => (selection[c] = [BASELINE_PACKAGE_IDS[c]]));
     return {
       id: `bundle-${key}`,
       size,
@@ -665,7 +673,9 @@ function buildPresets(size: 2 | 3 | 4): BundlePreset[] {
   });
 }
 
-const ecosystemBase: BundleSelection = { ...BASELINE_PACKAGE_IDS };
+const ecosystemBase: BundleSelection = Object.fromEntries(
+  CATEGORY_ORDER.map((c) => [c, [BASELINE_PACKAGE_IDS[c]]])
+);
 
 export const bundlePresets: Record<2 | 3 | 4 | 5, BundlePreset[]> = {
   2: buildPresets(2),
@@ -678,21 +688,21 @@ export const bundlePresets: Record<2 | 3 | 4 | 5, BundlePreset[]> = {
       title: "Complete Ecosystem · Starter",
       alias: "Landing Page",
       featured: true,
-      selection: { ...ecosystemBase, webtech: "web-landing" },
+      selection: { ...ecosystemBase, webtech: ["web-landing"] },
     },
     {
       id: "bundle-ecosystem-corporate",
       size: 5,
       title: "Complete Ecosystem · Corporate",
       alias: "Corporate Web 5–7 Hal",
-      selection: { ...ecosystemBase, webtech: "web-company" },
+      selection: { ...ecosystemBase, webtech: ["web-company"] },
     },
     {
       id: "bundle-ecosystem-pro",
       size: 5,
       title: "Complete Ecosystem · Pro",
       alias: "Custom Web App & Dashboard",
-      selection: { ...ecosystemBase, webtech: "web-app" },
+      selection: { ...ecosystemBase, webtech: ["web-app"] },
     },
   ],
 };

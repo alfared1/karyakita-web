@@ -23,12 +23,12 @@ import {
 } from "./shared";
 
 /** Bundle Builder selalu "ingat" sub-paket terakhir per kategori saat dimatikan. */
-const DEFAULT_CHOICES: Record<ServiceCategoryId, string> = {
-  design: "design-corporate",
-  webtech: "web-landing",
-  data: "data-feasibility",
-  media: "media-retainer",
-  academy: "academy-corporate",
+const DEFAULT_CHOICES: Record<ServiceCategoryId, string[]> = {
+  design: ["design-corporate"],
+  webtech: ["web-landing"],
+  data: ["data-feasibility"],
+  media: ["media-retainer"],
+  academy: ["academy-corporate"],
 };
 
 function Toggle({
@@ -65,9 +65,9 @@ export function BundleBuilder({
   onSelectionChange,
 }: {
   selection: BundleSelection;
-  onSelectionChange: (next: BundleSelection) => void;
+  onSelectionChange: React.Dispatch<React.SetStateAction<BundleSelection>>;
 }) {
-  const [memory, setMemory] = useState<Record<ServiceCategoryId, string>>(
+  const [memory, setMemory] = useState<Record<ServiceCategoryId, string[]>>(
     DEFAULT_CHOICES
   );
   const sectionRef = useRef<HTMLDivElement | null>(null);
@@ -90,22 +90,35 @@ export function BundleBuilder({
     return () => io.disconnect();
   }, []);
 
+  // Semua perubahan memakai updater fungsional agar klik beruntun
+  // tidak saling menimpa pilihan sebelumnya. Pilihan terakhir sebuah layanan
+  // diingat saat toggle-nya dimatikan, lalu dipulihkan saat dinyalakan lagi.
   const toggleCategory = (id: ServiceCategoryId) => {
-    const next = { ...selection };
-    const current = next[id];
-    if (current) {
-      setMemory((m) => ({ ...m, [id]: current }));
-      delete next[id];
-    } else {
-      next[id] = memory[id];
-    }
-    onSelectionChange(next);
+    const current = selection[id];
+    if (current?.length) setMemory((m) => ({ ...m, [id]: current }));
+    onSelectionChange((prev) => {
+      const next = { ...prev };
+      if (prev[id]?.length) delete next[id];
+      else next[id] = memory[id];
+      return next;
+    });
   };
 
-  const choosePackage = (cat: ServiceCategoryId, pkgId: string) => {
-    setMemory((m) => ({ ...m, [cat]: pkgId }));
-    onSelectionChange({ ...selection, [cat]: pkgId });
+  // Centang / hapus centang satu sub-paket. Satu layanan boleh berisi
+  // beberapa sub-paket; kosong berarti layanan itu nonaktif.
+  const togglePackage = (cat: ServiceCategoryId, pkgId: string) => {
+    onSelectionChange((prev) => {
+      const current = prev[cat] ?? [];
+      const nextIds = current.includes(pkgId)
+        ? current.filter((id) => id !== pkgId)
+        : [...current, pkgId];
+      const next = { ...prev };
+      if (nextIds.length) next[cat] = nextIds;
+      else delete next[cat];
+      return next;
+    });
   };
+
 
   const summaryText = describeBundle(quote, "Rakit Paket Sendiri");
   const waMessage = [
@@ -115,6 +128,7 @@ export function BundleBuilder({
       (p) => `• ${p.unitName}: ${p.name} (${formatRupiah(p.priceIdr ?? 0)})`
     ),
     "",
+    `Jumlah: ${quote.itemCount} paket dari ${quote.count} layanan`,
     `Harga Normal: ${formatRupiah(quote.normalIdr)}`,
     `Diskon ${quote.count} Layanan (${pct}%): −${formatRupiah(quote.savingsIdr)}`,
     `Total Final: ${formatRupiah(quote.finalIdr)}`,
@@ -129,16 +143,16 @@ export function BundleBuilder({
       <SectionHeading
         eyebrow="Rakit Paket Sendiri"
         title="Bundle Builder: Mix & Match Real-Time"
-        description="Aktifkan 2 hingga 5 kategori, pilih sub-paketnya, dan lihat potongan otomatis langsung. Diskon bertambah setiap kategori yang Anda gabungkan."
+        description="Aktifkan 2 hingga 5 layanan dan centang satu atau beberapa sub-paket di tiap layanan. Diskon dihitung dari jumlah layanan yang Anda gabungkan; setiap sub-paket tambahan ikut mendapat potongan yang sama."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 lg:gap-6 items-start">
         {/* Panel Kiri: 5 kategori */}
         <div className="space-y-3">
           {serviceCategories.map((cat) => {
-            const active = Boolean(selection[cat.id]);
+            const chosen = selection[cat.id] ?? [];
+            const active = chosen.length > 0;
             const options = getBundleOptions(cat.id);
-            const current = selection[cat.id] ?? memory[cat.id];
             return (
               <div
                 key={cat.id}
@@ -171,22 +185,22 @@ export function BundleBuilder({
                 </div>
 
                 <div
-                  role="radiogroup"
-                  aria-label={`Sub-paket ${cat.title}`}
+                  role="group"
+                  aria-label={`Sub-paket ${cat.title} (boleh pilih lebih dari satu)`}
                   className={`mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 transition-opacity ${
                     active ? "" : "opacity-50"
                   }`}
                 >
                   {options.map((opt) => {
-                    const checked = active && current === opt.id;
+                    const checked = chosen.includes(opt.id);
                     return (
                       <button
                         key={opt.id}
                         type="button"
-                        role="radio"
+                        role="checkbox"
                         aria-checked={checked}
-                        // Memilih sub-paket pada kategori nonaktif langsung mengaktifkannya.
-                        onClick={() => choosePackage(cat.id, opt.id)}
+                        // Mencentang sub-paket pada layanan nonaktif langsung mengaktifkannya.
+                        onClick={() => togglePackage(cat.id, opt.id)}
                         className={`text-left min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 transition-all apple-press cursor-pointer ${
                           checked
                             ? "border-[#0F4C3A] bg-[#0F4C3A]/[0.05] ring-1 ring-[#0F4C3A]/30"
@@ -201,7 +215,7 @@ export function BundleBuilder({
                             {formatRupiahShort(opt.priceIdr ?? 0)}
                           </span>
                           <span
-                            className={`w-4 h-4 rounded-full flex items-center justify-center ${
+                            className={`w-4 h-4 rounded-[5px] flex items-center justify-center ${
                               checked
                                 ? "bg-[#0F4C3A] text-white"
                                 : "border border-slate-300"
@@ -214,6 +228,12 @@ export function BundleBuilder({
                     );
                   })}
                 </div>
+
+                {active && chosen.length > 1 && (
+                  <p className="text-[11px] font-medium text-[#0F4C3A] mt-3 tabular-nums">
+                    {chosen.length} sub-paket {cat.title} dipilih · tetap dihitung 1 layanan
+                  </p>
+                )}
 
                 {cat.builderNote && (
                   <p className="text-[11px] text-[#5F6662] leading-relaxed mt-3">
@@ -233,6 +253,11 @@ export function BundleBuilder({
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F6662]">
             Ringkasan Paket Anda
           </p>
+          {quote.count > 0 && (
+            <p className="text-xs text-[#5F6662] mt-1 tabular-nums">
+              {quote.itemCount} paket dari {quote.count} layanan
+            </p>
+          )}
 
           {quote.count === 0 ? (
             <p className="text-sm text-[#5F6662] mt-3">
@@ -380,7 +405,7 @@ export function BundleBuilder({
         <div className="glass-nav border border-[#0F4C3A]/10 rounded-2xl shadow-lg px-4 py-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] text-[#5F6662] tabular-nums">
-              {quote.count} layanan
+              {quote.count} layanan · {quote.itemCount} paket
               {ready && (
                 <>
                   {" · "}

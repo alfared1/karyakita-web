@@ -118,8 +118,8 @@ export function HargaClient() {
   const [expanded, setExpanded] = useState(false);
   const [activeMode, setActiveMode] = useState<Mode>("satuan");
   const [selection, setSelection] = useState<BundleSelection>({
-    design: "design-corporate",
-    webtech: "web-landing",
+    design: ["design-corporate"],
+    webtech: ["web-landing"],
   });
 
   const catalogRef = useRef<HTMLElement | null>(null);
