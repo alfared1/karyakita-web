@@ -28,6 +28,8 @@ const MORE_SHEET_ITEMS = [
   { label: "AI Academy", href: "/daftar/ai-academy", icon: GraduationCap, desc: "Jadwal & tiket kelas" },
 ];
 
+const MENU_ROUTES = ["/layanan", "/cara-kerja", "/faq", "/tentang", "/kontak"];
+
 export function MobileNav() {
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -45,14 +47,24 @@ export function MobileNav() {
     return null;
   }
 
+  const path = pathname ?? "";
   const tabs = [
-    { label: "Beranda", href: "/", icon: Home },
-    { label: "Harga", href: "/harga", icon: Tag },
-    { label: "Karya", href: "/portofolio", icon: FolderKanban },
-    { label: "Forum", href: "/forum", icon: MessageSquare },
+    { label: "Beranda", href: "/", icon: Home, match: () => path === "/" },
+    { label: "Harga", href: "/harga", icon: Tag, match: () => path.startsWith("/harga") },
+    {
+      label: "Karya",
+      href: "/portofolio",
+      icon: FolderKanban,
+      match: () => path.startsWith("/karya") || path.startsWith("/portofolio"),
+    },
+    { label: "Forum", href: "/forum", icon: MessageSquare, match: () => path.startsWith("/forum") },
   ];
 
-  const isMenuRouteActive = MORE_SHEET_ITEMS.some((m) => m.href === pathname);
+  const isMenuRouteActive = MENU_ROUTES.some((r) => path.startsWith(r));
+
+  // Satu item aktif: Menu menang saat sheet terbuka.
+  const tabIndex = tabs.findIndex((t) => t.match());
+  const activeIndex = sheetOpen || isMenuRouteActive ? 4 : tabIndex;
 
   return (
     <>
@@ -65,7 +77,7 @@ export function MobileNav() {
           aria-modal="true"
         >
           <div
-            className="w-full rounded-t-[26px] bg-white/95 backdrop-blur-2xl border-t border-[#0F4C3A]/10 p-5 pb-8 shadow-2xl space-y-4"
+            className="w-full rounded-t-[26px] bg-white/95 backdrop-blur-2xl border-t border-[#0F4C3A]/10 p-5 pb-28 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -118,28 +130,39 @@ export function MobileNav() {
         </div>
       )}
 
-      {/* Fixed Bottom Tab Bar */}
+      {/* Floating Apple Frosted Pill Tab Bar */}
       <nav
         aria-label="Navigasi Ponsel"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-[66px] glass-nav border-t border-b-0 border-[#0F4C3A]/10 px-2"
+        className="lg:hidden fixed bottom-3 left-3 right-3 z-50 mx-auto max-w-md rounded-full bg-[#EAF2EE]/[0.92] backdrop-blur-xl border border-[#0F4C3A]/10 shadow-[0_8px_30px_rgba(15,76,58,0.10)] p-1.5"
       >
-        <div className="grid grid-cols-5 h-full max-w-md mx-auto">
-          {tabs.map((tab) => {
+        <div className="relative grid grid-cols-5">
+          {/* Pil putih aktif yang bergeser antar item */}
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-0 left-0 w-1/5 rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-all duration-200 ease-out ${
+              activeIndex < 0 ? "opacity-0" : "opacity-100"
+            }`}
+            style={{ transform: `translateX(${Math.max(activeIndex, 0) * 100}%)` }}
+          />
+
+          {tabs.map((tab, i) => {
             const Icon = tab.icon;
-            const active =
-              tab.href === "/" ? pathname === "/" : pathname === tab.href;
+            const active = activeIndex === i;
             return (
               <Link
                 key={tab.href}
                 href={tab.href}
                 prefetch={true}
+                aria-current={active ? "page" : undefined}
                 onClick={() => setSheetOpen(false)}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition apple-press ${
-                  active ? "text-[#0F4C3A]" : "text-[#5F6662]"
+                className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] leading-tight transition-colors duration-200 apple-press ${
+                  active
+                    ? "text-[#0F4C3A] font-semibold"
+                    : "text-slate-600 hover:text-[#0F4C3A] font-medium"
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? "stroke-[2.4]" : "stroke-[1.9]"}`} />
-                <span>{tab.label}</span>
+                <span className="truncate max-w-full">{tab.label}</span>
               </Link>
             );
           })}
@@ -147,12 +170,16 @@ export function MobileNav() {
           <button
             type="button"
             onClick={() => setSheetOpen((prev) => !prev)}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition apple-press ${
-              sheetOpen || isMenuRouteActive ? "text-[#0F4C3A]" : "text-[#5F6662]"
+            aria-expanded={sheetOpen}
+            aria-label={sheetOpen ? "Tutup menu" : "Buka menu"}
+            className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] leading-tight transition-colors duration-200 apple-press cursor-pointer ${
+              activeIndex === 4
+                ? "text-[#0F4C3A] font-semibold"
+                : "text-slate-600 hover:text-[#0F4C3A] font-medium"
             }`}
           >
-            <Menu className="w-5 h-5" />
-            <span>Menu</span>
+            <Menu className={`w-5 h-5 ${activeIndex === 4 ? "stroke-[2.4]" : "stroke-[1.9]"}`} />
+            <span className="truncate max-w-full">Menu</span>
           </button>
         </div>
       </nav>

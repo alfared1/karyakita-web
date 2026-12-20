@@ -398,7 +398,7 @@ export function BundleBuilder({
       {/* Sticky Bottom Bar (mobile), di atas navigasi bawah */}
       <div
         aria-hidden={!inView}
-        className={`lg:hidden fixed inset-x-3 bottom-[78px] z-30 transition-all duration-300 ${
+        className={`lg:hidden fixed inset-x-3 bottom-[84px] z-30 transition-all duration-300 ${
           inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
         }`}
       >

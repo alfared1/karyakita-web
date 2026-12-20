@@ -194,18 +194,46 @@ export function HargaClient() {
     <div className="space-y-14 sm:space-y-16">
       <div className="space-y-10">
       {/* 1. Segmented Mode Switcher */}
-      <div className="overflow-x-auto soft-scroll -mx-1 px-1 pb-1">
+      <div>
         <SegmentedControl<Mode>
           ariaLabel="Pilih mode penawaran harga"
+          stretchOnMobile
           value={activeMode}
           onChange={(m) => {
             setActiveMode(m);
             scrollToMode(m);
           }}
           options={[
-            { value: "satuan", label: "Paket Satuan" },
-            { value: "bundling", label: "Bundling 2–5 Layanan" },
-            { value: "rakit", label: "Rakit Paket Sendiri" },
+            {
+              value: "satuan",
+              ariaLabel: "Paket Satuan",
+              label: (
+                <>
+                  <span className="sm:hidden">Satuan</span>
+                  <span className="hidden sm:inline">Paket Satuan</span>
+                </>
+              ),
+            },
+            {
+              value: "bundling",
+              ariaLabel: "Bundling 2–5 Layanan",
+              label: (
+                <>
+                  <span className="sm:hidden">Bundling</span>
+                  <span className="hidden sm:inline">Bundling 2–5 Layanan</span>
+                </>
+              ),
+            },
+            {
+              value: "rakit",
+              ariaLabel: "Rakit Paket Sendiri",
+              label: (
+                <>
+                  <span className="sm:hidden">Rakit Paket</span>
+                  <span className="hidden sm:inline">Rakit Paket Sendiri</span>
+                </>
+              ),
+            },
           ]}
         />
       </div>

@@ -104,7 +104,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-screen flex flex-col karyakita-green-aurora text-[#1D1D1F] antialiased pb-[74px] lg:pb-0">
+      <body className="min-h-screen flex flex-col karyakita-green-aurora text-[#1D1D1F] antialiased pb-24 lg:pb-0">
         <ToastProvider>
           <SplashScreen />
           <Suspense fallback={null}>

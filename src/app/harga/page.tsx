@@ -30,9 +30,9 @@ export default function HargaPage() {
     <main className="py-8 sm:py-10 px-4 sm:px-6 lg:px-8 animate-page-enter">
       <div className="max-w-7xl mx-auto space-y-6">
         <header className="max-w-2xl space-y-2.5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-card text-xs font-semibold text-[#0F4C3A]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            17 Paket Satuan · 26 Kombinasi Bundling · Zero Gharar
+          <div className="inline-flex items-center gap-2 whitespace-nowrap px-3.5 py-1 rounded-full glass-card text-xs sm:text-sm font-semibold text-[#0F4C3A]">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            Harga Transparan Syariah
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#1D1D1F]">
             Investasi Terukur Sesuai Skala Bisnis

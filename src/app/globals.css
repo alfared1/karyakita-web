@@ -137,6 +137,15 @@ body {
 .card-rail::-webkit-scrollbar {
   display: none;
 }
+/* Sembunyikan scrollbar pada carousel horizontal tanpa mematikan geser */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .rail-item {
   scroll-snap-align: start;
   flex: 0 0 auto;

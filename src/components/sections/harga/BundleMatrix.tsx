@@ -38,15 +38,19 @@ export function BundleCard({
   const title = bundlePresetLabel(preset);
 
   return (
-    <article className="h-full flex flex-col justify-between rounded-3xl p-6 bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+    <article className="h-full flex flex-col justify-between rounded-3xl p-6 bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md transition-all overflow-hidden">
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex -space-x-2">
-            {quote.items.map((p) => (
-              <ServiceIcon key={p.id} unitId={p.unitId} size="sm" />
+        {/* Ikon + badge boleh turun ke baris kedua bila tidak muat
+            (bundling 4–5 layanan di kartu sempit). */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 min-w-0">
+          <div className="flex -space-x-1.5 shrink-0">
+            {[...new Set(quote.items.map((p) => p.unitId))].map((unitId) => (
+              <span key={unitId} className="rounded-[10px] ring-2 ring-white">
+                <ServiceIcon unitId={unitId} size="sm" />
+              </span>
             ))}
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-[#B45309]/10 text-[#B45309] text-[10px] font-bold tracking-wide tabular-nums whitespace-nowrap">
+          <span className="w-fit px-2.5 py-1 rounded-full bg-[#B45309]/10 text-[#B45309] text-[10px] font-bold tracking-wide tabular-nums whitespace-nowrap">
             {preset.size} LAYANAN · HEMAT {pct}%
           </span>
         </div>

@@ -14,7 +14,6 @@ import {
   type PortfolioCategory,
   type PortfolioItem,
 } from "@/data/portfolio";
-import { HorizontalRail } from "@/components/ui/HorizontalRail";
 import { GlassModal } from "@/components/ui/GlassModal";
 
 const PORTFOLIO_FILTERS: Array<"Semua" | PortfolioCategory> = [
@@ -34,7 +33,7 @@ export function PortofolioClient() {
   }, [filter]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Filter Pills */}
       <div className="flex items-center gap-2 flex-wrap">
         {PORTFOLIO_FILTERS.map((cat) => {
@@ -56,23 +55,24 @@ export function PortofolioClient() {
         })}
       </div>
 
-      {/* Horizontal Rail */}
-      <HorizontalRail scrollStep={390}>
+      {/* Mobile: snap carousel dengan kartu berikutnya mengintip.
+          Desktop: grid 2–3 kolom. */}
+      <div className="flex md:grid md:grid-cols-2 lg:grid-cols-3 overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none scroll-px-4 md:scroll-px-0 gap-4 md:gap-5 lg:gap-6 px-4 -mx-4 md:px-0 md:mx-0 pt-1 pb-4 no-scrollbar">
         {filteredItems.map((project) => (
           <article
             key={project.id}
-            className="rail-item w-[320px] sm:w-[375px] glass-card glass-card-hover rounded-[26px] overflow-hidden flex flex-col justify-between"
+            className="w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none glass-card glass-card-hover rounded-[26px] overflow-hidden flex flex-col justify-between"
           >
             <div>
               {/* Visual Header */}
-              <div className="relative h-48 w-full bg-[#EBF3EE] border-b border-[#0F4C3A]/10 overflow-hidden">
+              <div className="relative h-36 sm:h-48 w-full bg-[#EBF3EE] border-b border-[#0F4C3A]/10 overflow-hidden">
                 {project.imagePath ? (
                   <Image
                     src={project.imagePath}
                     alt={project.title}
                     fill
                     className="object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
-                    sizes="(max-width: 640px) 320px, 375px"
+                    sizes="(max-width: 768px) 84vw, (max-width: 1024px) 50vw, 33vw"
                   />
                 ) : (
                   <div className="w-full h-full p-5 flex flex-col justify-between bg-gradient-to-br from-[#0F4C3A] via-[#135E48] to-[#0A3528] text-white">
@@ -99,22 +99,22 @@ export function PortofolioClient() {
               </div>
 
               {/* Body */}
-              <div className="p-5">
-                <h2 className="font-display text-lg font-bold text-[#1D1D1F]">
+              <div className="p-4 sm:p-5">
+                <h2 className="font-display text-base sm:text-lg font-bold text-[#1D1D1F]">
                   {project.title}
                 </h2>
-                <p className="text-xs text-[#5F6662] mt-1.5 leading-relaxed">
+                <p className="text-xs text-[#5F6662] mt-1 sm:mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-none">
                   {project.tagline}
                 </p>
 
-                <div className="mt-4 rounded-2xl bg-[#0F4C3A]/[0.05] border border-[#0F4C3A]/12 px-3.5 py-2.5">
+                <div className="mt-3 sm:mt-4 rounded-2xl bg-[#0F4C3A]/[0.05] border border-[#0F4C3A]/12 px-3.5 py-2.5">
                   <p className="text-[11px] font-semibold text-[#0F4C3A]">
                     {project.metrics}
                   </p>
                 </div>
 
                 {/* Tech Stack */}
-                <div className="mt-4 flex flex-wrap gap-1.5">
+                <div className="mt-3 sm:mt-4 flex flex-wrap gap-1.5">
                   {project.techStack.map((tech) => (
                     <span
                       key={tech}
@@ -128,7 +128,7 @@ export function PortofolioClient() {
             </div>
 
             {/* Footer CTAs */}
-            <div className="px-5 pb-5 pt-3 border-t border-[#0F4C3A]/10 flex items-center gap-2">
+            <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-[#0F4C3A]/10 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedProject(project)}
@@ -149,7 +149,7 @@ export function PortofolioClient() {
             </div>
           </article>
         ))}
-      </HorizontalRail>
+      </div>
 
       {/* Case Study Modal */}
       <GlassModal

@@ -41,7 +41,7 @@ export function Navbar() {
     <header className="sticky top-0 z-40 w-full h-[70px] glass-nav transition-all">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         {/* Left: Brand */}
-        <Link href="/" prefetch={true} className="shrink-0">
+        <Link href="/" prefetch={true} className="min-w-0 shrink">
           <BrandLogo variant="light" size={38} roundedClass="rounded-[11px]" />
         </Link>
 
@@ -73,11 +73,11 @@ export function Navbar() {
         </nav>
 
         {/* Right: Splash & Konsultasi */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={handleReplaySplash}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-[#0F4C3A] bg-[#E8F5EF] hover:bg-[#D5ECE2] border border-[#0F4C3A]/10 transition apple-press cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-full text-xs font-semibold text-[#0F4C3A] bg-[#E8F5EF] hover:bg-[#D5ECE2] border border-[#0F4C3A]/10 transition apple-press cursor-pointer"
             title="Putar ulang animasi pembuka"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -87,7 +87,7 @@ export function Navbar() {
           <Link
             href="/kontak"
             prefetch={true}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-white btn-emerald-grad transition apple-press"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs font-bold text-white btn-emerald-grad transition apple-press whitespace-nowrap"
           >
             <MessageCircle className="w-3.5 h-3.5 text-[#FCD34D]" />
             <span>Konsultasi</span>

@@ -79,6 +79,12 @@ interface SegmentedOption<T extends string> {
   ariaLabel?: string;
 }
 
+const GRID_COLS: Record<number, string> = {
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-4",
+};
+
 /** Segmented control minimalis bergaya iOS. */
 export function SegmentedControl<T extends string>({
   options,
@@ -87,6 +93,7 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   size = "md",
   className = "",
+  stretchOnMobile = false,
 }: {
   options: SegmentedOption<T>[];
   value: T;
@@ -94,12 +101,17 @@ export function SegmentedControl<T extends string>({
   ariaLabel: string;
   size?: "sm" | "md";
   className?: string;
+  /** Di < 640px tampil sebagai grid sama rata selebar layar. */
+  stretchOnMobile?: boolean;
 }) {
+  const layout = stretchOnMobile
+    ? `grid w-full sm:inline-flex sm:w-auto ${GRID_COLS[options.length] ?? ""}`
+    : "inline-flex";
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center p-1 rounded-full bg-[#0F4C3A]/[0.06] border border-[#0F4C3A]/10 ${className}`}
+      className={`${layout} items-center p-1 rounded-full bg-[#0F4C3A]/[0.06] border border-[#0F4C3A]/10 ${className}`}
     >
       {options.map((opt) => {
         const active = opt.value === value;
