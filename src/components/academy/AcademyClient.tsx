@@ -15,10 +15,6 @@ import {
   ACADEMY_SEATS,
   ACADEMY_WORKSHOP_ORIGINAL,
   ACADEMY_WORKSHOP_PRICE_LABEL,
-  FREE_PROMPTS,
-  LOCKED_PROMPTS,
-  VIDEO_MODULES,
-  VIDEO_TOTAL_MINUTES,
   academyHelpWaUrl,
   formatMinutes,
   type AcademyProgram,
@@ -144,6 +140,10 @@ export function AcademyClient({ qrisAvailable }: { qrisAvailable: boolean }) {
   }, []);
 
   const isActive = materials.status === "active";
+  const moduleCount = materials.videos.length;
+  const totalMinutes = materials.videos.reduce((s, v) => s + v.minutes, 0);
+  const freeCount = materials.prompts.filter((p) => p.free).length;
+  const lockedCount = materials.prompts.length - freeCount;
   const openPay = () => {
     setAccessOpen(false);
     setPayOpen(true);
@@ -295,8 +295,8 @@ export function AcademyClient({ qrisAvailable }: { qrisAvailable: boolean }) {
               <dl className="mt-5 grid grid-cols-2 gap-3 tabular-nums">
                 {[
                   ["2,5 jam", "Sesi live praktik"],
-                  [`${VIDEO_MODULES.length} modul`, `Rekaman ${formatMinutes(VIDEO_TOTAL_MINUTES)}`],
-                  [`${FREE_PROMPTS.length + LOCKED_PROMPTS.length} prompt`, "Prompt Pack siap pakai"],
+                  [`${moduleCount} modul`, `Rekaman ${formatMinutes(totalMinutes)}`],
+                  [`${materials.prompts.length} prompt`, "Prompt Pack siap pakai"],
                   ["Resmi", "E-Sertifikat peserta"],
                 ].map(([v, l]) => (
                   <div key={l} className="rounded-2xl bg-[#F8FAF9] p-3">
@@ -349,7 +349,7 @@ export function AcademyClient({ qrisAvailable }: { qrisAvailable: boolean }) {
             <SectionHeading
               eyebrow="Perpustakaan Prompt Pack"
               title="Prompt siap pakai, tinggal salin"
-              body={`Coba ${FREE_PROMPTS.length} prompt gratis sekarang. ${LOCKED_PROMPTS.length} prompt utama lainnya terbuka untuk peserta workshop.`}
+              body={`Coba ${freeCount} prompt gratis sekarang. ${lockedCount} prompt utama lainnya terbuka untuk peserta workshop.`}
             />
             {isActive && (
               <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#E8F5EF] px-3 py-1.5 text-[12px] font-semibold text-[#0F4C3A]">
@@ -368,7 +368,7 @@ export function AcademyClient({ qrisAvailable }: { qrisAvailable: boolean }) {
             <SectionHeading
               eyebrow="Video Rekaman Webinar"
               title="Ulangi materi kapan saja"
-              body={`${VIDEO_MODULES.length} modul rekaman workshop, total ${formatMinutes(VIDEO_TOTAL_MINUTES)}. Cuplikan & silabus bisa dilihat semua pengunjung.`}
+              body={`${moduleCount} modul rekaman workshop, total ${formatMinutes(totalMinutes)}. Cuplikan & silabus bisa dilihat semua pengunjung.`}
             />
           </div>
           <div className="mt-7">

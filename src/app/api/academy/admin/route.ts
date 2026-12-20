@@ -10,6 +10,7 @@ import {
   type AcademyParticipant,
 } from "@/server/academyAccess";
 import { clientIp, hitRateLimit } from "@/server/rateLimit";
+import { isHubMode } from "@/server/academyHub";
 
 const headers = { "Cache-Control": "private, no-store" };
 
@@ -29,6 +30,12 @@ function publicView(p: AcademyParticipant) {
 }
 
 function authorize(req: NextRequest): NextResponse | null {
+  if (isHubMode()) {
+    return NextResponse.json(
+      { error: "Panel admin website sudah dipindah: kelola peserta & materi di KaryaKita Hub (menu AI Academy CMS)." },
+      { status: 410, headers }
+    );
+  }
   const ip = clientIp(req);
   const ok = checkAdminPin(req.headers.get("x-academy-pin"));
   if (ok === null) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { registerPending } from "@/server/academyAccess";
+import { isHubMode, registerWithHub } from "@/server/academyHub";
 import { clientIp, hitRateLimit } from "@/server/rateLimit";
 
 const bodySchema = z.object({
@@ -20,7 +21,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Terlalu banyak pendaftaran dari perangkat ini." }, { status: 429 });
   }
   try {
-    const status = await registerPending(parsed.data);
+    const { name, email, whatsapp } = parsed.data;
+    const status = isHubMode()
+      ? await registerWithHub({ fullName: name, email, whatsapp, programName: "Workshop Publik Batch 1" })
+      : await registerPending(parsed.data);
     return NextResponse.json({ ok: true, status });
   } catch (err) {
     console.error("[Academy Register Error]:", err);

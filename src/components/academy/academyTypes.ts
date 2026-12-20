@@ -1,48 +1,129 @@
+import {
+  FREE_PROMPTS,
+  INTRO_VIDEO,
+  LOCKED_PROMPTS,
+  PROMPT_CATEGORIES,
+  VIDEO_MODULES,
+  formatMinutes,
+} from "@/data/academy";
+
 export type MaterialsStatus = "loading" | "guest" | "active" | "error";
+
+/** Satu prompt di katalog (sumber: KaryaKita Hub, atau data bawaan bila Hub belum tersambung). */
+export interface CatalogPrompt {
+  id: string;
+  title: string;
+  /** Label kategori, mis. "Bisnis & UMKM". */
+  category: string;
+  summary: string;
+  free: boolean;
+  locked: boolean;
+  body: string | null;
+}
+
+export interface CatalogVideo {
+  id: string;
+  title: string;
+  description: string;
+  durationLabel: string;
+  minutes: number;
+  free: boolean;
+  locked: boolean;
+  url: string | null;
+  pdfUrl: string | null;
+}
 
 export interface MaterialsState {
   status: MaterialsStatus;
   participant: { name: string; email: string } | null;
-  introVideoUrl: string | null;
+  intro: CatalogVideo | null;
+  prompts: CatalogPrompt[];
+  /** Modul rekaman (tanpa video pengenalan). */
+  videos: CatalogVideo[];
+  /** PDF umum (mode lama); di mode Hub PDF melekat per modul. */
   modulePdfUrl: string | null;
-  promptBodies: Record<string, string>;
-  videoUrls: Record<string, string | null>;
+}
+
+const CATEGORY_LABEL = Object.fromEntries(PROMPT_CATEGORIES.map((c) => [c.id, c.label])) as Record<string, string>;
+
+/** Katalog bawaan — dipakai sebagai tampilan awal (SSR) & cadangan. */
+export function staticCatalog(): Pick<MaterialsState, "intro" | "prompts" | "videos"> {
+  return {
+    intro: {
+      id: "intro",
+      title: INTRO_VIDEO.title,
+      description: INTRO_VIDEO.summary,
+      durationLabel: "",
+      minutes: 0,
+      free: true,
+      locked: false,
+      url: null,
+      pdfUrl: null,
+    },
+    prompts: [
+      ...FREE_PROMPTS.map((p) => ({
+        id: p.id,
+        title: p.title,
+        category: CATEGORY_LABEL[p.category] ?? p.category,
+        summary: p.desc,
+        free: true,
+        locked: false,
+        body: p.body ?? null,
+      })),
+      ...LOCKED_PROMPTS.map((p) => ({
+        id: p.id,
+        title: p.title,
+        category: CATEGORY_LABEL[p.category] ?? p.category,
+        summary: p.desc,
+        free: false,
+        locked: true,
+        body: null,
+      })),
+    ],
+    videos: VIDEO_MODULES.map((v) => ({
+      id: v.id,
+      title: v.title,
+      description: v.topics.join(" · "),
+      durationLabel: formatMinutes(v.minutes),
+      minutes: v.minutes,
+      free: false,
+      locked: true,
+      url: null,
+      pdfUrl: null,
+    })),
+  };
 }
 
 export const INITIAL_MATERIALS: MaterialsState = {
   status: "loading",
   participant: null,
-  introVideoUrl: null,
   modulePdfUrl: null,
-  promptBodies: {},
-  videoUrls: {},
+  ...staticCatalog(),
 };
 
-interface MaterialsResponse {
-  active?: boolean;
-  participant?: { name: string; email: string };
-  introVideoUrl?: string | null;
-  modulePdfUrl?: string | null;
-  prompts?: { id: string; locked: boolean; body?: string }[];
-  videos?: { id: string; locked: boolean; url?: string | null }[];
+/** "35 Menit", "1 jam 20 menit", "90" → menit. */
+export function parseMinutes(label: string): number {
+  const h = label.match(/(\d+)\s*jam/i);
+  const m = label.match(/(\d+)\s*m/i);
+  if (h || m) return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0);
+  const n = label.match(/\d+/);
+  return n ? Number(n[0]) : 0;
 }
 
 export async function fetchMaterials(): Promise<MaterialsState> {
   try {
     const res = await fetch("/api/academy/materials", { cache: "no-store", credentials: "same-origin" });
-    const json = (await res.json()) as MaterialsResponse;
-    if (!res.ok) return { ...INITIAL_MATERIALS, status: "error" };
-    const promptBodies: Record<string, string> = {};
-    for (const p of json.prompts ?? []) if (!p.locked && p.body) promptBodies[p.id] = p.body;
-    const videoUrls: Record<string, string | null> = {};
-    for (const v of json.videos ?? []) if (!v.locked) videoUrls[v.id] = v.url ?? null;
+    const json = (await res.json()) as Partial<MaterialsState> & { active?: boolean };
+    if (!res.ok || !Array.isArray(json.prompts) || !Array.isArray(json.videos)) {
+      return { ...INITIAL_MATERIALS, status: "error" };
+    }
     return {
       status: json.active ? "active" : "guest",
       participant: json.participant ?? null,
-      introVideoUrl: json.introVideoUrl ?? null,
+      intro: json.intro ?? null,
+      prompts: json.prompts,
+      videos: json.videos,
       modulePdfUrl: json.modulePdfUrl ?? null,
-      promptBodies,
-      videoUrls,
     };
   } catch {
     return { ...INITIAL_MATERIALS, status: "error" };
@@ -69,7 +150,7 @@ export function toEmbed(raw: string | null | undefined): EmbedTarget | null {
     const id = url.pathname.slice(1).split("/")[0];
     if (id) return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${id}?rel=0` };
   }
-  if (host === "youtube.com") {
+  if (host === "youtube.com" || host === "youtube-nocookie.com") {
     const id =
       url.searchParams.get("v") ||
       url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/)?.[1];

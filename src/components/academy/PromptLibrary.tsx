@@ -4,16 +4,8 @@ import React, { useState } from "react";
 import { Copy, Lock, Unlock, Gift } from "lucide-react";
 import { copyText } from "@/components/academy/AcademyModal";
 import { useToast } from "@/components/ui/ToastProvider";
-import type { MaterialsState } from "@/components/academy/academyTypes";
-import {
-  FREE_PROMPTS,
-  LOCKED_PROMPTS,
-  PROMPT_CATEGORIES,
-  type AcademyPromptMeta,
-  type PromptCategoryId,
-} from "@/data/academy";
-
-const CATEGORY_LABEL = Object.fromEntries(PROMPT_CATEGORIES.map((c) => [c.id, c.label])) as Record<string, string>;
+import type { CatalogPrompt, MaterialsState } from "@/components/academy/academyTypes";
+import { PROMPT_CATEGORIES } from "@/data/academy";
 
 /** Baris samaran untuk pratinjau buram — bukan isi prompt asli. */
 const BLUR_LINES = ["w-11/12", "w-9/12", "w-10/12", "w-7/12", "w-11/12", "w-8/12"];
@@ -34,19 +26,8 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function PromptCard({
-  prompt,
-  body,
-  free,
-  locked,
-  onUnlock,
-}: {
-  prompt: AcademyPromptMeta;
-  body: string | null;
-  free: boolean;
-  locked: boolean;
-  onUnlock: () => void;
-}) {
+function PromptCard({ prompt, onUnlock }: { prompt: CatalogPrompt; onUnlock: () => void }) {
+  const { free, locked, body } = prompt;
   return (
     <article
       data-prompt-card={prompt.id}
@@ -55,7 +36,7 @@ function PromptCard({
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F6662]">
-          {CATEGORY_LABEL[prompt.category]}
+          {prompt.category}
         </span>
         {free ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F5EF] px-2 py-0.5 text-[10px] font-bold tracking-[0.06em] text-[#0F4C3A]">
@@ -72,7 +53,7 @@ function PromptCard({
         )}
       </div>
       <h3 className="mt-2 text-[16px] font-bold leading-snug text-[#1D1D1F]">{prompt.title}</h3>
-      <p className="mt-1 text-[13px] leading-relaxed text-[#5F6662]">{prompt.desc}</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-[#5F6662]">{prompt.summary}</p>
 
       {locked || !body ? (
         <div className="relative mt-4 flex-1 overflow-hidden rounded-2xl border border-[#0F4C3A]/[0.08] bg-[#F8FAF9]">
@@ -109,47 +90,44 @@ function PromptCard({
 }
 
 export function PromptLibrary({ materials, onUnlock }: { materials: MaterialsState; onUnlock: () => void }) {
-  const [category, setCategory] = useState<PromptCategoryId | "semua">("semua");
-  const active = materials.status === "active";
-  const match = (p: AcademyPromptMeta) => category === "semua" || p.category === category;
-  const free = FREE_PROMPTS.filter(match);
-  const locked = LOCKED_PROMPTS.filter(match);
+  const [category, setCategory] = useState<string>("Semua");
+  // Kategori baru dari CMS tetap muncul sebagai tombol filter.
+  const labels = [
+    ...PROMPT_CATEGORIES.map((c) => c.label),
+    ...materials.prompts.map((p) => p.category).filter((c, i, all) => all.indexOf(c) === i),
+  ].filter((c, i, all) => all.indexOf(c) === i);
+  const visible = materials.prompts.filter((p) => category === "Semua" || p.category === category);
 
   return (
     <div>
       <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1 soft-scroll" role="group" aria-label="Filter kategori prompt">
-        {PROMPT_CATEGORIES.map((c) => {
-          const on = category === c.id;
+        {labels.map((label) => {
+          const on = category === label;
           return (
             <button
-              key={c.id}
+              key={label}
               type="button"
               aria-pressed={on}
-              onClick={() => setCategory(c.id)}
+              onClick={() => setCategory(label)}
               className={`shrink-0 rounded-full px-4 h-9 text-[13px] font-semibold transition ${
                 on ? "bg-[#1D1D1F] text-white" : "bg-white text-[#3A403D] border border-[#0F4C3A]/12 hover:border-[#0F4C3A]/30"
               }`}
             >
-              {c.label}
+              {label}
             </button>
           );
         })}
       </div>
 
       <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {free.map((p) => (
-          <PromptCard key={p.id} prompt={p} body={p.body ?? null} free locked={false} onUnlock={onUnlock} />
+        {visible.map((p) => (
+          <PromptCard key={p.id} prompt={p} onUnlock={onUnlock} />
         ))}
-        {locked.map((p) => (
-          <PromptCard
-            key={p.id}
-            prompt={p}
-            body={materials.promptBodies[p.id] ?? null}
-            free={false}
-            locked={!active}
-            onUnlock={onUnlock}
-          />
-        ))}
+        {visible.length === 0 && (
+          <p className="col-span-full rounded-3xl border border-dashed border-[#0F4C3A]/15 p-8 text-center text-[13px] text-[#5F6662]">
+            Belum ada prompt di kategori ini.
+          </p>
+        )}
       </div>
     </div>
   );
