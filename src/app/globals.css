@@ -426,3 +426,17 @@ html.kk-splash-seen .kk-splash-initial {
     animation: kk-route-out 0.2s linear 0.5s forwards;
   }
 }
+
+/* Studio Konsep Web — transisi shell & dialog dalam bingkai */
+.kw-shell-enter { animation: kw-shell-in 0.2s ease-out both; }
+.kw-fade { animation: kw-shell-in 0.2s ease-out both; }
+.kw-pop { animation: kw-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.kw-slide-right { animation: kw-slide-r 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.kw-slide-left { animation: kw-slide-l 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes kw-shell-in { from { opacity: 0; } }
+@keyframes kw-pop-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes kw-slide-r { from { transform: translateX(100%); } }
+@keyframes kw-slide-l { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .kw-shell-enter, .kw-fade, .kw-pop, .kw-slide-right, .kw-slide-left { animation: none; }
+}

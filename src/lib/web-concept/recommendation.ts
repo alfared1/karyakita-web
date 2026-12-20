@@ -22,6 +22,14 @@ import {
   type SectionId,
   type ThemeId,
 } from "@/data/webConceptPresets";
+import {
+  APP_SUMMARY_LABEL,
+  LOCKED_SHELL_MODULES,
+  SHELL_FIXED_SECTIONS,
+  appModules,
+  shellSectionLabel,
+  type AppModuleId,
+} from "@/data/webConceptShells";
 
 export interface WebConceptState {
   presetId: string;
@@ -38,6 +46,8 @@ export interface WebConceptState {
   /** Urutan & status modul yang bisa diatur (header & hero selalu aktif). */
   sections: { id: SectionId; enabled: boolean }[];
   addons: AddonId[];
+  /** Modul aplikasi yang aktif (khusus tipe Web App & Dashboard). */
+  appModules: AppModuleId[];
 }
 
 export const ENTERPRISE_PACKAGE_LABEL = "Enterprise Custom Proposal (Mulai Rp12 Jt+)";
@@ -174,12 +184,25 @@ export function conceptFieldLabel(state: WebConceptState): string {
   return getPreset(state.presetId).label;
 }
 
+/** Daftar modul yang tampil di prototype, memakai label sesuai tipe website. */
+export function conceptModuleList(state: WebConceptState): string[] {
+  if (state.archetypeId === "webapp") {
+    return [APP_SUMMARY_LABEL, ...appModules.filter((m) => state.appModules.includes(m.id)).map((m) => m.label)];
+  }
+  const fixed = SHELL_FIXED_SECTIONS[state.archetypeId] ?? [];
+  const enabled = state.sections
+    .filter((s) => s.enabled && !fixed.includes(s.id))
+    .map((s) => shellSectionLabel(state.archetypeId, s.id, getSectionModule(s.id).label));
+  return [...LOCKED_SHELL_MODULES[state.archetypeId], ...enabled];
+}
+
 export function buildConceptBrief(state: WebConceptState, rec: WebRecommendation): string {
   const preset = getPreset(state.presetId);
   const theme = getTheme(state.themeId);
   const hero = heroLayouts.find((h) => h.id === state.heroLayout)!;
-  const enabled = state.sections.filter((s) => s.enabled).map((s) => getSectionModule(s.id).label);
-  const sectionList = ["Header & Navigasi", "Hero Banner & Tombol Utama", ...enabled];
+  const sectionList = conceptModuleList(state);
+  const isApp = state.archetypeId === "webapp";
+  const usesHero = ["landing", "company", "portal"].includes(state.archetypeId);
   const addons = conceptAddons.filter((a) => state.addons.includes(a.id)).map((a) => a.label);
 
   const price = rec.quote && rec.quote.discountRate > 0
@@ -193,8 +216,8 @@ export function buildConceptBrief(state: WebConceptState, rec: WebRecommendation
     state.tagline.trim() ? `Tagline: ${state.tagline.trim()}` : null,
     `Tipe Website: ${getArchetype(state.archetypeId).name}`,
     `Tema Warna: ${theme.name}${state.customColor ? ` (warna utama ${state.customColor.toUpperCase()})` : ""}`,
-    `Gaya Hero: ${hero.label}`,
-    `Seksi Terpilih: ${sectionList.map((s, i) => `${i + 1}. ${s}`).join("; ")}`,
+    usesHero ? `Gaya Hero: ${hero.label}` : null,
+    `${isApp ? "Modul Dashboard" : "Seksi Terpilih"}: ${sectionList.map((s, i) => `${i + 1}. ${s}`).join("; ")}`,
     `Fitur Tambahan: ${addons.length ? addons.join("; ") : "-"}`,
     `Estimasi Paket: ${rec.packageName}${
       rec.bundledAddonNames.length ? ` + ${rec.bundledAddonNames.join(" + ")}` : ""

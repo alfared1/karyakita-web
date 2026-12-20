@@ -10,6 +10,7 @@ import {
   type ArchetypeId,
   type SectionId,
 } from "@/data/webConceptPresets";
+import { ALL_APP_MODULES, type AppModuleId } from "@/data/webConceptShells";
 import { calculateWebRecommendation, type WebConceptState } from "@/lib/web-concept/recommendation";
 import { ConceptActions } from "./ConceptActions";
 import { ConfiguratorPanel, type ConfigStep } from "./ConfiguratorPanel";
@@ -38,6 +39,7 @@ function initialState(presetId: string): WebConceptState {
     heroLayout: "split",
     sections: sectionsFor(preset.archetype),
     addons: [],
+    appModules: [...ALL_APP_MODULES],
   };
 }
 
@@ -103,10 +105,19 @@ export function KonsepWebStudio() {
       customColor: null,
       sections: sectionsFor(preset.archetype, s.sections.map((x) => x.id)),
     }));
+    setView("website");
   };
 
-  const handleArchetypeChange = (id: ArchetypeId) =>
+  const handleArchetypeChange = (id: ArchetypeId) => {
     setState((s) => ({ ...s, archetypeId: id, sections: sectionsFor(id, s.sections.map((x) => x.id)) }));
+    setView("website");
+  };
+
+  const handleToggleAppModule = (id: AppModuleId) =>
+    setState((s) => ({
+      ...s,
+      appModules: s.appModules.includes(id) ? s.appModules.filter((m) => m !== id) : [...s.appModules, id],
+    }));
 
   const handleToggleSection = (id: SectionId) =>
     setState((s) => ({
@@ -196,6 +207,7 @@ export function KonsepWebStudio() {
             onToggleSection={handleToggleSection}
             onMoveSection={handleMoveSection}
             onToggleAddon={handleToggleAddon}
+            onToggleAppModule={handleToggleAppModule}
             logoUrl={logoUrl}
             onLogoChange={handleLogoChange}
           />

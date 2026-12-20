@@ -1,16 +1,23 @@
 "use client";
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Info, Lock, Monitor, RotateCcw, Smartphone } from "lucide-react";
-import { getTheme, toDomainSlug, type SectionId } from "@/data/webConceptPresets";
+import { Info, Layers, Lock, MessageCircle, Monitor, RotateCcw, Smartphone } from "lucide-react";
+import { getTheme, toDomainSlug } from "@/data/webConceptPresets";
+import { shellModeLabel } from "@/data/webConceptShells";
 import type { WebConceptState } from "@/lib/web-concept/recommendation";
 import { SegmentedControl } from "@/components/sections/harga/shared";
-import { LiveWebsitePreview, previewContext } from "./LiveWebsitePreview";
 import { LiveDashboardPreview } from "./LiveDashboardPreview";
 import { themeStyle } from "./shared";
+import { CompanyProfileShell } from "./shells/CompanyProfileShell";
+import { DashboardAppShell, type AppView } from "./shells/DashboardAppShell";
+import { EnterpriseCatalogShell } from "./shells/EnterpriseCatalogShell";
+import { LandingPageShell } from "./shells/LandingPageShell";
+import { PortalLembagaShell } from "./shells/PortalLembagaShell";
+import { formatWa, previewContext, type ShellProps } from "./shells/previewKit";
 
 export type PreviewDevice = "desktop" | "mobile";
 export type PreviewView = "website" | "dashboard";
+type ShellKind = "landing" | "company" | "portal" | "app" | "enterprise" | "cms";
 
 const DESKTOP_VIRTUAL_WIDTH = 1024;
 const MOBILE_VIRTUAL_WIDTH = 375;
@@ -28,6 +35,13 @@ interface PreviewCanvasProps {
   onReset: () => void;
   /** Tinggi area pratinjau (nilai CSS). */
   height: string;
+}
+
+function initialPath(kind: ShellKind, appView: AppView): string {
+  if (kind === "app") return appView === "login" ? "/login" : "/app/ringkasan";
+  if (kind === "enterprise") return "/katalog";
+  if (kind === "cms") return "/admin";
+  return "/";
 }
 
 export function PreviewCanvas({
@@ -48,9 +62,31 @@ export function PreviewCanvas({
   const [availableWidth, setAvailableWidth] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [appView, setAppView] = useState<AppView>("dashboard");
 
-  const effectiveView: PreviewView = dashboardAvailable ? view : "website";
+  const isApp = state.archetypeId === "webapp";
+  const effectiveView: PreviewView = !isApp && dashboardAvailable ? view : "website";
+  const adminIsApp = state.archetypeId === "enterprise" || state.addons.includes("login");
+  const kind: ShellKind =
+    state.archetypeId === "webapp"
+      ? "app"
+      : effectiveView === "dashboard"
+        ? adminIsApp
+          ? "app"
+          : "cms"
+        : state.archetypeId;
+  const loginAvailable = isApp && state.appModules.includes("login");
+  const effectiveAppView: AppView = loginAvailable ? appView : "dashboard";
   const isDesktop = device === "desktop";
+  const shellKey = `${kind}-${state.archetypeId}-${state.presetId}`;
+
+  // Path di bilah alamat; kembali ke halaman utama setiap kali shell berganti.
+  const [path, setPath] = useState(() => initialPath(kind, effectiveAppView));
+  const [pathKey, setPathKey] = useState(shellKey);
+  if (pathKey !== shellKey) {
+    setPathKey(shellKey);
+    setPath(initialPath(kind, effectiveAppView));
+  }
 
   useLayoutEffect(() => {
     const wrap = wrapRef.current;
@@ -68,10 +104,10 @@ export function PreviewCanvas({
     return () => ro.disconnect();
   }, []);
 
-  // Kembali ke atas saat perangkat, tampilan, atau bidang berganti.
+  // Kembali ke atas saat perangkat, tampilan, bidang, atau tipe berganti.
   useEffect(() => {
     viewportRef.current?.scrollTo({ top: 0 });
-  }, [device, effectiveView, state.presetId]);
+  }, [device, effectiveView, state.presetId, state.archetypeId, effectiveAppView]);
 
   useEffect(
     () => () => {
@@ -84,8 +120,8 @@ export function PreviewCanvas({
   const virtualWidth = isDesktop ? DESKTOP_VIRTUAL_WIDTH : mobileWidth;
   const scale = isDesktop && availableWidth > 0 ? Math.min(1, availableWidth / DESKTOP_VIRTUAL_WIDTH) : 1;
 
-  const navigate = useCallback(
-    (id: SectionId) => {
+  const scrollTo = useCallback(
+    (id: string) => {
       const target = contentRef.current?.querySelector<HTMLElement>(`[data-kw-section="${id}"]`);
       const viewport = viewportRef.current;
       if (!target || !viewport) return;
@@ -93,6 +129,7 @@ export function PreviewCanvas({
     },
     [scale]
   );
+  const scrollTop = useCallback(() => viewportRef.current?.scrollTo({ top: 0 }), []);
 
   const notify = useCallback((message: string) => {
     setNotice(message);
@@ -100,8 +137,26 @@ export function PreviewCanvas({
     noticeTimer.current = setTimeout(() => setNotice(null), 3200);
   }, []);
 
+  const changeAppView = (next: AppView) => {
+    setAppView(next);
+    setPath(initialPath("app", next));
+  };
+
   const theme = getTheme(state.themeId);
+  const tokens = themeStyle(theme, state.customColor);
   const domain = `https://${toDomainSlug(previewContext(state).nama)}.id`;
+  const enabled = state.sections.filter((s) => s.enabled).map((s) => s.id);
+  const modeLabel = shellModeLabel(state.archetypeId, enabled, state.presetId, !isApp && effectiveView === "dashboard");
+
+  const shellProps: ShellProps = {
+    state,
+    desktop: isDesktop,
+    logoUrl,
+    onNotify: notify,
+    onScrollTo: scrollTo,
+    onScrollTop: scrollTop,
+    onPathChange: setPath,
+  };
 
   return (
     <div className="space-y-3">
@@ -118,18 +173,31 @@ export function PreviewCanvas({
               { value: "mobile", label: <><Smartphone className="w-3.5 h-3.5" /> Mobile</> },
             ]}
           />
-          {dashboardAvailable && (
-            <SegmentedControl<PreviewView>
-              ariaLabel="Jenis tampilan"
-              size="sm"
-              value={effectiveView}
-              onChange={onViewChange}
-              options={[
-                { value: "website", label: "Tampilan Website" },
-                { value: "dashboard", label: "Dashboard Admin" },
-              ]}
-            />
-          )}
+          {isApp
+            ? loginAvailable && (
+                <SegmentedControl<AppView>
+                  ariaLabel="Layar aplikasi"
+                  size="sm"
+                  value={effectiveAppView}
+                  onChange={changeAppView}
+                  options={[
+                    { value: "dashboard", label: "Dashboard Utama" },
+                    { value: "login", label: "Halaman Login Staf" },
+                  ]}
+                />
+              )
+            : dashboardAvailable && (
+                <SegmentedControl<PreviewView>
+                  ariaLabel="Jenis tampilan"
+                  size="sm"
+                  value={effectiveView}
+                  onChange={onViewChange}
+                  options={[
+                    { value: "website", label: "Tampilan Website" },
+                    { value: "dashboard", label: "Dashboard Admin" },
+                  ]}
+                />
+              )}
         </div>
         <button
           type="button"
@@ -139,6 +207,16 @@ export function PreviewCanvas({
           <RotateCcw className="w-3.5 h-3.5" /> Reset Contoh
         </button>
       </div>
+
+      {/* Label mode pratinjau */}
+      <p
+        key={modeLabel}
+        data-kw-mode-label
+        className="kw-shell-enter inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0F4C3A]/[0.07] text-[#0F4C3A] text-[11px] font-semibold"
+      >
+        <Layers className="w-3.5 h-3.5 shrink-0" />
+        Mode Pratinjau: {modeLabel}
+      </p>
 
       {/* Bingkai */}
       <div ref={wrapRef} className="w-full">
@@ -153,9 +231,7 @@ export function PreviewCanvas({
           {/* Bilah alamat */}
           <div
             className={`flex items-center gap-2 ${
-              isDesktop
-                ? "h-10 px-3.5 bg-[#F5F5F7] border-b border-slate-200/90"
-                : "h-9 px-3 bg-[#F5F5F7] rounded-t-[24px]"
+              isDesktop ? "h-10 px-3.5 bg-[#F5F5F7] border-b border-slate-200/90" : "h-9 px-3 bg-[#F5F5F7] rounded-t-[24px]"
             }`}
           >
             {isDesktop && (
@@ -167,8 +243,9 @@ export function PreviewCanvas({
             )}
             <span className="flex-1 min-w-0 mx-auto max-w-md h-6 rounded-md bg-white border border-slate-200/80 flex items-center justify-center gap-1.5 px-2">
               <Lock className="w-3 h-3 text-slate-500 shrink-0" />
-              <span className="text-[11px] text-slate-600 truncate tabular-nums">
-                {effectiveView === "dashboard" ? `${domain}/admin` : domain}
+              <span data-kw-address className="text-[11px] text-slate-600 truncate tabular-nums">
+                {domain}
+                {path === "/" ? "" : path}
               </span>
             </span>
           </div>
@@ -181,10 +258,7 @@ export function PreviewCanvas({
               style={{ height }}
               aria-label="Pratinjau prototype website"
             >
-              <div
-                className="relative"
-                style={{ width: virtualWidth * scale, height: contentHeight * scale || undefined }}
-              >
+              <div className="relative" style={{ width: virtualWidth * scale, height: contentHeight * scale || undefined }}>
                 <div
                   ref={contentRef}
                   className="kw-bg absolute top-0 left-0 origin-top-left flex flex-col"
@@ -193,24 +267,41 @@ export function PreviewCanvas({
                     // Isi minimal setinggi viewport agar halaman pendek tidak menyisakan area kosong.
                     minHeight: `calc(${height} / ${scale})`,
                     transform: `scale(${scale})`,
-                    ...themeStyle(theme, state.customColor),
+                    ...tokens,
                   }}
                 >
-                  {effectiveView === "dashboard" ? (
-                    <LiveDashboardPreview key={state.presetId} state={state} desktop={isDesktop} onNotify={notify} />
-                  ) : (
-                    <LiveWebsitePreview
-                      key={state.presetId}
-                      state={state}
-                      desktop={isDesktop}
-                      logoUrl={logoUrl}
-                      onNavigate={navigate}
-                      onNotify={notify}
-                    />
-                  )}
+                  <div key={shellKey} data-kw-shell={kind} className="kw-shell-enter flex-1 flex flex-col">
+                    {kind === "landing" && <LandingPageShell {...shellProps} />}
+                    {kind === "company" && <CompanyProfileShell {...shellProps} />}
+                    {kind === "portal" && <PortalLembagaShell {...shellProps} />}
+                    {kind === "enterprise" && <EnterpriseCatalogShell {...shellProps} />}
+                    {kind === "app" && (
+                      <DashboardAppShell
+                        {...shellProps}
+                        appView={isApp ? effectiveAppView : "dashboard"}
+                        onAppViewChange={changeAppView}
+                        modules={isApp ? state.appModules : ["data", "laporan", "tim", "pengaturan"]}
+                      />
+                    )}
+                    {kind === "cms" && <LiveDashboardPreview state={state} desktop={isDesktop} onNotify={notify} />}
+                  </div>
                 </div>
               </div>
             </div>
+
+            {/* Tombol WhatsApp melayang (khusus Landing Page) */}
+            {kind === "landing" && (
+              <div className="absolute right-3 transition-[bottom] duration-200" style={{ ...tokens, bottom: notice ? 76 : 14 }}>
+                <button
+                  type="button"
+                  data-kw-floating-wa
+                  onClick={() => notify(`Di website asli, tombol melayang ini membuka WhatsApp di nomor ${formatWa(state.waNumber)}.`)}
+                  className="kw-primary kw-btn h-11 px-4 inline-flex items-center gap-1.5 text-[13px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.22)] cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4" /> Chat WhatsApp
+                </button>
+              </div>
+            )}
 
             {notice && (
               <div

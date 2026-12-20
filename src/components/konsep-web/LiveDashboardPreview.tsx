@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { fillText, getPreset } from "@/data/webConceptPresets";
 import type { WebConceptState } from "@/lib/web-concept/recommendation";
-import { previewContext } from "./LiveWebsitePreview";
+import { previewContext } from "./shells/previewKit";
 import { dm } from "./shared";
 
 type DashTab = "ringkasan" | "data" | "konten" | "akun";
