@@ -8,6 +8,7 @@ import { TopProgressBar } from "@/components/layout/TopProgressBar";
 import { Navbar } from "@/components/layout/Navbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { KaryaKitaConcierge } from "@/components/concierge/KaryaKitaConcierge";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-display",
@@ -124,6 +125,9 @@ export default function RootLayout({
           </Suspense>
           <Suspense fallback={null}>
             <MobileNav />
+          </Suspense>
+          <Suspense fallback={null}>
+            <KaryaKitaConcierge />
           </Suspense>
         </ToastProvider>
       </body>

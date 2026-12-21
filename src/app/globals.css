@@ -464,3 +464,29 @@ html.kk-splash-seen .kk-splash-initial {
 @media (prefers-reduced-motion: reduce) {
   .kk-drawer-in, .kk-modal-in { animation: none; }
 }
+
+/* KaryaKita AI Concierge — animasi tenang & dihormati prefers-reduced-motion */
+.kk-concierge-pop { animation: kk-concierge-pop 200ms ease-out both; transform-origin: bottom right; }
+.kk-concierge-sheet { animation: kk-concierge-sheet 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.kk-concierge-fade { animation: kk-concierge-fade 200ms ease-out both; }
+@keyframes kk-concierge-pop { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+@keyframes kk-concierge-sheet { from { opacity: 0; transform: translateY(28px); } }
+@keyframes kk-concierge-fade { from { opacity: 0; } }
+.kk-concierge-bar {
+  animation: kk-concierge-bar 1.15s ease-in-out infinite;
+  transform-origin: center;
+}
+.kk-concierge-bar:nth-child(2) { animation-delay: 0.16s; }
+.kk-concierge-bar:nth-child(3) { animation-delay: 0.32s; }
+@keyframes kk-concierge-bar {
+  0%, 100% { transform: scaleY(0.4); }
+  50% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kk-concierge-pop,
+  .kk-concierge-sheet,
+  .kk-concierge-fade,
+  .kk-concierge-bar {
+    animation: none;
+  }
+}
