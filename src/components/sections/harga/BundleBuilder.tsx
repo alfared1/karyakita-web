@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, MessageCircle, ShieldCheck } from "lucide-react";
 import {
   BUNDLE_DISCOUNT_TIERS,
   computeBundleQuote,
@@ -73,6 +73,9 @@ export function BundleBuilder({
   );
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
+  // Kartu ringkasan sudah terlihat → bar melayang disembunyikan agar tidak menutupi Total & tautan rincian.
+  const asideRef = useRef<HTMLElement | null>(null);
+  const [asideInView, setAsideInView] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
 
   const quote = useMemo(() => computeBundleQuote(selection), [selection]);
@@ -91,6 +94,17 @@ export function BundleBuilder({
     io.observe(el);
     return () => io.disconnect();
   }, []);
+
+  useEffect(() => {
+    const el = asideRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setAsideInView(entry.isIntersecting), {
+      rootMargin: "0px 0px -120px 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const barVisible = inView && !asideInView && quote.count >= 1;
 
   // Semua perubahan memakai updater fungsional agar klik beruntun
   // tidak saling menimpa pilihan sebelumnya. Pilihan terakhir sebuah layanan
@@ -251,6 +265,7 @@ export function BundleBuilder({
 
         {/* Panel Kanan: ringkasan sticky */}
         <aside
+          ref={asideRef}
           aria-live="polite"
           className="lg:sticky lg:top-[88px] rounded-3xl p-6 bg-white border border-slate-200/80 shadow-md"
         >
@@ -415,25 +430,39 @@ export function BundleBuilder({
       {/* Sticky Summary Bar (mobile & tablet), tepat di atas navbar kapsul.
           Tampil saat builder terlihat dan minimal 1 layanan aktif. */}
       <div
-        aria-hidden={!(inView && quote.count >= 1)}
+        aria-hidden={!barVisible}
         className={`lg:hidden fixed bottom-[84px] left-3 right-3 z-40 mx-auto max-w-md transition-all duration-300 ${
-          inView && quote.count >= 1 ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
+          barVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
         }`}
       >
         <div className="min-h-[64px] px-4 py-2.5 rounded-2xl bg-[#0F4C3A]/95 backdrop-blur-xl text-white shadow-xl border border-white/15 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] text-white/75 tabular-nums truncate">
+          <button
+            type="button"
+            onClick={() => setBreakdownOpen(true)}
+            tabIndex={barVisible ? 0 : -1}
+            aria-haspopup="dialog"
+            aria-label={`Total ${formatRupiah(quote.finalIdr)}. Lihat landasan & rincian estimasi`}
+            data-pricing-breakdown-bar
+            className="min-w-0 text-left -my-1 py-1 -ml-1 pl-1 rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <span className="block text-[11px] text-white/75 tabular-nums truncate">
               {quote.count} layanan · {quote.itemCount} paket
               {ready ? ` · hemat ${pct}%` : " · tambah 1 layanan lagi"}
-            </p>
-            <p className="font-display text-lg font-bold tabular-nums leading-tight">
-              {formatRupiah(quote.finalIdr)}
-            </p>
-          </div>
+            </span>
+            <span className="flex items-baseline gap-2 min-w-0">
+              <span className="font-display text-lg font-bold tabular-nums leading-tight">
+                {formatRupiah(quote.finalIdr)}
+              </span>
+              <span className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white/90 underline underline-offset-2 decoration-white/40">
+                Rincian
+                <ChevronRight className="w-3 h-3" strokeWidth={2} />
+              </span>
+            </span>
+          </button>
           {orderHref ? (
             <Link
               href={orderHref}
-              tabIndex={inView && quote.count >= 1 ? 0 : -1}
+              tabIndex={barVisible ? 0 : -1}
               className="shrink-0 h-10 px-4 rounded-xl bg-white text-[#0F4C3A] text-xs font-semibold flex items-center gap-1.5 apple-press"
             >
               Pesan
