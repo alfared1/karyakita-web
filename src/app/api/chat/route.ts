@@ -243,6 +243,7 @@ export async function POST(req: NextRequest) {
       // Anggaran waktu total < maxDuration (60 dtk) agar fungsi tidak diputus platform.
       const deadline = Date.now() + 50_000;
       let emittedText = "";
+      let completed = false;
 
       for (let i = 0; i < chain.length; i++) {
         if (clientClosed) break;
@@ -319,6 +320,7 @@ export async function POST(req: NextRequest) {
               `[Concierge] Balasan selesai via model ${model}${i > 0 ? ` (fallback #${i})` : ""}`
             );
             send({ type: "done", model });
+            completed = true;
             break;
           }
 
@@ -342,24 +344,26 @@ export async function POST(req: NextRequest) {
         // bila teks sudah terkirim, model berikutnya melanjutkan.
       }
 
-      if (!clientClosed) {
-        if (emittedText) {
-          // Semua model gagal setelah sebagian jawaban tampil: beri tahu sopan agar pengunjung bisa lanjut.
-          send({
-            type: "error",
-            message:
-              "Jawaban terputus sebelum selesai karena layanan AI sedang padat. Kirim ulang pertanyaan Anda atau tekan tombol di bawah untuk lanjut ke tim.",
-          });
-        } else {
-          // Semua model gagal sebelum ada teks → balasan sopan, bukan crash.
-          const fallbackText = buildConciergeFallbackReply("unavailable");
-          const size = 24;
-          for (let p = 0; p < fallbackText.length; p += size) {
-            send({ type: "delta", text: fallbackText.slice(p, p + size) });
-          }
-          send({ type: "fallback", reason: "unavailable" });
-          send({ type: "done" });
+      if (clientClosed) {
+        // Pengunjung menutup/membatalkan sebelum selesai, atau stream diputus klien.
+      } else if (completed) {
+        // Jawaban sudah terkirim utuh — tidak perlu event tambahan.
+      } else if (emittedText) {
+        // Semua model gagal setelah sebagian jawaban tampil: beri tahu sopan agar pengunjung bisa lanjut.
+        send({
+          type: "error",
+          message:
+            "Jawaban terputus sebelum selesai karena layanan AI sedang padat. Kirim ulang pertanyaan Anda atau tekan tombol di bawah untuk lanjut ke tim.",
+        });
+      } else {
+        // Semua model gagal sebelum ada teks → balasan sopan, bukan crash.
+        const fallbackText = buildConciergeFallbackReply("unavailable");
+        const size = 24;
+        for (let p = 0; p < fallbackText.length; p += size) {
+          send({ type: "delta", text: fallbackText.slice(p, p + size) });
         }
+        send({ type: "fallback", reason: "unavailable" });
+        send({ type: "done" });
       }
 
       if (!clientClosed) {
