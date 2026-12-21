@@ -445,9 +445,15 @@ html.kk-splash-seen .kk-splash-initial {
 .kk-onb-spot { animation: kk-onb-fade 0.25s ease-out both; }
 @keyframes kk-onb-fade { from { opacity: 0; } }
 @keyframes kk-onb-pop { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+/* Rincian estimasi /harga: bottom sheet di HP, slide-over kanan di md+ */
+.kk-pb-fade { animation: kk-onb-fade 0.2s ease-out both; }
+.kk-pb-panel { animation: kk-pb-up 0.24s ease-out both; }
+@keyframes kk-pb-up { from { opacity: 0.6; transform: translateY(24px); } }
+@keyframes kk-pb-right { from { opacity: 0.6; transform: translateX(28px); } }
+@media (min-width: 768px) { .kk-pb-panel { animation-name: kk-pb-right; } }
 @keyframes kw-sheet-up { from { transform: translateY(40%); opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) {
-  .kw-shell-enter, .kw-fade, .kw-pop, .kw-slide-right, .kw-slide-left, .kw-sheet-up, .kk-onb-fade, .kk-onb-pop, .kk-onb-spot { animation: none; }
+  .kw-shell-enter, .kw-fade, .kw-pop, .kw-slide-right, .kw-slide-left, .kw-sheet-up, .kk-onb-fade, .kk-onb-pop, .kk-onb-spot, .kk-pb-fade, .kk-pb-panel { animation: none; }
 }
 
 /* Navigasi global — drawer layar penuh ponsel */

@@ -22,6 +22,7 @@ import { HorizontalRail } from "@/components/ui/HorizontalRail";
 import { PackageCard, PackageRow } from "./harga/PackageCard";
 import { BundleCard, BundleMatrix } from "./harga/BundleMatrix";
 import { BundleBuilder } from "./harga/BundleBuilder";
+import { PricingMethodologySection } from "./harga/PricingMethodologySection";
 import { RancangWebBanner } from "@/components/konsep-web/RancangWebBanner";
 import { WarrantyBlock } from "./harga/WarrantyBlock";
 import { OrderStepsStrip } from "./OrderStepsStrip";
@@ -400,6 +401,9 @@ export function HargaClient() {
         <span id="bundle-builder" aria-hidden="true" className="block scroll-mt-[90px]" />
         <BundleBuilder selection={selection} onSelectionChange={setSelection} />
       </section>
+
+      {/* 4b. Landasan perhitungan estimasi */}
+      <PricingMethodologySection />
 
       {/* 5. Matriks 26 Kombinasi Bundling */}
       <section id={SECTION_IDS.bundling} aria-label="Matriks bundling" className="scroll-mt-[90px]">

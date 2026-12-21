@@ -21,6 +21,7 @@ import {
   kontakHref,
   whatsappHref,
 } from "./shared";
+import { PricingBreakdownSheet, PricingBreakdownTrigger } from "./PricingBreakdownSheet";
 
 /** Bundle Builder selalu "ingat" sub-paket terakhir per kategori saat dimatikan. */
 const DEFAULT_CHOICES: Record<ServiceCategoryId, string[]> = {
@@ -72,6 +73,7 @@ export function BundleBuilder({
   );
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
 
   const quote = useMemo(() => computeBundleQuote(selection), [selection]);
   const pct = Math.round(quote.discountRate * 100);
@@ -333,6 +335,11 @@ export function BundleBuilder({
                 {formatRupiah(quote.finalIdr)}
               </span>
             </div>
+            {quote.count > 0 && (
+              <div className="flex justify-end">
+                <PricingBreakdownTrigger onClick={() => setBreakdownOpen(true)} />
+              </div>
+            )}
           </div>
 
           <div className="mt-4 min-h-[28px]">
@@ -396,6 +403,14 @@ export function BundleBuilder({
           </div>
         </aside>
       </div>
+
+      <PricingBreakdownSheet
+        open={breakdownOpen && quote.count > 0}
+        onClose={() => setBreakdownOpen(false)}
+        quote={quote}
+        orderHref={orderHref}
+        waHref={waHref}
+      />
 
       {/* Sticky Summary Bar (mobile & tablet), tepat di atas navbar kapsul.
           Tampil saat builder terlihat dan minimal 1 layanan aktif. */}
