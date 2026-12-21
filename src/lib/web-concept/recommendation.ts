@@ -15,9 +15,11 @@ import {
   getPreset,
   getSectionModule,
   getTheme,
+  headingFonts,
   heroLayouts,
   type AddonId,
   type ArchetypeId,
+  type HeadingFont,
   type HeroLayout,
   type SectionId,
   type ThemeId,
@@ -42,6 +44,13 @@ export interface WebConceptState {
   themeId: ThemeId;
   customColor: string | null;
   heroLayout: HeroLayout;
+  /** Gaya huruf judul pilihan klien; null = ikuti tema. */
+  headingFont: HeadingFont | null;
+  /** Teks hero kustom; kosong = teks contoh sesuai bidang. */
+  heroTitle: string;
+  heroSubtitle: string;
+  /** Label tombol utama hero; kosong = label bawaan. */
+  ctaLabel: string;
   /** Urutan & status seluruh modul halaman (semua bebas diatur). */
   sections: { id: SectionId; enabled: boolean }[];
   addons: AddonId[];
@@ -278,7 +287,11 @@ export function buildConceptBrief(
     state.tagline.trim() ? `Tagline: ${state.tagline.trim()}` : null,
     `Tipe Website: ${getArchetype(state.archetypeId).name}`,
     `Tema Warna: ${theme.name}${state.customColor ? ` (warna utama ${state.customColor.toUpperCase()})` : ""}`,
+    state.headingFont ? `Gaya Huruf Judul: ${headingFonts.find((f) => f.id === state.headingFont)!.label}` : null,
     usesHero ? `Gaya Hero: ${hero.label}` : null,
+    usesHero && state.heroTitle.trim() ? `Judul Hero: ${state.heroTitle.trim()}` : null,
+    usesHero && state.heroSubtitle.trim() ? `Subjudul Hero: ${state.heroSubtitle.trim()}` : null,
+    usesHero && state.ctaLabel.trim() ? `Tombol Utama: ${state.ctaLabel.trim()}` : null,
     `${isApp ? "Modul Dashboard Aktif" : "Modul Aktif"} (${sectionList.length}): ${
       sectionList.length ? sectionList.map((s, i) => `${i + 1}. ${s}`).join("; ") : "belum ada modul aktif"
     }`,

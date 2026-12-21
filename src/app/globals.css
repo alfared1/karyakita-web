@@ -437,8 +437,11 @@ html.kk-splash-seen .kk-splash-initial {
 @keyframes kw-pop-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
 @keyframes kw-slide-r { from { transform: translateX(100%); } }
 @keyframes kw-slide-l { from { transform: translateX(-100%); } }
+/* Editor HP: laci bawah naik tanpa latar gelap */
+.kw-sheet-up { animation: kw-sheet-up 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes kw-sheet-up { from { transform: translateY(40%); opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) {
-  .kw-shell-enter, .kw-fade, .kw-pop, .kw-slide-right, .kw-slide-left { animation: none; }
+  .kw-shell-enter, .kw-fade, .kw-pop, .kw-slide-right, .kw-slide-left, .kw-sheet-up { animation: none; }
 }
 
 /* Navigasi global — drawer layar penuh ponsel */

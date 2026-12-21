@@ -635,7 +635,7 @@ function ModuleRow({
   );
 }
 
-function WebsiteModulesList({ state, onToggleSection, onMoveSection, onModulesAction }: ConfiguratorPanelProps) {
+export function WebsiteModulesList({ state, onToggleSection, onMoveSection, onModulesAction }: ConfiguratorPanelProps) {
   const available = SHELL_MODULE_IDS[state.archetypeId];
   const rows = state.sections.filter((s) => available.includes(s.id));
   const count = rows.filter((s) => s.enabled).length;
@@ -668,7 +668,7 @@ function WebsiteModulesList({ state, onToggleSection, onMoveSection, onModulesAc
   );
 }
 
-function AppModulesList({ state, onToggleAppModule, onMoveAppModule, onModulesAction }: ConfiguratorPanelProps) {
+export function AppModulesList({ state, onToggleAppModule, onMoveAppModule, onModulesAction }: ConfiguratorPanelProps) {
   const count = state.appModules.filter((m) => m.enabled).length;
   return (
     <div className="space-y-2.5">
@@ -697,7 +697,7 @@ function AppModulesList({ state, onToggleAppModule, onMoveAppModule, onModulesAc
   );
 }
 
-function AddonsList({ state, onToggleAddon }: ConfiguratorPanelProps) {
+export function AddonsList({ state, onToggleAddon }: ConfiguratorPanelProps) {
   return (
     <div className="space-y-2">
       <GroupTitle>Fitur Tambahan</GroupTitle>

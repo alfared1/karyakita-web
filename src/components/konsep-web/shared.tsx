@@ -24,7 +24,7 @@ import {
   Wheat,
   type LucideIcon,
 } from "lucide-react";
-import type { PresetIconKey, VisualTheme } from "@/data/webConceptPresets";
+import type { HeadingFont, PresetIconKey, VisualTheme } from "@/data/webConceptPresets";
 
 export const PRESET_ICONS: Record<PresetIconKey, LucideIcon> = {
   teknik: HardHat,
@@ -87,8 +87,13 @@ const HEAD_FONT = {
 } as const;
 
 /** Variabel CSS tema untuk akar prototype (dibaca kelas .kw-* di globals.css). */
-export function themeStyle(theme: VisualTheme, customColor: string | null): React.CSSProperties {
+export function themeStyle(
+  theme: VisualTheme,
+  customColor: string | null,
+  headingFont: HeadingFont | null = null
+): React.CSSProperties {
   const primary = customColor ?? theme.primary;
+  const font = HEAD_FONT[headingFont ?? theme.font];
   return {
     "--kw-p": primary,
     "--kw-p-fg": readableOn(primary),
@@ -100,8 +105,8 @@ export function themeStyle(theme: VisualTheme, customColor: string | null): Reac
     "--kw-border": theme.border,
     "--kw-r-btn": RADIUS[theme.radius].btn,
     "--kw-r-card": RADIUS[theme.radius].card,
-    "--kw-font-head": HEAD_FONT[theme.font].family,
-    "--kw-head-track": HEAD_FONT[theme.font].track,
+    "--kw-font-head": font.family,
+    "--kw-head-track": font.track,
     colorScheme: theme.dark ? "dark" : "light",
   } as React.CSSProperties;
 }

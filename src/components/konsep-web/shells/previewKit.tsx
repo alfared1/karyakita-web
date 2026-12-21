@@ -66,6 +66,11 @@ export interface ShellBase {
   t: (text: string) => string;
   Icon: LucideIcon;
   tagline: string;
+  /** Judul & subjudul hero (teks kustom klien atau contoh bidang). */
+  heroTitle: string;
+  heroSubtitle: string;
+  /** Label tombol utama hero kustom (null = label bawaan shell). */
+  ctaLabel: string | null;
   wa: string;
   multiAdmin: boolean;
   /** Seluruh modul aktif (termasuk header, hero, formulir), sesuai urutan pengguna. */
@@ -86,6 +91,9 @@ export function shellBase(state: WebConceptState): ShellBase {
     t: (text: string) => fillText(text, ctx),
     Icon: PRESET_ICONS[preset.icon] ?? FALLBACK_ICON,
     tagline: state.tagline.trim() || preset.sampleTagline,
+    heroTitle: state.heroTitle.trim() || fillText(preset.heroTitle, ctx),
+    heroSubtitle: state.heroSubtitle.trim() || fillText(preset.heroSubtitle, ctx),
+    ctaLabel: state.ctaLabel.trim() || null,
     wa: formatWa(state.waNumber),
     multiAdmin: state.addons.includes("multiwa"),
     blocks,
@@ -220,7 +228,7 @@ export function ShellHero({
   secondary: { label: string; onClick: () => void };
   sectionId?: string;
 }) {
-  const { preset, t, Icon, tagline } = base;
+  const { preset, t, Icon, tagline, heroTitle: titleText, heroSubtitle: subtitleText, ctaLabel } = base;
   const featured = preset.items[0];
 
   const heroBadge = badge ?? (
@@ -231,17 +239,17 @@ export function ShellHero({
   );
   const heroTitle = (
     <h1 className={`kw-head font-bold ${dm(d, "text-[44px] leading-[1.08]", "text-[26px] leading-[1.15]")}`}>
-      {t(preset.heroTitle)}
+      {titleText}
     </h1>
   );
   const heroSub = (
-    <p className={`kw-muted leading-relaxed ${dm(d, "text-base mt-4", "text-[13px] mt-3")}`}>{t(preset.heroSubtitle)}</p>
+    <p className={`kw-muted leading-relaxed ${dm(d, "text-base mt-4", "text-[13px] mt-3")}`}>{subtitleText}</p>
   );
   const heroCtas = (
     <div className={`flex flex-wrap gap-2.5 ${dm(d, "mt-7", "mt-5")} ${layout === "centered" ? "justify-center" : ""}`}>
       <PrimaryButton d={d} onClick={primary.onClick}>
         <MessageCircle className="w-4 h-4" />
-        {primary.label}
+        {ctaLabel ?? primary.label}
       </PrimaryButton>
       <SecondaryButton d={d} onClick={secondary.onClick}>
         {secondary.label}

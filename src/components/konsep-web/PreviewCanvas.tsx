@@ -151,7 +151,7 @@ export function PreviewCanvas({
   };
 
   const theme = getTheme(state.themeId);
-  const tokens = themeStyle(theme, state.customColor);
+  const tokens = themeStyle(theme, state.customColor, state.headingFont);
   const domain = `https://${toDomainSlug(previewContext(state).nama)}.id`;
   const modeLabel = shellModeLabel(state.archetypeId, blocks, state.presetId, !isApp && effectiveView === "dashboard");
   // Empty state: semua modul tipe ini dimatikan (tidak berlaku untuk panel admin).

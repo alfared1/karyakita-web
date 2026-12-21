@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileDown, Loader2 } from "lucide-react";
+import { ArrowDownToLine, FileDown, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getTheme } from "@/data/webConceptPresets";
 import { activeAppModules } from "@/data/webConceptShells";
@@ -33,7 +33,7 @@ function CaptureStage({
   logoUrl: string | null;
   stageRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const tokens = themeStyle(getTheme(state.themeId), state.customColor);
+  const tokens = themeStyle(getTheme(state.themeId), state.customColor, state.headingFont);
   const shellProps: ShellProps = {
     state,
     desktop: true,
@@ -84,11 +84,14 @@ export function BlueprintPdfButton({
   rec,
   logoUrl,
   className,
+  variant = "button",
 }: {
   state: WebConceptState;
   rec: WebRecommendation;
   logoUrl: string | null;
   className: string;
+  /** "icon": tombol ikon ringkas (bilah atas editor HP). */
+  variant?: "button" | "icon";
 }) {
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -149,17 +152,32 @@ export function BlueprintPdfButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={handleDownload}
-        disabled={busy}
-        aria-busy={busy}
-        data-blueprint-pdf
-        className={`${className} bg-white/90 hover:bg-white border border-[#0F4C3A]/20 text-[#0F4C3A] disabled:opacity-70 disabled:cursor-wait`}
-      >
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
-        {busy ? "Menyiapkan PDF..." : "Unduh Blueprint PDF"}
-      </button>
+      {variant === "icon" ? (
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={busy}
+          aria-busy={busy}
+          aria-label={busy ? "Menyiapkan PDF..." : "Unduh Blueprint PDF"}
+          title={busy ? "Menyiapkan PDF..." : "Unduh Blueprint PDF"}
+          data-blueprint-pdf="icon"
+          className={`${className} disabled:cursor-wait`}
+        >
+          {busy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <ArrowDownToLine className="w-[18px] h-[18px]" />}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={busy}
+          aria-busy={busy}
+          data-blueprint-pdf
+          className={`${className} bg-white/90 hover:bg-white border border-[#0F4C3A]/20 text-[#0F4C3A] disabled:opacity-70 disabled:cursor-wait`}
+        >
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
+          {busy ? "Menyiapkan PDF..." : "Unduh Blueprint PDF"}
+        </button>
+      )}
       {capturing && <CaptureStage state={state} logoUrl={logoUrl} stageRef={stageRef} />}
     </>
   );

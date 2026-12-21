@@ -1638,6 +1638,15 @@ export const visualThemes: VisualTheme[] = [
   },
 ];
 
+/** Gaya huruf judul prototype (bawaan mengikuti tema). */
+export type HeadingFont = VisualTheme["font"];
+
+export const headingFonts: { id: HeadingFont; label: string; hint: string }[] = [
+  { id: "modern", label: "Modern", hint: "Tegas & kekinian" },
+  { id: "netral", label: "Netral", hint: "Bersih & mudah dibaca" },
+  { id: "klasik", label: "Klasik", hint: "Serif elegan & berwibawa" },
+];
+
 export function getTheme(id: ThemeId): VisualTheme {
   return visualThemes.find((t) => t.id === id) ?? visualThemes[1];
 }
