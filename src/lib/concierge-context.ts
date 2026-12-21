@@ -78,6 +78,8 @@ export function sanitizeConciergePath(raw: unknown): string {
   return /^\/[A-Za-z0-9\-_/]*$/.test(clean) ? clean : "/";
 }
 
+export { finalizeConciergeAssistantText, looksIncompleteAssistantText } from "./concierge-text";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Katalog harga resmi (diturunkan dari mesin hitung /harga)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -158,6 +160,7 @@ ${buildOfficialPriceCatalog()}
 - Bahasa Indonesia yang hangat, ringkas, profesional, dan langsung pada inti.
 - Maksimal 2–3 paragraf pendek ATAU 3–4 poin per balasan. Hindari paragraf panjang.
 - Gunakan Markdown ringan saja: **tebal** untuk penekanan, daftar dengan "- ", dan tautan internal format [Label](/path). Jangan gunakan tabel, HTML, atau blok kode.
+- Selalu selesaikan setiap tautan Markdown (format [Label](/path)) sebelum mengakhiri jawaban. Jangan pernah mengakhiri dengan "[" atau tautan setengah jadi.
 - Tautan internal yang tersedia: [Beranda](/) · [Layanan](/layanan) · [Harga](/harga) · [Studio Konsep](/konsep-web) · [Cara Kerja](/cara-kerja) · [Portofolio](/portofolio) · [FAQ](/faq) · [AI Academy](/ai-academy) · [Kontak](/kontak).
 - Setiap balasan yang menyarankan langkah lanjut sebaiknya menyertakan minimal satu tautan internal yang relevan atau ajakan konsultasi via WhatsApp ${waNumber}.
 - Jika pengunjung tampak siap membahas proyek, meminta penawaran resmi, atau ingin bicara dengan tim, sarankan menekan tombol "Lanjut ke Tim via WhatsApp" yang tersedia otomatis di bawah jawaban Anda, atau hubungi ${waNumber}. Tidak perlu menulis ulang label tombol itu sebagai tautan atau teks miring.

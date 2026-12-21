@@ -430,6 +430,8 @@ export function BundleBuilder({
       {/* Sticky Summary Bar (mobile & tablet), tepat di atas navbar kapsul.
           Tampil saat builder terlihat dan minimal 1 layanan aktif. */}
       <div
+        data-kk-pricing-bar=""
+        data-visible={barVisible ? "true" : "false"}
         aria-hidden={!barVisible}
         className={`lg:hidden fixed bottom-[84px] left-3 right-3 z-40 mx-auto max-w-md transition-all duration-300 ${
           barVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"

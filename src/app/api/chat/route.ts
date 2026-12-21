@@ -7,6 +7,8 @@ import {
   CONCIERGE_MAX_OUTPUT_TOKENS,
   buildConciergeFallbackReply,
   buildConciergeSystemPrompt,
+  finalizeConciergeAssistantText,
+  looksIncompleteAssistantText,
   sanitizeConciergePath,
   type ConciergeMessage,
 } from "@/lib/concierge-context";
@@ -140,6 +142,54 @@ function toGeminiContents(messages: ConciergeMessage[]) {
   while (merged.length && merged[0].role !== "user") merged.shift();
   return merged;
 }
+
+type GeminiContent = { role: "user" | "model"; parts: { text: string }[] };
+
+/** Satu panggilan non-stream untuk melengkapi jawaban yang terputus di tengah stream. */
+async function tryNonStreamCompletion(
+  ai: GoogleGenAI,
+  model: string,
+  baseContents: GeminiContent[],
+  partialText: string,
+  systemInstruction: string,
+  signal: AbortSignal,
+  timeoutMs: number
+): Promise<string | null> {
+  if (timeoutMs < 1_500) return null;
+  const contents: GeminiContent[] = [
+    ...baseContents,
+    { role: "model", parts: [{ text: partialText }] },
+    {
+      role: "user",
+      parts: [
+        {
+          text: "Lanjutkan dan SELESAIKAN jawaban Anda tepat dari kalimat terakhir di atas. Hanya tulis sisa yang belum tertulis; jangan mengulang. Pastikan setiap tautan Markdown [Label](/path) sudah lengkap sebelum berhenti.",
+        },
+      ],
+    },
+  ];
+
+  try {
+    const res = await ai.models.generateContent({
+      model,
+      contents,
+      config: {
+        systemInstruction,
+        temperature: 0.55,
+        maxOutputTokens: Math.min(420, CONCIERGE_MAX_OUTPUT_TOKENS),
+        abortSignal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+      },
+    });
+    const extra = res.text?.trim();
+    if (!extra) return null;
+    return extra;
+  } catch {
+    return null;
+  }
+}
+
+/** Panjang teks minimal agar dianggap cukup untuk ditampilkan tanpa kotak error. */
+const MIN_USABLE_PARTIAL_CHARS = 96;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/chat — streaming SSE
@@ -316,6 +366,25 @@ export async function POST(req: NextRequest) {
           if (clientClosed) break;
 
           if (gotTokenThisAttempt) {
+            // Stream berakhir di tengah tautan / teks tebal → satu panggilan pelengkap singkat.
+            // Lanjutan dihitung dari teks mentah yang sudah tampil di layar pengunjung agar tidak dobel.
+            if (looksIncompleteAssistantText(emittedText)) {
+              const tail = await tryNonStreamCompletion(
+                ai,
+                model,
+                contents,
+                emittedText,
+                systemInstruction,
+                req.signal,
+                Math.min(12_000, deadline - Date.now())
+              );
+              if (tail) {
+                const joined = /[.!?:]$/.test(emittedText) && /^[\p{L}\p{N}*[]/u.test(tail) ? ` ${tail}` : tail;
+                emittedText += joined;
+                send({ type: "delta", text: joined });
+              }
+            }
+            // Sisa markup yang masih menggantung dirapikan klien (finalizeConciergeAssistantText).
             console.log(
               `[Concierge] Balasan selesai via model ${model}${i > 0 ? ` (fallback #${i})` : ""}`
             );
@@ -349,12 +418,41 @@ export async function POST(req: NextRequest) {
       } else if (completed) {
         // Jawaban sudah terkirim utuh — tidak perlu event tambahan.
       } else if (emittedText) {
-        // Semua model gagal setelah sebagian jawaban tampil: beri tahu sopan agar pengunjung bisa lanjut.
-        send({
-          type: "error",
-          message:
-            "Jawaban terputus sebelum selesai karena layanan AI sedang padat. Kirim ulang pertanyaan Anda atau tekan tombol di bawah untuk lanjut ke tim.",
-        });
+        // Coba satu pelengkap non-stream (dalam sisa anggaran waktu) sebelum menyerah.
+        for (const model of chain) {
+          if (clientClosed || req.signal.aborted) break;
+          const tail = await tryNonStreamCompletion(
+            ai,
+            model,
+            contents,
+            emittedText,
+            systemInstruction,
+            req.signal,
+            Math.min(12_000, deadline + 5_000 - Date.now())
+          );
+          if (!tail) continue;
+          const joined = /[.!?:]$/.test(emittedText) && /^[\p{L}\p{N}*[]/u.test(tail) ? ` ${tail}` : tail;
+          emittedText += joined;
+          send({ type: "delta", text: joined });
+          console.log(`[Concierge] Pelengkap non-stream via ${model}`);
+          send({ type: "done", model });
+          completed = true;
+          break;
+        }
+
+        const partial = finalizeConciergeAssistantText(emittedText);
+        if (!completed && partial.length >= MIN_USABLE_PARTIAL_CHARS) {
+          // Tampilkan jawaban yang sudah ada tanpa kotak error — pengunjung tetap dapat nilai.
+          console.log("[Concierge] Jawaban partial diterima sebagai selesai (tanpa error UI).");
+          send({ type: "done", model: chain[chain.length - 1] });
+          completed = true;
+        } else if (!completed) {
+          send({
+            type: "error",
+            message:
+              "Layanan AI sedang padat. Silakan kirim ulang pertanyaan Anda, atau gunakan tombol WhatsApp di bawah.",
+          });
+        }
       } else {
         // Semua model gagal sebelum ada teks → balasan sopan, bukan crash.
         const fallbackText = buildConciergeFallbackReply("unavailable");

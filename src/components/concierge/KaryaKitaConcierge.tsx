@@ -16,6 +16,7 @@ import {
   CONCIERGE_MAX_HISTORY,
   CONCIERGE_MAX_MESSAGE_LENGTH,
   buildConciergeWhatsAppUrl,
+  finalizeConciergeAssistantText,
   getConciergeWelcome,
   sanitizeConciergePath,
   type ConciergeMessage,
@@ -27,6 +28,36 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = "kk-concierge-session-v1";
+
+/** Bar ringkasan /harga (HP) sedang tampil? Tombol Concierge naik hanya saat bar itu terlihat. */
+function usePricingBarVisible(enabled: boolean) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let observed: Element | null = null;
+    const attrObserver = new MutationObserver(() => {
+      setVisible(observed?.getAttribute("data-visible") === "true");
+    });
+    const attach = () => {
+      const bar = document.querySelector("[data-kk-pricing-bar]");
+      if (bar === observed) return;
+      attrObserver.disconnect();
+      observed = bar;
+      setVisible(bar?.getAttribute("data-visible") === "true");
+      if (bar) attrObserver.observe(bar, { attributes: true, attributeFilter: ["data-visible"] });
+    };
+    attach();
+    // Bar dirender setelah kalkulator dimuat (Suspense) — pantau kemunculannya.
+    const treeObserver = new MutationObserver(attach);
+    treeObserver.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      attrObserver.disconnect();
+      treeObserver.disconnect();
+      setVisible(false);
+    };
+  }, [enabled]);
+  return enabled && visible;
+}
 const MAX_STORED_MESSAGES = 40;
 
 /** Rute mandiri (checkout / status / monitor) — samakan dengan Navbar. */
@@ -388,6 +419,7 @@ export function KaryaKitaConcierge() {
   const isThinking = isStreaming && streamingText.length === 0;
 
   const hiddenOnMobile = kind === "konsep-web";
+  const pricingBarVisible = usePricingBarVisible(kind === "harga");
 
   // ── Simpan riwayat ke sessionStorage (bertahan antar halaman) ──────────────
   useEffect(() => {
@@ -578,7 +610,8 @@ export function KaryaKitaConcierge() {
         abortRef.current = null;
       }
 
-      const finalText = acc.trim();
+      // Rapikan tautan / teks tebal yang menggantung bila jawaban sempat terputus.
+      const finalText = finalizeConciergeAssistantText(acc);
       setMessages((prev) => {
         const next = [...prev];
         if (finalText) {
@@ -632,7 +665,7 @@ export function KaryaKitaConcierge() {
 
   // Posisi trigger: selaras dengan navbar ponsel (bottom-3) & bar ringkasan /harga.
   const triggerPosition =
-    kind === "harga"
+    pricingBarVisible
       ? "right-3 bottom-[160px] md:right-6 md:bottom-6"
       : "right-3 bottom-[78px] md:right-6 md:bottom-6";
   const triggerVisibility = open
