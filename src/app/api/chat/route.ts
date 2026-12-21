@@ -10,6 +10,7 @@ import {
   finalizeConciergeAssistantText,
   looksIncompleteAssistantText,
   sanitizeConciergePath,
+  trimToCleanBoundary,
   type ConciergeMessage,
 } from "@/lib/concierge-context";
 
@@ -65,6 +66,8 @@ const payloadSchema = z.object({
 
 type SseEvent =
   | { type: "delta"; text: string }
+  /** Ganti seluruh teks yang sudah tampil (dipotong ke kalimat utuh sebelum dilanjutkan model lain). */
+  | { type: "replace"; text: string }
   | { type: "done"; model?: string }
   | { type: "fallback"; reason: "no-key" | "unavailable" }
   | { type: "error"; message: string };
@@ -188,6 +191,83 @@ async function tryNonStreamCompletion(
   }
 }
 
+/** Jeda sebelum model cadangan diluncurkan paralel bila model utama belum memberi token pertama. */
+const HEDGE_MS = 4_000;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+type StreamChunk = { text?: string };
+type FirstResult = { ok: true; text: string } | { ok: false; message: string; timedOut: boolean };
+
+interface Attempt {
+  model: string;
+  /** Selesai saat token pertama tiba, atau saat percobaan gagal sebelum ada teks. */
+  first: Promise<FirstResult>;
+  /** Potongan berikutnya setelah token pertama. */
+  next: () => Promise<IteratorResult<StreamChunk>>;
+  abort: () => void;
+  cleanup: () => void;
+}
+
+/** Mulai satu percobaan streaming ke satu model, dengan batas waktu token pertama & total. */
+function startAttempt(
+  ai: GoogleGenAI,
+  model: string,
+  contents: GeminiContent[],
+  systemInstruction: string,
+  signal: AbortSignal,
+  remainingMs: number
+): Attempt {
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  signal.addEventListener("abort", onAbort);
+  const firstTimer = setTimeout(() => controller.abort(), Math.min(FIRST_TOKEN_TIMEOUT_MS, remainingMs));
+  const totalTimer = setTimeout(() => controller.abort(), Math.min(TOTAL_ATTEMPT_TIMEOUT_MS, remainingMs));
+  let iterator: AsyncIterator<StreamChunk> | null = null;
+
+  const first = (async (): Promise<FirstResult> => {
+    try {
+      const stream = await ai.models.generateContentStream({
+        model,
+        contents,
+        config: {
+          systemInstruction,
+          temperature: 0.6,
+          maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
+          abortSignal: controller.signal,
+        },
+      });
+      iterator = stream[Symbol.asyncIterator]();
+      for (;;) {
+        const chunk = await iterator.next();
+        if (chunk.done) return { ok: false, message: "stream kosong", timedOut: false };
+        if (chunk.value.text) {
+          clearTimeout(firstTimer);
+          return { ok: true, text: chunk.value.text };
+        }
+      }
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : String(err),
+        timedOut: controller.signal.aborted && !signal.aborted,
+      };
+    }
+  })();
+
+  return {
+    model,
+    first,
+    next: () => (iterator ? iterator.next() : Promise.resolve({ done: true, value: undefined })),
+    abort: () => controller.abort(),
+    cleanup: () => {
+      clearTimeout(firstTimer);
+      clearTimeout(totalTimer);
+      signal.removeEventListener("abort", onAbort);
+    },
+  };
+}
+
 /** Panjang teks minimal agar dianggap cukup untuk ditampilkan tanpa kotak error. */
 const MIN_USABLE_PARTIAL_CHARS = 96;
 
@@ -268,7 +348,8 @@ export async function POST(req: NextRequest) {
   }
 
   // 4. Streaming dari Gemini dengan rantai fallback model
-  const ai = new GoogleGenAI({ apiKey });
+  // v1beta: alias seperti "gemini-flash-lite-latest" hanya tersedia di versi API ini (v1 → 404).
+  const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
   const contents = toGeminiContents(trimmedMessages);
   const systemInstruction = buildConciergeSystemPrompt(currentPath);
 
@@ -289,25 +370,18 @@ export async function POST(req: NextRequest) {
         }
       };
 
-      const chain = getModelChain();
+      // Dua putaran: gangguan Google (503 / "fetch failed") sering hanya beberapa detik.
+      const chain = [...getModelChain(), ...getModelChain()];
       // Anggaran waktu total < maxDuration (60 dtk) agar fungsi tidak diputus platform.
       const deadline = Date.now() + 50_000;
       let emittedText = "";
       let completed = false;
+      let nextModel = 0;
 
-      for (let i = 0; i < chain.length; i++) {
-        if (clientClosed) break;
-        const remaining = deadline - Date.now();
-        if (remaining < 2_000) {
-          console.warn("[Concierge] Anggaran waktu habis sebelum mencoba model berikutnya.");
-          break;
-        }
-
-        const model = chain[i];
-
-        // Bila sebelumnya sudah ada teks yang terkirim lalu stream putus, minta model
-        // berikutnya MELANJUTKAN jawaban dari kalimat terakhir (tanpa mengulang).
-        const attemptContents = emittedText
+      // Bila sebagian jawaban sudah terkirim lalu stream putus, model berikutnya diminta
+      // MELANJUTKAN dari kalimat terakhir (tanpa mengulang).
+      const attemptContents = () =>
+        emittedText
           ? [
               ...contents,
               { role: "model" as const, parts: [{ text: emittedText }] },
@@ -322,96 +396,123 @@ export async function POST(req: NextRequest) {
             ]
           : contents;
 
-        const attemptAbort = new AbortController();
-        const abortOnRequest = () => attemptAbort.abort();
-        req.signal.addEventListener("abort", abortOnRequest);
+      // Mundurkan teks yang sudah tampil ke kalimat utuh terakhir sebelum dilanjutkan.
+      const rewindToCleanBoundary = () => {
+        const clean = trimToCleanBoundary(emittedText);
+        if (clean !== emittedText) {
+          emittedText = clean;
+          send({ type: "replace", text: clean });
+        }
+      };
 
-        const firstTokenTimer = setTimeout(
-          () => attemptAbort.abort(),
-          Math.min(FIRST_TOKEN_TIMEOUT_MS, remaining)
-        );
-        const totalTimer = setTimeout(
-          () => attemptAbort.abort(),
-          Math.min(TOTAL_ATTEMPT_TIMEOUT_MS, remaining)
-        );
+      const launch = () =>
+        startAttempt(ai, chain[nextModel++], attemptContents(), systemInstruction, req.signal, deadline - Date.now());
 
-        let gotTokenThisAttempt = false;
-        let attemptTimedOut = false;
+      while (!completed && !clientClosed && nextModel < chain.length) {
+        if (deadline - Date.now() < 2_000) {
+          console.warn("[Concierge] Anggaran waktu habis sebelum mencoba model berikutnya.");
+          break;
+        }
 
+        // Tahap 1 — tunggu token pertama. Bila model belum menjawab setelah HEDGE_MS (dan belum ada
+        // teks terkirim), model berikutnya diluncurkan paralel; yang lebih dulu menjawab dipakai.
+        const pending: Attempt[] = [launch()];
+        let winner: { attempt: Attempt; text: string } | null = null;
+        while (!winner && pending.length && !clientClosed) {
+          const canHedge = !emittedText && nextModel < chain.length && pending.length < 2;
+          const races: Promise<{ attempt: Attempt; result: FirstResult } | null>[] = pending.map((attempt) =>
+            attempt.first.then((result) => ({ attempt, result }))
+          );
+          if (canHedge) races.push(sleep(HEDGE_MS).then(() => null));
+          const settled = await Promise.race(races);
+
+          if (settled === null) {
+            if (deadline - Date.now() > 3_000) {
+              console.log(`[Concierge] ${pending[0].model} belum menjawab, meluncurkan ${chain[nextModel]} paralel.`);
+              pending.push(launch());
+            } else {
+              nextModel = chain.length; // tak ada anggaran untuk peluncuran paralel
+            }
+            continue;
+          }
+
+          pending.splice(pending.indexOf(settled.attempt), 1);
+          if (settled.result.ok) {
+            winner = { attempt: settled.attempt, text: settled.result.text };
+            break;
+          }
+          settled.attempt.cleanup();
+          console.warn(
+            `[Concierge] Model ${settled.attempt.model} gagal${settled.result.timedOut ? " (timeout)" : ""}${
+              emittedText ? " — sebagian jawaban sudah terkirim" : ""
+            }: ${settled.result.message}`
+          );
+          if (!pending.length && nextModel < chain.length && deadline - Date.now() > 2_000) pending.push(launch());
+        }
+        // Batalkan percobaan paralel yang kalah cepat.
+        for (const attempt of pending) {
+          attempt.abort();
+          attempt.cleanup();
+        }
+        if (!winner || clientClosed) {
+          winner?.attempt.abort();
+          winner?.attempt.cleanup();
+          break;
+        }
+
+        // Tahap 2 — alirkan jawaban dari model pemenang.
+        const { attempt } = winner;
         try {
-          const responseStream = await ai.models.generateContentStream({
-            model,
-            contents: attemptContents,
-            config: {
-              systemInstruction,
-              temperature: 0.6,
-              maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
-              abortSignal: attemptAbort.signal,
-            },
-          });
-
-          for await (const chunk of responseStream) {
+          emittedText += winner.text;
+          send({ type: "delta", text: winner.text });
+          for (;;) {
             if (clientClosed) break;
-            const text = chunk.text;
+            const next = await attempt.next();
+            if (next.done) break;
+            const text = next.value.text;
             if (text) {
-              if (!gotTokenThisAttempt) {
-                gotTokenThisAttempt = true;
-                clearTimeout(firstTokenTimer);
-              }
               emittedText += text;
               send({ type: "delta", text });
             }
           }
-
           if (clientClosed) break;
 
-          if (gotTokenThisAttempt) {
-            // Stream berakhir di tengah tautan / teks tebal → satu panggilan pelengkap singkat.
-            // Lanjutan dihitung dari teks mentah yang sudah tampil di layar pengunjung agar tidak dobel.
-            if (looksIncompleteAssistantText(emittedText)) {
-              const tail = await tryNonStreamCompletion(
-                ai,
-                model,
-                contents,
-                emittedText,
-                systemInstruction,
-                req.signal,
-                Math.min(12_000, deadline - Date.now())
-              );
-              if (tail) {
-                const joined = /[.!?:]$/.test(emittedText) && /^[\p{L}\p{N}*[]/u.test(tail) ? ` ${tail}` : tail;
-                emittedText += joined;
-                send({ type: "delta", text: joined });
-              }
-            }
-            // Sisa markup yang masih menggantung dirapikan klien (finalizeConciergeAssistantText).
-            console.log(
-              `[Concierge] Balasan selesai via model ${model}${i > 0 ? ` (fallback #${i})` : ""}`
+          // Stream berakhir di tengah tautan / teks tebal → satu panggilan pelengkap singkat.
+          // Lanjutan dihitung dari teks mentah yang sudah tampil di layar pengunjung agar tidak dobel.
+          if (looksIncompleteAssistantText(emittedText)) {
+            rewindToCleanBoundary();
+            const tail = await tryNonStreamCompletion(
+              ai,
+              attempt.model,
+              contents,
+              emittedText,
+              systemInstruction,
+              req.signal,
+              Math.min(12_000, deadline - Date.now())
             );
-            send({ type: "done", model });
-            completed = true;
-            break;
+            if (tail) {
+              const joined = /[.!?:]$/.test(emittedText) && /^[\p{L}\p{N}*[]/u.test(tail) ? ` ${tail}` : tail;
+              emittedText += joined;
+              send({ type: "delta", text: joined });
+            }
           }
-
-          // Stream kosong: lanjut ke model berikutnya.
-          console.warn(`[Concierge] Model ${model} mengembalikan stream kosong, mencoba model berikutnya.`);
+          // Sisa markup yang masih menggantung dirapikan klien (finalizeConciergeAssistantText).
+          console.log(`[Concierge] Balasan selesai via model ${attempt.model}`);
+          send({ type: "done", model: attempt.model });
+          completed = true;
         } catch (err) {
-          attemptTimedOut = attemptAbort.signal.aborted && !req.signal.aborted;
           const message = err instanceof Error ? err.message : String(err);
-          console.warn(
-            `[Concierge] Model ${model} gagal${attemptTimedOut ? " (timeout)" : ""}${
-              emittedText ? " — sebagian jawaban sudah terkirim" : ""
-            }: ${message}`
-          );
+          console.warn(`[Concierge] Stream ${attempt.model} terputus — sebagian jawaban sudah terkirim: ${message}`);
+          // Model berikutnya (bila ada) melanjutkan dari kalimat utuh terakhir.
+          rewindToCleanBoundary();
         } finally {
-          clearTimeout(firstTokenTimer);
-          clearTimeout(totalTimer);
-          req.signal.removeEventListener("abort", abortOnRequest);
+          attempt.cleanup();
         }
-
-        // Semua kegagalan (503, 404, timeout, putus di tengah) → coba model berikutnya;
-        // bila teks sudah terkirim, model berikutnya melanjutkan.
       }
+
+      // Semua percobaan habis dengan jawaban setengah jadi → mundurkan ke kalimat utuh dulu.
+      // Bila belum ada kalimat utuh, teks dikosongkan dan pengunjung menerima balasan cadangan.
+      if (!clientClosed && !completed && emittedText) rewindToCleanBoundary();
 
       if (clientClosed) {
         // Pengunjung menutup/membatalkan sebelum selesai, atau stream diputus klien.
@@ -419,7 +520,7 @@ export async function POST(req: NextRequest) {
         // Jawaban sudah terkirim utuh — tidak perlu event tambahan.
       } else if (emittedText) {
         // Coba satu pelengkap non-stream (dalam sisa anggaran waktu) sebelum menyerah.
-        for (const model of chain) {
+        for (const model of getModelChain()) {
           if (clientClosed || req.signal.aborted) break;
           const tail = await tryNonStreamCompletion(
             ai,

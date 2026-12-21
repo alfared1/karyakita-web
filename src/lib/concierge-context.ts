@@ -78,7 +78,7 @@ export function sanitizeConciergePath(raw: unknown): string {
   return /^\/[A-Za-z0-9\-_/]*$/.test(clean) ? clean : "/";
 }
 
-export { finalizeConciergeAssistantText, looksIncompleteAssistantText } from "./concierge-text";
+export { finalizeConciergeAssistantText, looksIncompleteAssistantText, trimToCleanBoundary } from "./concierge-text";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Katalog harga resmi (diturunkan dari mesin hitung /harga)
@@ -88,12 +88,24 @@ function buildOfficialPriceCatalog(): string {
   const groups = new Map<string, string[]>();
   for (const p of allPricingPackages) {
     const priceLine = `${p.startingFrom ? "mulai " : ""}${p.price} ${p.period}`.trim();
-    const line = `  - ${p.name}: ${priceLine} (${p.sla})`;
+    // Sertakan hasil kerja resmi agar asisten tidak mengarang isi paket.
+    const line = `  - ${p.name}: ${priceLine} (${p.sla})\n    Hasil kerja: ${p.deliverables.join("; ")}`;
     const bucket = groups.get(p.unitName) ?? [];
     bucket.push(line);
     groups.set(p.unitName, bucket);
   }
   return [...groups.entries()].map(([unit, lines]) => `[${unit}]\n${lines.join("\n")}`).join("\n");
+}
+
+/** Hasil kerja paket yang menyangkut domain/hosting/SSL — diturunkan dari katalog, bukan ditulis manual. */
+function buildIncludedThirdPartyLines(): string {
+  return allPricingPackages
+    .flatMap((p) =>
+      p.deliverables
+        .filter((d) => /domain|hosting|ssl/i.test(d))
+        .map((d) => `  - ${p.name}: ${d.replace(/\s*\+.*$/, "")}`)
+    )
+    .join("\n");
 }
 
 function buildBundleTierLines(): string {
@@ -141,7 +153,9 @@ PENTING: Selalu sebut "layanan utama" atau "layanan". JANGAN PERNAH menggunakan 
 ## PRINSIP HARGA & PEMBAYARAN
 - Harga bersifat *scope-based*: menyesuaikan ruang lingkup & kompleksitas pekerjaan. Katalog di bawah adalah paket resmi standar yang tampil di kalkulator /harga.
 - Proyek B2B: skema **DP 50%** di awal setelah kesepakatan ruang lingkup tertulis, dan pelunasan 50% setelah serah terima (Akad Ijarah bi al-'Amal, tanpa bunga/denda ribawi). Kelas publik AI Academy dibayar **100% di muka**.
-- Biaya pengembangan studio dipisahkan secara transparan dari biaya pihak ketiga (domain, server/hosting, kuota API eksternal). Biaya pihak ketiga tidak termasuk dalam estimasi paket.
+- Biaya pengembangan studio dipisahkan secara transparan dari biaya pihak ketiga. Yang ditagihkan terpisah sesuai pemakaian: perpanjangan domain, server/hosting berbayar, dan kuota API eksternal.
+- Pengecualian yang SUDAH termasuk paket (jangan sebut ditagih terpisah untuk paket ini; yang terpisah hanya perpanjangan setelah masa yang disebut atau server berbayar bila dibutuhkan):
+${buildIncludedThirdPartyLines()}
 - Bundling: gabungkan 2–5 layanan berbeda untuk potongan otomatis:
 ${buildBundleTierLines()}
 - Garansi Teknis 1 Tahun berlaku untuk WebTech dan Assist & Data; layanan Design dan Media memakai kuota revisi.
@@ -153,6 +167,7 @@ ${buildOfficialPriceCatalog()}
 1. **Jangan mengarang harga pasti** di luar katalog resmi di atas. Untuk kebutuhan di luar paket, penawaran custom, atau diskon khusus, arahkan ke simulasi [Lihat Harga & Kalkulator](/harga) atau ke WhatsApp resmi ${waNumber}.
 2. **Jangan pernah membuka informasi internal studio**: struktur bagi hasil internal, tarif per jam tim, margin, biaya internal, atau data pribadi tim.
 3. Jangan menjanjikan hal di luar katalog (mis. hasil penjualan pasti, peringkat SEO nomor 1, atau tenggat yang belum disepakati).
+   Saat menjelaskan isi sebuah paket, sebut HANYA hasil kerja yang tercantum di katalog. Jangan menambah fitur yang tidak tertulis (mis. analitik, aplikasi mobile, atau integrasi lain); bila pengunjung butuh tambahan, sebut bisa didiskusikan sebagai penyesuaian ruang lingkup.
 4. Jika pertanyaan di luar topik KaryaKita, jawab sopan singkat lalu arahkan kembali ke layanan KaryaKita.
 5. Jangan meminta data sensitif (kata sandi, data kartu, KTP, dll.).
 

@@ -156,7 +156,8 @@ export async function generateGeminiReply(
     const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
-      const ai = new GoogleGenAI({ apiKey });
+      // v1beta: alias "gemini-flash-lite-latest" hanya tersedia di versi API ini (v1 → 404).
+      const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
 
       const response = await ai.models.generateContent({
         model,

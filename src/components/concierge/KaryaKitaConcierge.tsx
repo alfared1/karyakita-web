@@ -373,6 +373,7 @@ function extractInternalLinks(content: string): { label: string; href: string }[
 
 type ChatSseEvent =
   | { type: "delta"; text: string }
+  | { type: "replace"; text: string }
   | { type: "done"; model?: string }
   | { type: "fallback"; reason: "no-key" | "unavailable" }
   | { type: "error"; message: string };
@@ -571,6 +572,10 @@ export function KaryaKitaConcierge() {
           const handleEvent = (ev: ChatSseEvent) => {
             if (ev.type === "delta" && ev.text) {
               acc += ev.text;
+              setStreamingText(acc);
+            } else if (ev.type === "replace") {
+              // Server memundurkan teks ke kalimat utuh sebelum model lain melanjutkan.
+              acc = ev.text;
               setStreamingText(acc);
             } else if (ev.type === "error") {
               notice = ev.message || "Koneksi terputus sebelum jawaban selesai. Silakan coba lagi.";

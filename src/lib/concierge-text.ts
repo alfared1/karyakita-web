@@ -35,3 +35,16 @@ export function finalizeConciergeAssistantText(text: string): string {
   }
   return t.trim();
 }
+
+/**
+ * Potong teks ke akhir kalimat / baris utuh terakhir. Dipakai saat stream putus di tengah jalan:
+ * model berikutnya melanjutkan dari titik bersih sehingga tidak ada kata terpotong atau terulang.
+ * Pemisah setelah titik/baris ikut disimpan. Mengembalikan "" bila belum ada kalimat utuh.
+ */
+export function trimToCleanBoundary(text: string): string {
+  let cut = -1;
+  const re = /\n|[.!?:](?=\s)/g;
+  // Sertakan pemisah aslinya (spasi / baris baru) agar lanjutan tersambung rapi.
+  for (let m = re.exec(text); m; m = re.exec(text)) cut = m[0] === "\n" ? m.index + 1 : m.index + 2;
+  return cut > 0 ? text.slice(0, cut) : "";
+}
