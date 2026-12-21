@@ -72,7 +72,7 @@ if (!hasGeminiKey) {
   console.log("   Bot siap menjawab lengkap tentang 5 lini bisnis, harga resmi, workshop AI Rp25rb, dan link order.");
   console.log("   (Opsional) Pasang GEMINI_API_KEY dari https://aistudio.google.com/app/apikey untuk mengaktifkan AI Generatif.\n");
 } else {
-  console.log("\n✅ ENGINE GEMINI AI AKTIF: Terhubung ke Google Gemini (" + (process.env.GEMINI_MODEL || "gemini-3.5-flash") + ") + Smart Fallback.\n");
+  console.log("\n✅ ENGINE GEMINI AI AKTIF: Terhubung ke Google Gemini (" + (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite") + ") + Smart Fallback.\n");
 }
 
 // Port untuk Web QR (berguna jika di-deploy ke Free VPS / Render / Railway)

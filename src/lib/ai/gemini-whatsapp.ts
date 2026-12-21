@@ -107,7 +107,14 @@ export async function generateGeminiReply(
   // 2. Baca Konfigurasi Lingkungan
   const env = getSafeEnv();
   const apiKey = env.GEMINI_API_KEY?.trim();
-  const modelName = env.GEMINI_MODEL || "gemini-3.5-flash";
+  // Rantai model: nilai GEMINI_MODEL dipakai lebih dulu, lalu cadangan otomatis
+  // bila model tersebut sudah pensiun (404), penuh (503), atau timeout.
+  const modelChain = [
+    env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.1-flash-lite",
+  ].filter((m, idx, arr) => m && arr.indexOf(m) === idx);
 
   // 3. Fallback Cerdas: Jika GEMINI_API_KEY tidak ada atau terlalu pendek, gunakan Smart Knowledge Engine lokal
   if (!apiKey || apiKey.length < 10) {
@@ -138,56 +145,65 @@ export async function generateGeminiReply(
     },
   ];
 
-  // 5. Panggil Gemini API dengan Timeout Pelindung (15 detik)
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  // 5. Panggil Gemini API dengan rantai fallback model. Tiap model diberi waktu
+  //    15 detik; bila gagal (pensiun/penuh/timeout), model berikutnya dicoba.
+  let replyText: string | undefined;
+  let usedModel: string | undefined;
 
-  try {
-    const ai = new GoogleGenAI({ apiKey });
+  for (let i = 0; i < modelChain.length && !replyText; i++) {
+    const model = modelChain[i];
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-    const response = await ai.models.generateContent({
-      model: modelName,
-      contents,
-      config: {
-        systemInstruction: BOT_PERSONA.systemInstruction,
-        temperature: 0.7,
-        abortSignal: controller.signal,
-      },
-    });
+    try {
+      const ai = new GoogleGenAI({ apiKey });
 
-    clearTimeout(timeoutId);
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction: BOT_PERSONA.systemInstruction,
+          temperature: 0.7,
+          abortSignal: controller.signal,
+        },
+      });
 
-    const replyText = response.text?.trim();
+      clearTimeout(timeoutId);
 
-    if (!replyText) {
-      console.warn("[Gemini AI] Model mengembalikan respon teks kosong. Beralih ke Smart Knowledge Engine...");
-      const smartReply = getSmartKnowledgeReply(trimmedMessage, senderName);
-      appendTurn(fromNumber, "user", trimmedMessage);
-      appendTurn(fromNumber, "model", smartReply);
-      return smartReply;
+      const text = response.text?.trim();
+      if (text) {
+        replyText = text;
+        usedModel = model;
+      } else {
+        console.warn(`[Gemini AI] Model ${model} mengembalikan teks kosong. Mencoba model berikutnya...`);
+      }
+    } catch (err: unknown) {
+      clearTimeout(timeoutId);
+
+      if (err instanceof Error && err.name === "AbortError") {
+        console.warn(`[Gemini AI] Model ${model} timeout (>15 dtk). Mencoba model berikutnya...`);
+      } else {
+        console.warn(`[Gemini AI] Model ${model} gagal:`, err);
+      }
     }
+  }
 
-    // Simpan ke riwayat sesi lokal
-    appendTurn(fromNumber, "user", trimmedMessage);
-    appendTurn(fromNumber, "model", replyText);
-
-    return replyText;
-  } catch (err: unknown) {
-    clearTimeout(timeoutId);
-
-    if (err instanceof Error && err.name === "AbortError") {
-      console.warn("[Gemini AI] Timeout: API Gemini memakan waktu lebih dari 15 detik. Menggunakan Smart Knowledge Engine...");
-    } else {
-      console.warn("[Gemini AI] Gagal terhubung ke Gemini API:", err);
-      console.log("[Gemini AI] Mengaktifkan Smart Knowledge Engine lokal sebagai fallback cerdas...");
-    }
-
-    // Fallback cerdas: Jangan pernah berikan pesan error teknis ke klien
+  // Semua model gagal → Smart Knowledge Engine lokal (jangan pernah kirim error teknis ke klien).
+  if (!replyText) {
+    console.warn("[Gemini AI] Semua model Gemini gagal. Mengaktifkan Smart Knowledge Engine lokal...");
     const smartReply = getSmartKnowledgeReply(trimmedMessage, senderName);
     appendTurn(fromNumber, "user", trimmedMessage);
     appendTurn(fromNumber, "model", smartReply);
     return smartReply;
   }
+
+  console.log(`[Gemini AI] Balasan WhatsApp via model ${usedModel}`);
+
+  // Simpan ke riwayat sesi lokal
+  appendTurn(fromNumber, "user", trimmedMessage);
+  appendTurn(fromNumber, "model", replyText);
+
+  return replyText;
 }
 
 /**

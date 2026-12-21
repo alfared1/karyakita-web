@@ -104,22 +104,25 @@ function staticReplyStream(text: string, extra?: SseEvent): Response {
 
 /**
  * Rantai model: model utama (bisa diatur lewat CONCIERGE_MODEL), lalu cadangan
- * otomatis bila model utama sedang 503/404/deprecated.
+ * otomatis bila model utama sedang 503/404/deprecated/timeout.
+ * Model "lite" dipilih lebih dulu karena lebih andal saat model flash penuh.
  * Catatan: GEMINI_MODEL milik .env dipakai bot WhatsApp dan bisa menunjuk model
  * lama yang sudah pensiun, jadi sengaja tidak diwarisi di sini.
  */
 function getModelChain(): string[] {
   const preferred = process.env.CONCIERGE_MODEL?.trim();
-  const chain = [preferred || "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
+  const chain = [
+    preferred || "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.1-flash-lite",
+  ];
   return [...new Set(chain.filter(Boolean))];
 }
 
-function isRetryableModelError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  return /\b(404|429|500|503)\b|UNAVAILABLE|NOT_FOUND|RESOURCE_EXHAUSTED|overloaded|no longer available|not found/i.test(
-    msg
-  );
-}
+/** Batas waktu tunggu token pertama & total per model (ms). */
+const FIRST_TOKEN_TIMEOUT_MS = 12_000;
+const TOTAL_ATTEMPT_TIMEOUT_MS = 45_000;
 
 /** Ubah riwayat menjadi contents Gemini; gabungkan peran berurutan yang sama. */
 function toGeminiContents(messages: ConciergeMessage[]) {
@@ -237,22 +240,62 @@ export async function POST(req: NextRequest) {
       };
 
       const chain = getModelChain();
-      let emittedAny = false;
+      // Anggaran waktu total < maxDuration (60 dtk) agar fungsi tidak diputus platform.
+      const deadline = Date.now() + 50_000;
+      let emittedText = "";
 
       for (let i = 0; i < chain.length; i++) {
+        if (clientClosed) break;
+        const remaining = deadline - Date.now();
+        if (remaining < 2_000) {
+          console.warn("[Concierge] Anggaran waktu habis sebelum mencoba model berikutnya.");
+          break;
+        }
+
         const model = chain[i];
-        const isLast = i === chain.length - 1;
-        let emittedThisModel = false;
+
+        // Bila sebelumnya sudah ada teks yang terkirim lalu stream putus, minta model
+        // berikutnya MELANJUTKAN jawaban dari kalimat terakhir (tanpa mengulang).
+        const attemptContents = emittedText
+          ? [
+              ...contents,
+              { role: "model" as const, parts: [{ text: emittedText }] },
+              {
+                role: "user" as const,
+                parts: [
+                  {
+                    text: "Lanjutkan jawaban Anda tepat dari kalimat terakhir yang sudah tertulis, tanpa mengulang bagian sebelumnya.",
+                  },
+                ],
+              },
+            ]
+          : contents;
+
+        const attemptAbort = new AbortController();
+        const abortOnRequest = () => attemptAbort.abort();
+        req.signal.addEventListener("abort", abortOnRequest);
+
+        const firstTokenTimer = setTimeout(
+          () => attemptAbort.abort(),
+          Math.min(FIRST_TOKEN_TIMEOUT_MS, remaining)
+        );
+        const totalTimer = setTimeout(
+          () => attemptAbort.abort(),
+          Math.min(TOTAL_ATTEMPT_TIMEOUT_MS, remaining)
+        );
+
+        let gotTokenThisAttempt = false;
+        let attemptTimedOut = false;
 
         try {
           const responseStream = await ai.models.generateContentStream({
             model,
-            contents,
+            contents: attemptContents,
             config: {
               systemInstruction,
               temperature: 0.6,
               maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
-              abortSignal: req.signal,
+              abortSignal: attemptAbort.signal,
             },
           });
 
@@ -260,54 +303,62 @@ export async function POST(req: NextRequest) {
             if (clientClosed) break;
             const text = chunk.text;
             if (text) {
-              emittedThisModel = true;
-              emittedAny = true;
+              if (!gotTokenThisAttempt) {
+                gotTokenThisAttempt = true;
+                clearTimeout(firstTokenTimer);
+              }
+              emittedText += text;
               send({ type: "delta", text });
             }
           }
 
           if (clientClosed) break;
 
-          if (emittedThisModel) {
-            console.log(`[Concierge] Balasan selesai via model ${model}`);
+          if (gotTokenThisAttempt) {
+            console.log(
+              `[Concierge] Balasan selesai via model ${model}${i > 0 ? ` (fallback #${i})` : ""}`
+            );
             send({ type: "done", model });
             break;
           }
 
-          // Stream kosong: coba model berikutnya, atau fallback bila terakhir.
-          if (!isLast) continue;
-          send({ type: "fallback", reason: "unavailable" });
-          send({
-            type: "done",
-            model,
-          });
-          break;
+          // Stream kosong: lanjut ke model berikutnya.
+          console.warn(`[Concierge] Model ${model} mengembalikan stream kosong, mencoba model berikutnya.`);
         } catch (err) {
-          const retryable = isRetryableModelError(err);
+          attemptTimedOut = attemptAbort.signal.aborted && !req.signal.aborted;
+          const message = err instanceof Error ? err.message : String(err);
           console.warn(
-            `[Concierge] Model ${model} gagal (${retryable ? "retryable" : "fatal"}):`,
-            err instanceof Error ? err.message : err
+            `[Concierge] Model ${model} gagal${attemptTimedOut ? " (timeout)" : ""}${
+              emittedText ? " — sebagian jawaban sudah terkirim" : ""
+            }: ${message}`
           );
+        } finally {
+          clearTimeout(firstTokenTimer);
+          clearTimeout(totalTimer);
+          req.signal.removeEventListener("abort", abortOnRequest);
+        }
 
-          if (!emittedAny && retryable && !isLast && !clientClosed) {
-            continue; // coba model cadangan
+        // Semua kegagalan (503, 404, timeout, putus di tengah) → coba model berikutnya;
+        // bila teks sudah terkirim, model berikutnya melanjutkan.
+      }
+
+      if (!clientClosed) {
+        if (emittedText) {
+          // Semua model gagal setelah sebagian jawaban tampil: beri tahu sopan agar pengunjung bisa lanjut.
+          send({
+            type: "error",
+            message:
+              "Jawaban terputus sebelum selesai karena layanan AI sedang padat. Kirim ulang pertanyaan Anda atau tekan tombol di bawah untuk lanjut ke tim.",
+          });
+        } else {
+          // Semua model gagal sebelum ada teks → balasan sopan, bukan crash.
+          const fallbackText = buildConciergeFallbackReply("unavailable");
+          const size = 24;
+          for (let p = 0; p < fallbackText.length; p += size) {
+            send({ type: "delta", text: fallbackText.slice(p, p + size) });
           }
-          if (!emittedAny && !clientClosed) {
-            // Semua model gagal atau error tak terduga → balasan sopan, bukan crash.
-            const fallbackText = buildConciergeFallbackReply("unavailable");
-            const size = 24;
-            for (let p = 0; p < fallbackText.length; p += size) {
-              send({ type: "delta", text: fallbackText.slice(p, p + size) });
-            }
-            send({ type: "fallback", reason: "unavailable" });
-            send({ type: "done" });
-          } else if (!clientClosed) {
-            send({
-              type: "error",
-              message: "Koneksi terputus sebelum jawaban selesai. Silakan coba lagi.",
-            });
-          }
-          break;
+          send({ type: "fallback", reason: "unavailable" });
+          send({ type: "done" });
         }
       }
 
