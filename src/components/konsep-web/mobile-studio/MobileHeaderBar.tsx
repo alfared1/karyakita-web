@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Home, Info, Laptop, Menu, Play, Redo2, RotateCcw, Share, Smartphone, Tag, Undo2 } from "lucide-react";
+import { onboarding } from "../onboardingStore";
+import { HelpCircle, Home, Info, Laptop, Menu, Play, Redo2, RotateCcw, Share, Smartphone, Tag, Undo2 } from "lucide-react";
 import type { WebConceptState, WebRecommendation } from "@/lib/web-concept/recommendation";
 import { BlueprintPdfButton } from "../BlueprintPdfButton";
 import type { MobilePreviewMode } from "./ScaledPreviewCanvas";
@@ -116,6 +117,17 @@ export function MobileHeaderBar({
               <button
                 type="button"
                 role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onboarding.openWelcome();
+                }}
+                className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-[#1D1D1F] hover:bg-[#0F4C3A]/[0.05] cursor-pointer"
+              >
+                <HelpCircle className="w-4 h-4 text-[#0F4C3A]" strokeWidth={1.75} /> Panduan & Tur Singkat
+              </button>
+              <button
+                type="button"
+                role="menuitem"
                 aria-expanded={helpOpen}
                 onClick={() => setHelpOpen((v) => !v)}
                 className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-[#1D1D1F] hover:bg-[#0F4C3A]/[0.05] cursor-pointer"
@@ -175,10 +187,12 @@ export function MobileHeaderBar({
         <button type="button" aria-label="Pratinjau penuh" title="Pratinjau penuh" onClick={onPlay} className={ICON_BTN}>
           <Play className="w-[18px] h-[18px]" />
         </button>
-        <BlueprintPdfButton state={state} rec={rec} logoUrl={logoUrl} variant="icon" className={ICON_BTN} />
-        <button type="button" aria-label="Bagikan konsep" title="Bagikan konsep" onClick={onShare} className={ICON_BTN}>
-          <Share className="w-[18px] h-[18px]" />
-        </button>
+        <span data-onboarding="step-3" className="flex items-center gap-0.5 rounded-full">
+          <BlueprintPdfButton state={state} rec={rec} logoUrl={logoUrl} variant="icon" className={ICON_BTN} />
+          <button type="button" aria-label="Bagikan konsep" title="Bagikan konsep" onClick={onShare} className={ICON_BTN}>
+            <Share className="w-[18px] h-[18px]" />
+          </button>
+        </span>
       </div>
     </header>
   );

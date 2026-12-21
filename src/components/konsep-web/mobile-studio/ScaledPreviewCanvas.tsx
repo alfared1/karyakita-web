@@ -276,6 +276,7 @@ export function ScaledPreviewCanvas({
       <div
         ref={scrollRef}
         data-kw-mobile-canvas
+        data-onboarding="step-2"
         onScroll={updateActive}
         onClick={(e) => {
           // Ketuk ruang kerja abu-abu di luar bingkai → batalkan pilihan.

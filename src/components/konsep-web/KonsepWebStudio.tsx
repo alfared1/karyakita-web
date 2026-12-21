@@ -5,6 +5,7 @@ import { ConceptActions } from "./ConceptActions";
 import { ConfiguratorPanel, type ConfigStep } from "./ConfiguratorPanel";
 import { PreviewCanvas, type PreviewDevice } from "./PreviewCanvas";
 import { MobileConceptStudio } from "./mobile-studio/MobileConceptStudio";
+import { StudioOnboarding } from "./StudioOnboarding";
 import { useConceptStudio, type ConceptStudio } from "./useConceptStudio";
 
 const PREVIEW_HEIGHT = "max(420px, calc(100svh - 300px))";
@@ -31,6 +32,7 @@ export function KonsepWebStudio() {
     <div>
       <div className="hidden lg:block">{isLg && <DesktopStudio studio={studio} />}</div>
       <div className="lg:hidden">{isLg ? <MobileStudioPlaceholder /> : <MobileConceptStudio studio={studio} />}</div>
+      <StudioOnboarding layout={isLg ? "desktop" : "mobile"} />
     </div>
   );
 }
@@ -61,31 +63,41 @@ function DesktopStudio({ studio }: { studio: ConceptStudio }) {
     <div className="space-y-4">
       <div className="grid gap-5 lg:grid-cols-[420px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)] lg:items-start">
         {/* Kolom kiri: konfigurator (scroll independen di desktop) */}
-        <div className="block lg:sticky lg:top-[86px] lg:max-h-[calc(100vh-102px)] lg:overflow-y-auto soft-scroll lg:pr-1">
+        <div
+          data-onboarding="step-1"
+          className="block lg:sticky lg:top-[86px] lg:max-h-[calc(100vh-102px)] lg:overflow-y-auto soft-scroll lg:pr-1"
+        >
           <ConfiguratorPanel {...panelProps} step={step} onStepChange={setStep} />
         </div>
 
         {/* Kolom kanan: live prototype */}
         <div className="block lg:sticky lg:top-[86px] min-w-0 space-y-3">
-          <PreviewCanvas
-            state={state}
-            logoUrl={logoUrl}
-            device={device}
-            onDeviceChange={setDeviceChoice}
-            view={view}
-            onViewChange={setView}
-            dashboardAvailable={dashboardAvailable}
-            onReset={studio.reset}
-            onRestoreModules={() => panelProps.onModulesAction("reset")}
-            height={PREVIEW_HEIGHT}
-          />
+          <div data-onboarding="step-2">
+            <PreviewCanvas
+              state={state}
+              logoUrl={logoUrl}
+              device={device}
+              onDeviceChange={setDeviceChoice}
+              view={view}
+              onViewChange={setView}
+              dashboardAvailable={dashboardAvailable}
+              onReset={studio.reset}
+              onRestoreModules={() => panelProps.onModulesAction("reset")}
+              height={PREVIEW_HEIGHT}
+            />
+          </div>
 
           {/* Ringkasan & aksi di bawah pratinjau */}
-          <div className="glass-card rounded-2xl p-3.5 flex flex-col xl:flex-row xl:items-center gap-3">
+          <div
+            data-onboarding="step-3"
+            className="glass-card rounded-2xl p-3.5 flex flex-col xl:flex-row xl:items-center gap-3"
+          >
             <div className="min-w-0 xl:w-[220px] shrink-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#5F6662]">Estimasi Paket</p>
               <p className="text-xs font-semibold text-[#1D1D1F] truncate">{rec.packageName}</p>
-              <p className="font-display text-base font-bold text-[#0F4C3A] tabular-nums leading-tight">{rec.priceLabel}</p>
+              <p className="font-display text-base font-bold text-[#0F4C3A] tabular-nums leading-tight">
+                {rec.priceLabel}
+              </p>
             </div>
             <div className="flex-1 min-w-0">
               <ConceptActions state={state} rec={rec} layout="row" logoUrl={logoUrl} />

@@ -6,6 +6,7 @@ import type { SectionId } from "@/data/webConceptPresets";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ConceptActions } from "../ConceptActions";
 import type { ConceptStudio } from "../useConceptStudio";
+import { onBeforeTour } from "../onboardingStore";
 import {
   ColorPanel,
   FontPanel,
@@ -111,6 +112,19 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
       document.body.style.overflow = prev[1];
     };
   }, []);
+
+  // Tur panduan: kembalikan editor ke keadaan awal agar target terlihat.
+  useEffect(
+    () =>
+      onBeforeTour(() => {
+        setSelected(null);
+        setSheet(null);
+        setPlay(false);
+        setGridOpen(false);
+        setHintSeen(true);
+      }),
+    []
+  );
 
   const centerSoon = useCallback(() => {
     // Tunggu laci selesai mengubah tinggi kanvas.

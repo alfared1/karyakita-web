@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { StudioHelpPill } from "../StudioOnboarding";
 import { ArrowUpDown, EyeOff, LayoutGrid, LayoutTemplate, Palette, PenLine, Plus, Type, X } from "lucide-react";
 
 export type ContextTool = "layout" | "color" | "font" | "text" | "order";
@@ -34,11 +35,13 @@ export function IdleDock({
       <button
         type="button"
         aria-label="Tambah & atur desain"
+        data-onboarding="step-1"
         onClick={onAdd}
         className="w-14 h-14 rounded-full bg-[#0F4C3A] hover:bg-[#0A382A] text-white shadow-lg shadow-[#0F4C3A]/25 flex items-center justify-center apple-press cursor-pointer"
       >
         <Plus className="w-7 h-7" strokeWidth={2.2} />
       </button>
+      <StudioHelpPill className="inline-flex" />
       <div className="flex items-center gap-2">
         {total > 0 && (
           <span
