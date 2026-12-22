@@ -6,6 +6,8 @@ interface BrandLogoProps {
   roundedClass?: string;
   showWordmark?: boolean;
   className?: string;
+  /** Kelas tambahan untuk baris "AI & Venture Studio", mis. menyembunyikannya di ruang sempit. */
+  subtitleClassName?: string;
 }
 
 export function BrandLogo({
@@ -14,6 +16,7 @@ export function BrandLogo({
   roundedClass = "rounded-[11px]",
   showWordmark = true,
   className = "",
+  subtitleClassName = "",
 }: BrandLogoProps) {
   const isDark = variant === "dark";
   const isIconOnly = variant === "icon" || !showWordmark;
@@ -49,7 +52,7 @@ export function BrandLogo({
           <span className={`font-display font-extrabold text-[19px] tracking-tight ${titleColor}`}>
             KaryaKita
           </span>
-          <span className={`text-[9.5px] font-semibold tracking-[0.14em] uppercase mt-0.5 ${subtitleColor}`}>
+          <span className={`text-[9.5px] font-semibold tracking-[0.14em] uppercase mt-0.5 ${subtitleColor} ${subtitleClassName}`}>
             AI &amp; Venture Studio
           </span>
         </div>

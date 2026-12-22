@@ -205,13 +205,14 @@ export function Navbar() {
       >
         <div className="relative max-w-7xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
           <Link href="/" prefetch={true} className="min-w-0 shrink" onClick={close}>
-            <BrandLogo variant="light" size={36} roundedClass="rounded-[10px]" />
+            {/* Tablet (md–lg): subjudul disembunyikan supaya logo tidak bertumpuk dengan menu. */}
+            <BrandLogo variant="light" size={36} roundedClass="rounded-[10px]" subtitleClassName="md:hidden lg:block" />
           </Link>
 
           <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-0.5 lg:gap-1">
             {NAV_ENTRIES.map((entry) => {
               const active = isEntryActive(entry, pathname);
-              const base = `relative inline-flex items-center gap-1 h-9 px-2.5 lg:px-3 rounded-full text-[13px] font-medium tracking-[0.01em] whitespace-nowrap transition-colors ${
+              const base = `relative inline-flex items-center gap-1 h-9 px-1.5 min-[860px]:px-2.5 lg:px-3 rounded-full text-[13px] font-medium tracking-[0.01em] whitespace-nowrap transition-colors ${
                 active ? "text-[#0F4C3A]" : "text-[#3A403D] hover:text-[#0F4C3A]"
               }`;
               const dot = active ? (
@@ -269,9 +270,9 @@ export function Navbar() {
               href="/kontak"
               prefetch={true}
               onClick={close}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#0F4C3A] text-white px-4 md:px-5 h-9 text-[13px] font-semibold hover:bg-[#0B3D2E] transition-colors apple-press whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0F4C3A] text-white px-4 lg:px-5 h-9 text-[13px] font-semibold hover:bg-[#0B3D2E] transition-colors apple-press whitespace-nowrap"
             >
-              <MessageCircle className="w-3.5 h-3.5 text-[#FCD34D]" />
+              <MessageCircle className="w-3.5 h-3.5 text-[#FCD34D] md:max-[859px]:hidden" />
               Konsultasi
             </Link>
             <button
