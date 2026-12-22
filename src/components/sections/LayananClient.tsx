@@ -15,12 +15,12 @@ export function LayananClient() {
 
   return (
     <>
-      <HorizontalRail scrollStep={360}>
+      <HorizontalRail scrollStep={360} railClassName="rail-gap-compact">
         {servicesCatalog.map((service) => (
           <article
             key={service.id}
             id={service.id}
-            className={`scroll-mt-[90px] rail-item w-[310px] sm:w-[350px] glass-card glass-card-hover rounded-[24px] p-6 flex flex-col justify-between transition-all ${
+            className={`scroll-mt-[90px] rail-item w-[82vw] max-w-[320px] sm:w-[350px] sm:max-w-none glass-card glass-card-hover rounded-[24px] p-6 flex flex-col justify-between transition-all ${
               service.isFeatured
                 ? "ring-1 ring-[#0F4C3A]/30 bg-white/85"
                 : ""

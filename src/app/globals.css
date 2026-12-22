@@ -161,6 +161,17 @@ body {
   flex: 0 0 auto;
 }
 
+/* HP: rel membentang sampai tepi layar (menembus padding halaman 16px) agar kartu
+   terpotong di tepi layar, bukan di garis margin; kartu pertama tetap sejajar teks
+   dan kartu berikutnya mengintip di kanan. */
+@media (max-width: 639px) {
+  .card-rail {
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+  }
+}
+
 .layered-stage {
   perspective: 1100px;
 }
