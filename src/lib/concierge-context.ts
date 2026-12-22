@@ -93,6 +93,7 @@ const PAGE_LABELS: Record<string, string> = {
   "/portofolio": "Portofolio",
   "/faq": "FAQ",
   "/ai-academy": "AI Academy",
+  "/artikel": "Artikel & Press Release",
   "/kontak": "Kontak",
 };
 

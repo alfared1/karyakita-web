@@ -91,12 +91,13 @@ export const NAV_ENTRIES: NavEntry[] = [
     kind: "menu",
     id: "komunitas",
     label: "Karya & Komunitas",
-    matchPrefixes: ["/portofolio", "/karya", "/forum", "/faq", "/tentang", "/kontak"],
+    matchPrefixes: ["/portofolio", "/karya", "/artikel", "/forum", "/faq", "/tentang", "/kontak"],
     columns: [
       {
         title: "Bukti Karya",
         links: [
           { label: "Portofolio Aktif", href: "/portofolio", desc: "Proyek yang sudah kami kerjakan" },
+          { label: "Artikel & Press Release", href: "/artikel", desc: "Rilis resmi, liputan media & panduan" },
           { label: "Forum Diskusi", href: "/forum", desc: "Tanya jawab bersama komunitas" },
         ],
       },

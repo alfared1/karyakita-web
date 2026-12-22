@@ -24,6 +24,7 @@ const PRIMARY_LINKS = [
 ];
 
 const SECONDARY_LINKS = [
+  { label: "Artikel & Press Release", href: "/artikel" },
   { label: "Forum Diskusi", href: "/forum" },
   { label: "FAQ", href: "/faq" },
   { label: "Tentang Kami", href: "/tentang" },
