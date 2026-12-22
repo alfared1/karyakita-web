@@ -40,12 +40,12 @@ export default function HomePage() {
               yang transparan dan berlandaskan prinsip syariah.
             </p>
 
-            {/* Primary & Secondary CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            {/* Primary & Secondary CTAs — HP: tombol utama selebar penuh, dua tombol sekunder berdampingan */}
+            <div className="grid grid-cols-2 gap-3 pt-1 sm:flex sm:flex-wrap sm:items-center">
               <Link
                 href="/layanan"
                 prefetch={true}
-                className="min-h-[46px] px-6 rounded-full btn-emerald-grad text-white text-sm font-semibold inline-flex items-center gap-2 apple-press"
+                className="col-span-2 min-h-[50px] sm:min-h-[46px] px-6 rounded-full btn-emerald-grad text-white text-[15px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 apple-press"
               >
                 Jelajahi Layanan
                 <ArrowRight className="w-4 h-4" />
@@ -54,7 +54,7 @@ export default function HomePage() {
               <Link
                 href="/kontak"
                 prefetch={true}
-                className="min-h-[46px] px-5 rounded-full bg-white/85 hover:bg-white border border-[#0F4C3A]/20 text-[#0F4C3A] text-sm font-semibold inline-flex items-center gap-2 transition apple-press"
+                className="min-h-[46px] px-5 rounded-full bg-white/85 hover:bg-white border border-[#0F4C3A]/20 text-[#0F4C3A] text-sm font-semibold inline-flex items-center justify-center gap-2 transition apple-press"
               >
                 Konsultasi Gratis
               </Link>
@@ -62,7 +62,7 @@ export default function HomePage() {
               <Link
                 href="/harga"
                 prefetch={true}
-                className="min-h-[46px] px-4 rounded-full bg-[#0F4C3A]/8 hover:bg-[#0F4C3A]/12 text-[#0F4C3A] text-xs font-semibold inline-flex items-center gap-1.5 transition apple-press"
+                className="min-h-[46px] px-4 rounded-full bg-[#0F4C3A]/8 hover:bg-[#0F4C3A]/12 text-[#0F4C3A] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition apple-press"
               >
                 Lihat Daftar Harga
                 <ArrowRight className="w-3.5 h-3.5" />
