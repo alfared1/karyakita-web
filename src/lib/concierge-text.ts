@@ -48,3 +48,77 @@ export function trimToCleanBoundary(text: string): string {
   for (let m = re.exec(text); m; m = re.exec(text)) cut = m[0] === "\n" ? m.index + 1 : m.index + 2;
   return cut > 0 ? text.slice(0, cut) : "";
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pertanyaan lanjutan + opsi jawaban
+// Model menutup jawaban dengan dua baris penanda:
+//   ::tanya:: <pertanyaan lanjutan>
+//   ::opsi:: <opsi 1> | <opsi 2> | <opsi 3>
+// Penanda tidak pernah ditampilkan; klien merendernya sebagai pertanyaan + tombol opsi.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ConciergeFollowUp {
+  question: string;
+  options: string[];
+}
+
+const FOLLOW_UP_LINE = /^[ \t]*::\s*(tanya|opsi)\s*::[ \t]*(.*)$/gimu;
+const MAX_FOLLOW_UP_OPTIONS = 4;
+
+function cleanFollowUpText(text: string, max: number): string {
+  const t = text
+    .replace(/\[([^\]\n]+)\]\([^)\s]*\)/gu, "$1")
+    .replace(/[*_`#>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+}
+
+/** Pisahkan isi jawaban dari blok pertanyaan lanjutan. Tanpa penanda → followUp null. */
+export function splitConciergeFollowUp(text: string): { body: string; followUp: ConciergeFollowUp | null } {
+  let question = "";
+  let rawOptions = "";
+  const body = text
+    .replace(FOLLOW_UP_LINE, (_m, kind: string, value: string) => {
+      if (kind.toLowerCase() === "tanya") question ||= value;
+      else rawOptions ||= value;
+      return "";
+    })
+    // Sisa penanda yang tidak lengkap di akhir (mis. stream putus di tengah "::op").
+    .replace(/\n[ \t]*::[^\n]*$/u, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  const q = cleanFollowUpText(question, 160);
+  if (!q) return { body, followUp: null };
+
+  const seen = new Set<string>();
+  const options = rawOptions
+    .split("|")
+    .map((o) => cleanFollowUpText(o, 48))
+    .filter((o) => {
+      const key = o.toLowerCase();
+      if (!o || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_FOLLOW_UP_OPTIONS);
+
+  return { body, followUp: { question: q, options: options.length >= 2 ? options : [] } };
+}
+
+/** Teks yang ditampilkan selama streaming: sembunyikan blok penanda yang sedang ditulis. */
+export function stripStreamingFollowUp(text: string): string {
+  const marker = /(^|\n)[ \t]*::/u.exec(text);
+  const t = marker ? text.slice(0, marker.index) : text;
+  // Satu titik dua di awal baris terakhir = penanda yang baru mulai ditulis.
+  return t.replace(/(^|\n)[ \t]*:$/u, "$1").trimEnd();
+}
+
+/** Bentuk riwayat untuk API: penanda disusun ulang agar model konsisten memakai format yang sama. */
+export function composeConciergeHistoryContent(body: string, followUp?: ConciergeFollowUp | null): string {
+  if (!followUp?.question) return body;
+  const lines = [body, "", `::tanya:: ${followUp.question}`];
+  if (followUp.options.length) lines.push(`::opsi:: ${followUp.options.join(" | ")}`);
+  return lines.join("\n").trim();
+}

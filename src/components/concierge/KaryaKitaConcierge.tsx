@@ -16,9 +16,13 @@ import {
   CONCIERGE_MAX_HISTORY,
   CONCIERGE_MAX_MESSAGE_LENGTH,
   buildConciergeWhatsAppUrl,
+  composeConciergeHistoryContent,
   finalizeConciergeAssistantText,
   getConciergeWelcome,
   sanitizeConciergePath,
+  splitConciergeFollowUp,
+  stripStreamingFollowUp,
+  type ConciergeFollowUp,
   type ConciergeMessage,
   type ConciergePageKind,
 } from "@/lib/concierge-context";
@@ -158,6 +162,18 @@ function ConciergeMark({ size = 28, className = "" }: { size?: number; className
 interface UiMessage extends ConciergeMessage {
   id: string;
   error?: boolean;
+  /** Pertanyaan lanjutan + opsi jawaban dari asisten (ditampilkan terpisah dari isi jawaban). */
+  followUp?: ConciergeFollowUp | null;
+}
+
+function readStoredFollowUp(raw: unknown): ConciergeFollowUp | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { question, options } = raw as { question?: unknown; options?: unknown };
+  if (typeof question !== "string" || !question.trim()) return null;
+  const opts = Array.isArray(options)
+    ? options.filter((o): o is string => typeof o === "string" && o.trim().length > 0).slice(0, 4)
+    : [];
+  return { question: question.slice(0, 160), options: opts.map((o) => o.slice(0, 48)) };
 }
 
 function makeId(): string {
@@ -186,6 +202,7 @@ function loadStoredMessages(): UiMessage[] {
         id: makeId(),
         role: m.role,
         content: m.content.slice(0, 4000),
+        followUp: m.role === "assistant" ? readStoredFollowUp((m as { followUp?: unknown }).followUp) : null,
       }));
   } catch {
     return [];
@@ -417,7 +434,9 @@ export function KaryaKitaConcierge() {
   const abortRef = useRef<AbortController | null>(null);
 
   const keyboardBox = useKeyboardViewport(open && isMobile);
-  const isThinking = isStreaming && streamingText.length === 0;
+  // Blok penanda pertanyaan lanjutan tidak pernah tampil selama streaming.
+  const visibleStreamingText = stripStreamingFollowUp(streamingText);
+  const isThinking = isStreaming && visibleStreamingText.length === 0;
 
   const hiddenOnMobile = kind === "konsep-web";
   const pricingBarVisible = usePricingBarVisible(kind === "harga");
@@ -428,7 +447,7 @@ export function KaryaKitaConcierge() {
       const persisted = messages
         .filter((m) => !m.error)
         .slice(-MAX_STORED_MESSAGES)
-        .map(({ role, content }) => ({ role, content }));
+        .map(({ role, content, followUp }) => (followUp ? { role, content, followUp } : { role, content }));
       if (persisted.length) {
         window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
       } else {
@@ -529,7 +548,10 @@ export function KaryaKitaConcierge() {
       const historyForApi = [
         ...messages
           .filter((m) => !m.error)
-          .map(({ role, content }) => ({ role, content })),
+          .map(({ role, content, followUp }) => ({
+            role,
+            content: role === "assistant" ? composeConciergeHistoryContent(content, followUp) : content,
+          })),
         { role: "user" as const, content: text },
       ].slice(-CONCIERGE_MAX_HISTORY);
 
@@ -615,12 +637,18 @@ export function KaryaKitaConcierge() {
         abortRef.current = null;
       }
 
-      // Rapikan tautan / teks tebal yang menggantung bila jawaban sempat terputus.
-      const finalText = finalizeConciergeAssistantText(acc);
+      // Pisahkan pertanyaan lanjutan, lalu rapikan tautan / teks tebal yang menggantung.
+      const split = splitConciergeFollowUp(acc);
+      let finalText = finalizeConciergeAssistantText(split.body);
+      let followUp = split.followUp;
+      if (!finalText && followUp) {
+        finalText = followUp.question;
+        followUp = null;
+      }
       setMessages((prev) => {
         const next = [...prev];
         if (finalText) {
-          next.push({ id: makeId(), role: "assistant", content: finalText });
+          next.push({ id: makeId(), role: "assistant", content: finalText, followUp });
         }
         if (notice) {
           next.push({ id: makeId(), role: "assistant", content: notice, error: true });
@@ -772,8 +800,50 @@ export function KaryaKitaConcierge() {
                     }`}
                   >
                     {renderMarkdown(msg.content, isMobile ? closePanel : undefined)}
+                    {msg.followUp?.question && !msg.error && (
+                      <p
+                        data-concierge-followup=""
+                        className="mt-2.5 pt-2.5 border-t border-[#0F4C3A]/10 font-semibold text-[#0F4C3A]"
+                      >
+                        {msg.followUp.question}
+                      </p>
+                    )}
                   </div>
                 </div>
+
+                {isLastAssistant && !!msg.followUp?.options.length && (
+                  <div
+                    role="group"
+                    aria-label="Pilihan jawaban cepat"
+                    className="flex flex-col items-start gap-1.5 pl-[36px] kk-concierge-fade"
+                  >
+                    {msg.followUp.options.map((option) =>
+                      /whatsapp/i.test(option) ? (
+                        <a
+                          key={option}
+                          data-concierge-option=""
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-left rounded-2xl bg-[#0F4C3A] hover:bg-[#0C3F30] px-3.5 py-2 text-[13px] font-semibold leading-snug text-white transition-colors apple-press"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                          {option}
+                        </a>
+                      ) : (
+                        <button
+                          key={option}
+                          data-concierge-option=""
+                          type="button"
+                          onClick={() => void sendMessage(option)}
+                          className="text-left rounded-2xl bg-white/80 hover:bg-white border border-[#0F4C3A]/15 hover:border-[#0F4C3A]/30 px-3.5 py-2 text-[13px] font-medium leading-snug text-[#0F4C3A] shadow-[0_1px_2px_rgba(15,76,58,0.04)] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+                        >
+                          {option}
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
 
                 {isLastAssistant && (
                   <div className="flex flex-wrap items-center gap-1.5 pl-[36px] kk-concierge-fade">
@@ -787,7 +857,7 @@ export function KaryaKitaConcierge() {
                         {link.label}
                       </Link>
                     ))}
-                    {hasUserMessage && (
+                    {hasUserMessage && !msg.followUp?.options.some((o) => /whatsapp/i.test(o)) && (
                       <a
                         href={waUrl}
                         target="_blank"
@@ -819,11 +889,11 @@ export function KaryaKitaConcierge() {
         )}
 
         {/* Balasan yang sedang mengalir */}
-        {isStreaming && streamingText.length > 0 && (
+        {isStreaming && visibleStreamingText.length > 0 && (
           <div className="flex items-start gap-2.5">
             <ConciergeMark size={26} className="mt-0.5" />
             <div className="min-w-0 max-w-[86%] rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[14px] leading-relaxed [overflow-wrap:anywhere] bg-[#EEF5F2]/80 border border-[#0F4C3A]/10 text-[#1D1D1F]">
-              {renderMarkdown(streamingText, isMobile ? closePanel : undefined)}
+              {renderMarkdown(visibleStreamingText, isMobile ? closePanel : undefined)}
             </div>
           </div>
         )}

@@ -78,7 +78,17 @@ export function sanitizeConciergePath(raw: unknown): string {
   return /^\/[A-Za-z0-9\-_/]*$/.test(clean) ? clean : "/";
 }
 
-export { finalizeConciergeAssistantText, looksIncompleteAssistantText, trimToCleanBoundary } from "./concierge-text";
+import { type ConciergeFollowUp } from "./concierge-text";
+
+export {
+  composeConciergeHistoryContent,
+  finalizeConciergeAssistantText,
+  looksIncompleteAssistantText,
+  splitConciergeFollowUp,
+  stripStreamingFollowUp,
+  trimToCleanBoundary,
+  type ConciergeFollowUp,
+} from "./concierge-text";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Katalog harga resmi (diturunkan dari mesin hitung /harga)
@@ -179,7 +189,18 @@ ${buildOfficialPriceCatalog()}
 - Tautan internal yang tersedia: [Beranda](/) · [Layanan](/layanan) · [Harga](/harga) · [Studio Konsep](/konsep-web) · [Cara Kerja](/cara-kerja) · [Portofolio](/portofolio) · [FAQ](/faq) · [AI Academy](/ai-academy) · [Kontak](/kontak).
 - Setiap balasan yang menyarankan langkah lanjut sebaiknya menyertakan minimal satu tautan internal yang relevan atau ajakan konsultasi via WhatsApp ${waNumber}.
 - Jika pengunjung tampak siap membahas proyek, meminta penawaran resmi, atau ingin bicara dengan tim, sarankan menekan tombol "Lanjut ke Tim via WhatsApp" yang tersedia otomatis di bawah jawaban Anda, atau hubungi ${waNumber}. Tidak perlu menulis ulang label tombol itu sebagai tautan atau teks miring.
-- Cukup gunakan **tebal** untuk penekanan; hindari teks miring bergaya *...*.`;
+- Cukup gunakan **tebal** untuk penekanan; hindari teks miring bergaya *...*.
+
+## PERTANYAAN LANJUTAN (WAJIB DI SETIAP JAWABAN)
+- Tutup setiap jawaban dengan SATU pertanyaan lanjutan singkat yang membantu memperjelas kebutuhan pengunjung, dan berhubungan langsung dengan pertanyaan pengunjung serta jawaban Anda barusan (mis. jenis usaha, tujuan website, jumlah halaman, fitur utama, tenggat, atau kisaran anggaran).
+- Sertakan 2–4 opsi jawaban singkat (maksimal 5 kata per opsi) yang relevan dengan pertanyaan itu dan dengan paket yang baru Anda jelaskan.
+- Tulis pertanyaan & opsi HANYA sebagai dua baris terakhir dengan format persis ini (tanpa tebal, tanpa poin, tanpa tanda kutip):
+::tanya:: <pertanyaan lanjutan>
+::opsi:: <opsi 1> | <opsi 2> | <opsi 3>
+- Jangan menulis pertanyaan lanjutan itu lagi di paragraf jawaban, dan jangan menanyakan hal yang sudah dijawab pengunjung sebelumnya.
+- Bila kebutuhan sudah cukup jelas (jenis usaha, paket, dan fitur utama sudah diketahui), jadikan pertanyaannya ajakan langkah berikutnya, contoh:
+::tanya:: Mau saya bantu teruskan ke tim untuk penawaran resmi?
+::opsi:: Ya, lanjut ke WhatsApp | Lihat simulasi harga | Tanya hal lain`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -200,35 +221,92 @@ function truncate(text: string, max: number): string {
   return `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
+/** Pesan percakapan yang dipakai untuk ringkasan WhatsApp (opsional dengan pertanyaan lanjutan). */
+export interface ConciergeHandoffMessage extends ConciergeMessage {
+  followUp?: ConciergeFollowUp | null;
+}
+
+const PAGE_LABELS: Record<string, string> = {
+  "/": "Beranda",
+  "/layanan": "Layanan",
+  "/harga": "Harga & Kalkulator",
+  "/konsep-web": "Studio Konsep Web",
+  "/cara-kerja": "Cara Kerja",
+  "/portofolio": "Portofolio",
+  "/faq": "FAQ",
+  "/ai-academy": "AI Academy",
+  "/kontak": "Kontak",
+};
+
+function normalizeForMatch(text: string): string {
+  return stripMarkdown(text).toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Paket resmi yang disebut dalam teks, urut sesuai kemunculan (harga selalu dari pricing.ts). */
+function findMentionedPackages(text: string) {
+  const haystack = normalizeForMatch(text);
+  return allPricingPackages
+    .map((p) => ({ p, at: haystack.indexOf(p.name.toLowerCase()) }))
+    .filter((x) => x.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.p);
+}
+
 /**
- * Membuat tautan wa.me dengan ringkasan kebutuhan pengunjung dari percakapan,
- * agar tim tidak perlu menanyakan ulang dari awal.
+ * Membuat tautan wa.me berisi ringkasan percakapan yang sama persis dengan yang dilihat pengunjung:
+ * kebutuhan (termasuk jawaban atas pertanyaan lanjutan), paket yang dibahas Asisten beserta harga
+ * resminya, dan pertanyaan terakhir Asisten — agar admin melanjutkan tanpa jawaban yang berbeda.
  */
 export function buildConciergeWhatsAppUrl(
-  messages: ConciergeMessage[],
+  messages: ConciergeHandoffMessage[],
   currentPath: string
 ): string {
   const path = sanitizeConciergePath(currentPath);
-  const userTurns = messages
-    .filter((m) => m.role === "user")
-    .map((m) => truncate(stripMarkdown(m.content), 160))
-    .filter(Boolean)
-    .slice(-3);
 
-  const summary =
-    userTurns.length > 0
-      ? userTurns.map((turn, i) => `${i + 1}. ${turn}`).join("\n")
-      : "Saya ingin berkonsultasi mengenai kebutuhan digital bersama KaryaKita.";
+  // Kebutuhan pengunjung: tiap pesan dipasangkan dengan pertanyaan lanjutan sebelumnya (bila ada).
+  const needs: string[] = [];
+  let pendingQuestion: string | null = null;
+  for (const m of messages) {
+    if (m.role === "assistant") {
+      pendingQuestion = m.followUp?.question ?? null;
+      continue;
+    }
+    const answer = truncate(stripMarkdown(m.content), 160);
+    if (!answer) continue;
+    needs.push(pendingQuestion ? `- ${truncate(pendingQuestion, 90)} → ${answer}` : `- ${answer}`);
+    pendingQuestion = null;
+  }
 
-  const body = [
-    "Halo Tim KaryaKita, saya baru saja berkonsultasi dengan Asisten KaryaKita di website.",
-    "Ringkasan kebutuhan saya:",
-    summary,
-    `Halaman terakhir: ${path}`,
-    "Mohon dibantu penawaran resmi & langkah selanjutnya. Terima kasih.",
-  ].join("\n");
+  // Paket dari jawaban Asisten terakhir yang menyebut paket (fokus terkini percakapan).
+  const assistantTurns = messages.filter((m) => m.role === "assistant");
+  let packages: ReturnType<typeof findMentionedPackages> = [];
+  for (let i = assistantTurns.length - 1; i >= 0 && !packages.length; i--) {
+    packages = findMentionedPackages(assistantTurns[i].content);
+  }
 
-  return `https://wa.me/${OFFICIAL_WA.number}?text=${encodeURIComponent(body)}`;
+  const lastTurn = messages[messages.length - 1];
+  const openQuestion = lastTurn?.role === "assistant" ? lastTurn.followUp?.question : undefined;
+
+  const lines = ["Halo Tim KaryaKita, saya baru saja berkonsultasi dengan Asisten KaryaKita di website.", ""];
+  lines.push("*Kebutuhan saya:*");
+  lines.push(...(needs.length ? needs.slice(-5) : ["- Konsultasi kebutuhan digital bersama KaryaKita."]));
+  if (packages.length) {
+    lines.push("", "*Paket yang dibahas Asisten KaryaKita:*");
+    for (const p of packages.slice(0, 5)) {
+      const priceLine = `${p.startingFrom ? "mulai " : ""}${p.price} ${p.period}`.trim();
+      lines.push(`- ${p.name} — ${priceLine} (${p.sla})`);
+    }
+  }
+  if (openQuestion) {
+    lines.push("", `Pertanyaan terakhir dari Asisten: "${truncate(openQuestion, 140)}"`);
+  }
+  lines.push(
+    "",
+    `Halaman terakhir: ${PAGE_LABELS[path] ?? path}`,
+    "Mohon dibantu konfirmasi paket, penawaran resmi, & langkah selanjutnya. Terima kasih."
+  );
+
+  return `https://wa.me/${OFFICIAL_WA.number}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
