@@ -24,11 +24,14 @@ export function CategoryBadge({ category, className = "" }: { category: ArticleC
  */
 export function ArticleCover({
   article,
+  alt = "",
   priority = false,
   className = "",
   zoom = false,
 }: {
-  article: Pick<ArticleSummary, "title" | "category" | "coverImageUrl">;
+  article: Pick<ArticleSummary, "title" | "category" | "coverImageUrl" | "coverPosition">;
+  /** Kosong untuk kartu, karena judul artikel sudah tertulis di sebelah gambar. */
+  alt?: string;
   priority?: boolean;
   className?: string;
   zoom?: boolean;
@@ -39,7 +42,8 @@ export function ArticleCover({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={article.coverImageUrl}
-          alt=""
+          alt={alt}
+          style={{ objectPosition: `center ${article.coverPosition}` }}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
           className={`h-full w-full object-cover ${zoom ? "transition-transform duration-500 ease-out group-hover:scale-[1.03]" : ""}`}

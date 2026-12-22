@@ -3,7 +3,11 @@
  * Data berasal dari KaryaKita Hub (GET /api/public/articles).
  */
 
-export type ArticleCategory = "PRESS_RELEASE" | "LIPUTAN_MEDIA" | "PANDUAN_BISNIS" | "STUDI_KASUS";
+export type ArticleCategory = "PRESS_RELEASE" | "LIPUTAN_MEDIA" | "PANDUAN_BISNIS" | "STUDI_KASUS" | "INSIGHT_AI" | "KARYAKITA_UPDATE";
+
+/** Ajakan di bawah artikel yang dipilih penulis di Hub; null = ajakan bawaan. */
+export type ArticleSoftCta = "STUDIO" | "WHATSAPP" | "ACADEMY";
+export type ArticleCoverPosition = "top" | "center" | "bottom";
 
 export interface ArticleSummary {
   id: string;
@@ -12,6 +16,10 @@ export interface ArticleSummary {
   category: ArticleCategory;
   excerpt: string;
   coverImageUrl: string | null;
+  coverAlt: string | null;
+  coverPosition: ArticleCoverPosition;
+  tags: string[];
+  softCta: ArticleSoftCta | null;
   authorName: string;
   authorRole: string;
   externalMediaName: string | null;
@@ -29,15 +37,19 @@ export interface ArticleDetail extends ArticleSummary {
 export const ARTICLE_CATEGORY_LABEL: Record<ArticleCategory, string> = {
   PRESS_RELEASE: "Press Release",
   LIPUTAN_MEDIA: "Liputan Media",
-  PANDUAN_BISNIS: "Panduan & Wawasan",
+  PANDUAN_BISNIS: "Bisnis & Digital",
   STUDI_KASUS: "Studi Kasus",
+  INSIGHT_AI: "Insight AI",
+  KARYAKITA_UPDATE: "KaryaKita Update",
 };
 
 export const ARTICLE_FILTERS: { value: "ALL" | ArticleCategory; label: string }[] = [
   { value: "ALL", label: "Semua" },
   { value: "PRESS_RELEASE", label: "Press Release" },
+  { value: "INSIGHT_AI", label: "Insight AI" },
+  { value: "PANDUAN_BISNIS", label: "Bisnis & Digital" },
+  { value: "KARYAKITA_UPDATE", label: "KaryaKita Update" },
   { value: "LIPUTAN_MEDIA", label: "Liputan Media" },
-  { value: "PANDUAN_BISNIS", label: "Panduan & Wawasan" },
   { value: "STUDI_KASUS", label: "Studi Kasus" },
 ];
 

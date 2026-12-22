@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight, ChevronRight, Clock } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Clock } from "lucide-react";
 import { getArticle, getArticles } from "@/lib/articles";
 import { ARTICLE_CATEGORY_LABEL, articleUrl, formatArticleDate, type ArticleDetail } from "@/lib/article-meta";
-import { OFFICIAL_WA } from "@/config/contacts";
+import { ArticleCta } from "@/components/articles/ArticleCta";
 import { ArticleCard, ArticleCover, CategoryBadge } from "@/components/articles/ArticleParts";
 import { ArticleMarkdown } from "@/components/articles/ArticleMarkdown";
 import { ShareButtons } from "@/components/articles/ShareButtons";
@@ -23,13 +23,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "Artikel tidak ditemukan | KaryaKita", robots: { index: false } };
   const a = data.article;
   const images = a.coverImageUrl
-    ? [{ url: a.coverImageUrl, alt: a.title }]
+    ? [{ url: a.coverImageUrl, alt: a.coverAlt ?? a.title }]
     : [{ url: "/images/og-karyakita.png", width: 1200, height: 630, alt: a.title }];
   return {
     title: `${a.title} | KaryaKita`,
     description: a.excerpt,
     alternates: { canonical: `/artikel/${a.slug}` },
     authors: [{ name: a.authorName }],
+    ...(a.tags.length > 0 ? { keywords: a.tags } : {}),
     openGraph: {
       type: "article",
       title: a.title,
@@ -51,7 +52,7 @@ function articleJsonLd(a: ArticleDetail) {
   const url = articleUrl(a.slug);
   return {
     "@context": "https://schema.org",
-    "@type": a.category === "PRESS_RELEASE" || a.category === "LIPUTAN_MEDIA" ? "NewsArticle" : "Article",
+    "@type": ["PRESS_RELEASE", "LIPUTAN_MEDIA", "KARYAKITA_UPDATE"].includes(a.category) ? "NewsArticle" : "Article",
     headline: a.title.slice(0, 110),
     description: a.excerpt,
     image: [a.coverImageUrl ?? "https://karyakita-ai.vercel.app/images/og-karyakita.png"],
@@ -67,6 +68,7 @@ function articleJsonLd(a: ArticleDetail) {
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     articleSection: ARTICLE_CATEGORY_LABEL[a.category],
     inLanguage: "id-ID",
+    ...(a.tags.length > 0 ? { keywords: a.tags.join(", ") } : {}),
     ...(a.externalMediaUrl ? { isBasedOn: a.externalMediaUrl } : {}),
   };
 }
@@ -118,11 +120,21 @@ export default async function ArticleDetailPage({ params }: Props) {
       </article>
 
       <div className="mx-auto mt-7 max-w-[880px]">
-        <ArticleCover article={a} priority className="rounded-2xl border border-[#E2EAE6]" />
+        <ArticleCover article={a} alt={a.coverAlt ?? ""} priority className="rounded-2xl border border-[#E2EAE6]" />
       </div>
 
       <div className="mx-auto mt-8 max-w-[740px] sm:mt-10">
         <ArticleMarkdown markdown={a.contentMarkdown} />
+
+        {a.tags.length > 0 && (
+          <ul aria-label="Tag artikel" className="mt-9 flex flex-wrap gap-2" data-article-tags="">
+            {a.tags.map((t) => (
+              <li key={t} className="rounded-full bg-[#EEF5F2] px-3 py-1 text-[12.5px] font-medium text-[#0F4C3A]">
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
 
         {a.externalMediaUrl && (
           <a
@@ -142,37 +154,7 @@ export default async function ArticleDetailPage({ params }: Props) {
           </a>
         )}
 
-        <section
-          aria-labelledby="artikel-cta"
-          className="mt-10 rounded-3xl border border-[#D8E6E0] bg-[#EEF5F2] p-6 sm:p-8"
-          data-article-cta=""
-        >
-          <h2 id="artikel-cta" className="font-display text-[20px] font-bold leading-snug tracking-tight text-[#18221F] sm:text-[23px]">
-            Ingin merapikan website atau sistem digital bisnis Anda?
-          </h2>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-[#4A5D57]">
-            Lihat gambaran website Anda lebih dulu di Studio Konsep Web, atau ceritakan kebutuhan Anda langsung ke tim
-            KaryaKita.
-          </p>
-          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-            <Link
-              href="/konsep-web"
-              prefetch={true}
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#0F4C3A] px-6 text-[14px] font-semibold text-white transition hover:bg-[#0A382A] apple-press"
-            >
-              Coba Simulasi Konsep Web
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <a
-              href={`https://wa.me/${OFFICIAL_WA.number}?text=${encodeURIComponent(`Halo Tim KaryaKita, saya baru membaca artikel "${a.title}" dan ingin berkonsultasi.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#0F4C3A]/20 bg-white px-6 text-[14px] font-semibold text-[#0F4C3A] transition hover:bg-white/80 apple-press"
-            >
-              Konsultasi via WhatsApp
-            </a>
-          </div>
-        </section>
+        <ArticleCta choice={a.softCta} articleTitle={a.title} />
       </div>
 
       {relatedArticles.length > 0 && (

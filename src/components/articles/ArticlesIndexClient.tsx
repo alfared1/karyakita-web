@@ -21,7 +21,7 @@ export function ArticlesIndexClient({ articles }: { articles: ArticleSummary[] }
       articles.filter(
         (a) =>
           (filter === "ALL" || a.category === filter) &&
-          (!q || a.title.toLowerCase().includes(q) || a.excerpt.toLowerCase().includes(q))
+          (!q || a.title.toLowerCase().includes(q) || a.excerpt.toLowerCase().includes(q) || a.tags.some((t) => t.toLowerCase().includes(q)))
       ),
     [articles, filter, q]
   );
