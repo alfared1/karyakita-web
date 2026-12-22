@@ -30,8 +30,8 @@ import { OrderStepsStrip } from "./OrderStepsStrip";
 import { EnterpriseCard } from "./harga/EnterpriseCard";
 import {
   ManagedRentalSection,
-  RentalPeriodToggle,
-  WebtechSchemeToggle,
+  RentalPeriodTabs,
+  WebtechSchemeTabs,
   type WebtechScheme,
 } from "./harga/ManagedRental";
 import {
@@ -408,8 +408,13 @@ export function HargaClient() {
             <p className="text-xs font-semibold text-[#5F6662]">
               Skema paket <span className="text-[#0F4C3A]">KaryaKita WebTech</span>
             </p>
-            <WebtechSchemeToggle value={scheme} onChange={changeScheme} />
-            {renting && <RentalPeriodToggle value={rentalPeriod} onChange={setRentalPeriod} />}
+            <WebtechSchemeTabs
+              value={scheme}
+              onChange={changeScheme}
+              trailing={
+                renting ? <RentalPeriodTabs value={rentalPeriod} onChange={setRentalPeriod} /> : null
+              }
+            />
           </div>
         )}
 

@@ -18,79 +18,89 @@ import {
   type ManagedRentalPackage,
   type RentalPeriod,
 } from "@/data/pricing";
-import {
-  CARD_BADGE,
-  CARD_CTA,
-  SegmentedControl,
-  ServiceIcon,
-  whatsappHref,
-} from "./shared";
+import { CARD_BADGE, CARD_CTA, ServiceIcon, whatsappHref } from "./shared";
 
 export type WebtechScheme = "milik" | "sewa";
 
 /** Rekening resmi KaryaKita (sama dengan FAQ & Cara Kerja). */
 const BANK_ACCOUNT = { number: "7350300672", holder: "Syauqi Muhammad Al Fatih" } as const;
 
-const SCHEMES: { value: WebtechScheme; title: string; hint: string }[] = [
+const SCHEMES: { value: WebtechScheme; title: string; caption: string }[] = [
   {
     value: "milik",
     title: "Kepemilikan Penuh",
-    hint: "Aset & source code milik penuh · Garansi Teknis 1 Tahun",
+    caption: "Aset dan source code menjadi milik penuh Anda · Garansi Teknis 1 Tahun.",
   },
   {
     value: "sewa",
     title: "Sewa Terkelola",
-    hint: "Akad Ijarah · Ringan di awal · All-in maintenance",
+    caption: "Akad Ijarah · Ringan di awal, hosting dan perawatan rutin dikelola penuh oleh tim KaryaKita.",
   },
 ];
 
-/** Toggle utama skema paket WebTech: Kepemilikan Penuh vs Sewa Terkelola. */
-export function WebtechSchemeToggle({
+/**
+ * Pemilih skema paket WebTech bergaya Apple Underline Tabs, plus keterangan kontekstual
+ * satu baris di bawah garis tab. `trailing` tampil sejajar kanan keterangan (desktop)
+ * atau tepat di bawahnya (mobile), dipakai untuk pemilih periode sewa.
+ */
+export function WebtechSchemeTabs({
   value,
   onChange,
+  trailing,
 }: {
   value: WebtechScheme;
   onChange: (value: WebtechScheme) => void;
+  trailing?: React.ReactNode;
 }) {
+  const caption = SCHEMES.find((s) => s.value === value)?.caption;
   return (
-    <div
-      role="radiogroup"
-      aria-label="Skema paket KaryaKita WebTech"
-      data-webtech-scheme={value}
-      className="grid grid-cols-2 gap-1 p-1 rounded-[22px] bg-[#0F4C3A]/[0.06] border border-[#0F4C3A]/10 w-full md:max-w-[680px]"
-    >
-      {SCHEMES.map((opt) => {
-        const active = opt.value === value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(opt.value)}
-            className={`flex flex-col items-center justify-center text-center rounded-[18px] px-2.5 sm:px-4 py-2.5 min-h-[64px] transition-[background-color,box-shadow,color] duration-200 apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/35 ${
-              active ? "bg-white shadow-sm" : "hover:bg-white/50"
-            }`}
-          >
-            <span
-              className={`text-[13px] sm:text-sm font-semibold leading-tight ${
-                active ? "text-[#0F4C3A]" : "text-[#1D1D1F]/75"
+    <div data-webtech-scheme={value}>
+      <div
+        role="tablist"
+        aria-label="Skema paket KaryaKita WebTech"
+        className="flex items-end gap-8 border-b border-neutral-200"
+      >
+        {SCHEMES.map((opt) => {
+          const active = opt.value === value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChange(opt.value)}
+              className={`group relative -mb-px pb-3 pt-1 whitespace-nowrap text-[15px] sm:text-base font-semibold tracking-tight transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 focus-visible:ring-offset-2 rounded-sm ${
+                active ? "text-[#0F4C3A]" : "text-neutral-500 hover:text-[#1D1D1F]"
               }`}
             >
               {opt.title}
-            </span>
-            <span className="mt-1 text-[10.5px] sm:text-[11px] leading-snug text-[#5F6662] text-balance">
-              {opt.hint}
-            </span>
-          </button>
-        );
-      })}
+              <span
+                aria-hidden="true"
+                className={`absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#0F4C3A] origin-center transition-transform duration-300 ease-out ${
+                  active ? "scale-x-100" : "scale-x-0"
+                }`}
+              />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <p data-webtech-caption="" className="text-[13px] leading-relaxed text-[#5F6662]">
+          {caption}
+        </p>
+        {trailing}
+      </div>
     </div>
   );
 }
 
-/** Sub-toggle periode sewa (Bulanan / Tahunan). */
-export function RentalPeriodToggle({
+const PERIODS: { value: RentalPeriod; label: string }[] = [
+  { value: "bulanan", label: "Bulanan" },
+  { value: "tahunan", label: "Tahunan" },
+];
+
+/** Pemilih periode sewa (Bulanan | Tahunan) bergaya teks minimalis. */
+export function RentalPeriodTabs({
   value,
   onChange,
 }: {
@@ -98,27 +108,45 @@ export function RentalPeriodToggle({
   onChange: (value: RentalPeriod) => void;
 }) {
   return (
-    <SegmentedControl<RentalPeriod>
-      ariaLabel="Periode pembayaran sewa"
-      size="sm"
-      value={value}
-      onChange={onChange}
-      options={[
-        { value: "bulanan", label: "Bulanan" },
-        {
-          value: "tahunan",
-          ariaLabel: `Tahunan, ${RENTAL_YEARLY_BADGE}`,
-          label: (
-            <>
-              Tahunan
-              <span className="rounded-full bg-[#B45309] px-1.5 py-0.5 text-[9.5px] font-bold leading-none text-white">
-                {RENTAL_YEARLY_BADGE}
+    <div
+      role="tablist"
+      aria-label="Periode pembayaran sewa"
+      className="flex shrink-0 items-center gap-3 text-[13px]"
+    >
+      {PERIODS.map((opt, i) => {
+        const active = opt.value === value;
+        return (
+          <React.Fragment key={opt.value}>
+            {i > 0 && (
+              <span aria-hidden="true" className="h-3.5 w-px bg-neutral-300" />
+            )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-label={opt.value === "tahunan" ? `Tahunan, ${RENTAL_YEARLY_BADGE}` : undefined}
+              onClick={() => onChange(opt.value)}
+              className={`inline-flex items-baseline gap-1.5 whitespace-nowrap py-1 transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 rounded-sm ${
+                active ? "font-semibold text-[#0F4C3A]" : "font-medium text-neutral-500 hover:text-[#1D1D1F]"
+              }`}
+            >
+              {/* Garis bawah hanya pada label, tidak ikut ke aksen "Hemat 2 Bulan". */}
+              <span
+                data-period-label=""
+                className={active ? "underline decoration-2 decoration-[#0F4C3A] underline-offset-[6px]" : ""}
+              >
+                {opt.label}
               </span>
-            </>
-          ),
-        },
-      ]}
-    />
+              {opt.value === "tahunan" && (
+                <span className="text-[11px] font-semibold text-[#B45309]">
+                  {RENTAL_YEARLY_BADGE}
+                </span>
+              )}
+            </button>
+          </React.Fragment>
+        );
+      })}
+    </div>
   );
 }
 
