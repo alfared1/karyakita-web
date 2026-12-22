@@ -13,8 +13,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowUp,
+  Brain,
   Check,
+  ChevronDown,
   Copy,
+  History,
   Maximize2,
   MessageCircle,
   Mic,
@@ -22,7 +25,9 @@ import {
   Pencil,
   Square,
   SquarePen,
+  Trash2,
   X,
+  Zap,
 } from "lucide-react";
 import {
   CONCIERGE_MAX_HISTORY,
@@ -33,11 +38,13 @@ import {
   getConciergeMentionedPackages,
   getConciergePageLabel,
   getConciergeWelcome,
+  parseStreamingAssistant,
   sanitizeConciergePath,
+  splitConciergeAnalysis,
   splitConciergeFollowUp,
-  stripStreamingFollowUp,
   type ConciergeFollowUp,
   type ConciergeMessage,
+  type ConciergeMode,
   type ConciergePageKind,
 } from "@/lib/concierge-context";
 
@@ -45,7 +52,14 @@ import {
 // Konstanta & hook kecil
 // ─────────────────────────────────────────────────────────────────────────────
 
-const STORAGE_KEY = "kk-concierge-session-v1";
+/** Obrolan aktif di tab ini (bertahan antar halaman). */
+const SESSION_KEY = "kk-concierge-session-v2";
+const LEGACY_SESSION_KEY = "kk-concierge-session-v1";
+/** Riwayat obrolan — hanya di browser perangkat ini, tanpa server. */
+const HISTORY_KEY = "kk-concierge-history-v1";
+const MAX_HISTORY_CONVERSATIONS = 20;
+/** Pilihan mode jawaban terakhir. */
+const MODE_KEY = "kk-concierge-mode";
 
 /** Bar ringkasan /harga (HP) sedang tampil? Tombol Concierge naik hanya saat bar itu terlihat. */
 function usePricingBarVisible(enabled: boolean) {
@@ -168,7 +182,7 @@ interface SpeechRecognitionLike {
   continuous: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   start: () => void;
   stop: () => void;
   abort: () => void;
@@ -266,6 +280,25 @@ interface UiMessage extends ConciergeMessage {
   error?: boolean;
   /** Pertanyaan lanjutan + opsi jawaban dari asisten (ditampilkan terpisah dari isi jawaban). */
   followUp?: ConciergeFollowUp | null;
+  /** Ringkasan analisis (mode Analisis Mendalam). */
+  analysis?: string[];
+  /** Mode yang dipakai saat jawaban dibuat. */
+  mode?: ConciergeMode;
+}
+
+interface StoredMessage {
+  role: "user" | "assistant";
+  content: string;
+  followUp?: ConciergeFollowUp;
+  analysis?: string[];
+  mode?: ConciergeMode;
+}
+
+interface StoredConversation {
+  id: string;
+  title: string;
+  updatedAt: number;
+  messages: StoredMessage[];
 }
 
 function readStoredFollowUp(raw: unknown): ConciergeFollowUp | null {
@@ -282,33 +315,138 @@ function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function loadStoredMessages(): UiMessage[] {
+/** Validasi pesan dari storage (data pengunjung bisa rusak / diubah manual). */
+function normalizeStoredMessages(arr: unknown): UiMessage[] {
+  if (!Array.isArray(arr)) return [];
+  const out: UiMessage[] = [];
+  for (const item of arr.slice(-MAX_STORED_MESSAGES)) {
+    if (!item || typeof item !== "object") continue;
+    const m = item as Record<string, unknown>;
+    if ((m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string" || !m.content) continue;
+    const msg: UiMessage = { id: makeId(), role: m.role, content: m.content.slice(0, 4000) };
+    if (m.role === "assistant") {
+      msg.followUp = readStoredFollowUp(m.followUp);
+      if (Array.isArray(m.analysis)) {
+        const points = m.analysis.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, 5);
+        if (points.length) msg.analysis = points.map((x) => x.slice(0, 140));
+      }
+      if (m.mode === "deep") msg.mode = "deep";
+    }
+    out.push(msg);
+  }
+  return out;
+}
+
+function toStoredMessages(messages: UiMessage[]): StoredMessage[] {
+  return messages
+    .filter((m) => !m.error)
+    .slice(-MAX_STORED_MESSAGES)
+    .map(({ role, content, followUp, analysis, mode }) => {
+      const stored: StoredMessage = { role, content };
+      if (followUp) stored.followUp = followUp;
+      if (analysis?.length) stored.analysis = analysis;
+      if (mode === "deep") stored.mode = mode;
+      return stored;
+    });
+}
+
+function loadSession(): { id: string; messages: UiMessage[] } {
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    if (raw) {
+      const data = JSON.parse(raw) as { id?: unknown; messages?: unknown };
+      return {
+        id: typeof data.id === "string" && data.id ? data.id.slice(0, 40) : makeId(),
+        messages: normalizeStoredMessages(data.messages),
+      };
+    }
+    // Migrasi dari format lama (array pesan saja).
+    const legacy = window.sessionStorage.getItem(LEGACY_SESSION_KEY);
+    if (legacy) {
+      window.sessionStorage.removeItem(LEGACY_SESSION_KEY);
+      return { id: makeId(), messages: normalizeStoredMessages(JSON.parse(legacy)) };
+    }
+  } catch {
+    /* storage diblokir / rusak */
+  }
+  return { id: makeId(), messages: [] };
+}
+
+function conversationTitle(messages: StoredMessage[]): string {
+  const first = messages.find((m) => m.role === "user")?.content.replace(/\s+/g, " ").trim() ?? "Obrolan";
+  return first.length > 70 ? `${first.slice(0, 69).trimEnd()}…` : first;
+}
+
+function readHistory(): StoredConversation[] {
+  try {
+    const raw = window.localStorage.getItem(HISTORY_KEY);
     if (!raw) return [];
     const arr: unknown = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];
     return arr
       .filter(
-        (item): item is { role: "user" | "assistant"; content: string } =>
-          !!item &&
-          typeof item === "object" &&
-          (item as { role?: unknown }).role !== undefined &&
-          ((item as { role: string }).role === "user" ||
-            (item as { role: string }).role === "assistant") &&
-          typeof (item as { content?: unknown }).content === "string" &&
-          (item as { content: string }).content.length > 0
+        (c): c is StoredConversation =>
+          !!c &&
+          typeof c === "object" &&
+          typeof (c as StoredConversation).id === "string" &&
+          typeof (c as StoredConversation).updatedAt === "number" &&
+          Array.isArray((c as StoredConversation).messages)
       )
-      .slice(-MAX_STORED_MESSAGES)
-      .map((m) => ({
-        id: makeId(),
-        role: m.role,
-        content: m.content.slice(0, 4000),
-        followUp: m.role === "assistant" ? readStoredFollowUp((m as { followUp?: unknown }).followUp) : null,
-      }));
+      .map((c) => ({
+        id: c.id.slice(0, 40),
+        title: typeof c.title === "string" && c.title ? c.title.slice(0, 80) : "Obrolan",
+        updatedAt: c.updatedAt,
+        messages: c.messages,
+      }))
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, MAX_HISTORY_CONVERSATIONS);
   } catch {
     return [];
   }
+}
+
+function writeHistory(list: StoredConversation[]) {
+  try {
+    if (list.length) window.localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, MAX_HISTORY_CONVERSATIONS)));
+    else window.localStorage.removeItem(HISTORY_KEY);
+  } catch {
+    /* storage penuh / diblokir — abaikan */
+  }
+}
+
+/** Simpan / perbarui satu obrolan di riwayat; urutan hanya berubah bila isinya berubah. */
+function upsertHistory(id: string, messages: StoredMessage[]) {
+  if (!messages.some((m) => m.role === "user")) return;
+  const list = readHistory();
+  const existing = list.find((c) => c.id === id);
+  if (existing && JSON.stringify(existing.messages) === JSON.stringify(messages)) return;
+  const entry: StoredConversation = { id, title: conversationTitle(messages), updatedAt: Date.now(), messages };
+  writeHistory([entry, ...list.filter((c) => c.id !== id)]);
+}
+
+function readStoredMode(): ConciergeMode {
+  try {
+    return window.localStorage.getItem(MODE_KEY) === "deep" ? "deep" : "fast";
+  } catch {
+    return "fast";
+  }
+}
+
+const historyGroupLabel = (ts: number): string => {
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const day = 86_400_000;
+  if (ts >= startToday) return "Hari ini";
+  if (ts >= startToday - day) return "Kemarin";
+  if (ts >= startToday - 6 * day) return "7 hari terakhir";
+  return "Lebih lama";
+};
+
+const timeFormatter = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" });
+const dateFormatter = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
+function formatHistoryTime(ts: number): string {
+  const label = historyGroupLabel(ts);
+  return label === "Hari ini" || label === "Kemarin" ? timeFormatter.format(ts) : dateFormatter.format(ts);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -570,6 +708,7 @@ type ChatSseEvent =
   | { type: "fallback"; reason: "no-key" | "unavailable" }
   | { type: "error"; message: string };
 
+const DEEP_THINKING_LABEL = "Menganalisis lebih mendalam…";
 const THINKING_LABEL: Record<ConciergePageKind, string> = {
   home: "Menyiapkan rekomendasi…",
   harga: "Menghitung estimasi…",
@@ -577,6 +716,84 @@ const THINKING_LABEL: Record<ConciergePageKind, string> = {
 };
 
 const TEXTAREA_MAX_HEIGHT = 96; // 4 baris × 24px
+
+const MODE_OPTIONS: { value: ConciergeMode; label: string; description: string }[] = [
+  { value: "fast", label: "Cepat", description: "Jawaban ringkas dalam hitungan detik." },
+  {
+    value: "deep",
+    label: "Analisis Mendalam",
+    description: "Dipikirkan lebih lama, lebih rinci, dengan ringkasan analisis.",
+  },
+];
+
+function ModeIcon({ mode, className = "" }: { mode: ConciergeMode; className?: string }) {
+  return mode === "deep" ? (
+    <Brain className={className} strokeWidth={1.9} />
+  ) : (
+    <Zap className={className} strokeWidth={1.9} />
+  );
+}
+
+/** Pesan galat dikte suara yang dapat ditindaklanjuti pengunjung. */
+function speechErrorMessage(code: string): string {
+  switch (code) {
+    case "not-allowed":
+    case "service-not-allowed":
+      return "Izin mikrofon untuk situs ini diblokir. Buka pengaturan situs (ikon di kiri bilah alamat), izinkan Mikrofon, lalu coba lagi.";
+    case "no-speech":
+      return "Suara tidak terdeteksi. Pastikan mikrofon yang benar aktif, lalu bicara segera setelah ikon mikrofon menyala.";
+    case "audio-capture":
+      return "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain.";
+    case "network":
+      return "Layanan dikte browser tidak terhubung. Periksa koneksi internet, lalu coba lagi.";
+    case "language-not-supported":
+      return "Dikte Bahasa Indonesia belum didukung di browser ini.";
+    default:
+      return "Dikte suara gagal. Coba lagi, atau ketik pertanyaan Anda.";
+  }
+}
+
+/** Detik berjalan sejak `since` (status mode Analisis Mendalam). */
+function ElapsedSeconds({ since }: { since: number }) {
+  const [now, setNow] = useState(since);
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  return <span className="tabular-nums">{Math.max(0, Math.round((now - since) / 1000))} dtk</span>;
+}
+
+/** Panel lipat "Lihat ringkasan analisis" di atas jawaban mode Analisis Mendalam. */
+function AnalysisPanel({ points }: { points: string[] }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div data-concierge-analysis="" className="mb-3 rounded-xl border border-[#E2EAE6] bg-[#F8FAF9]">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold text-[#4A5D57] hover:text-[#18221F] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+      >
+        <Brain className="h-3.5 w-3.5 shrink-0 text-[#0F4C3A]" strokeWidth={2} />
+        <span className="flex-1">{open ? "Sembunyikan ringkasan analisis" : "Lihat ringkasan analisis"}</span>
+        <span className="text-[11px] font-medium tabular-nums">{points.length} poin</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} strokeWidth={2} />
+      </button>
+      {open && (
+        <ol id={id} className="space-y-1.5 px-3 pb-3 pt-0.5 text-[13px] leading-snug text-[#18221F] kk-concierge-fade">
+          {points.map((point, i) => (
+            <li key={i} className="flex gap-2">
+              <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#B45309]" />
+              <span>{point}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
 
 const iconButton =
   "inline-flex h-9 w-9 items-center justify-center rounded-full text-[#4A5D57] hover:bg-[#F1F5F3] hover:text-[#18221F] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30";
@@ -609,10 +826,22 @@ export function KaryaKitaConcierge() {
   const [expandedState, setExpanded] = useState(false);
   const expanded = expandedState && !isMobile;
 
-  const [messages, setMessages] = useState<UiMessage[]>(() => {
-    if (typeof window === "undefined") return [];
-    return loadStoredMessages();
-  });
+  // Obrolan aktif: id + pesan dari sessionStorage (dibaca sekali saat mount di klien).
+  const [initialSession] = useState(() =>
+    typeof window === "undefined" ? { id: makeId(), messages: [] as UiMessage[] } : loadSession()
+  );
+  const [conversationId, setConversationId] = useState(initialSession.id);
+  const [messages, setMessages] = useState<UiMessage[]>(initialSession.messages);
+  const [mode, setModeState] = useState<ConciergeMode>(() =>
+    typeof window === "undefined" ? "fast" : readStoredMode()
+  );
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
+  const [view, setView] = useState<"chat" | "history">("chat");
+  const [history, setHistory] = useState<StoredConversation[]>([]);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [streamStartedAt, setStreamStartedAt] = useState(0);
+  const [streamMode, setStreamMode] = useState<ConciergeMode>("fast");
+  const [speechNote, setSpeechNote] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState("");
@@ -627,34 +856,35 @@ export function KaryaKitaConcierge() {
   const stopRequestedRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const copyTimerRef = useRef<number | undefined>(undefined);
+  const speechNoteTimerRef = useRef<number | undefined>(undefined);
+  const modeMenuRef = useRef<HTMLDivElement>(null);
 
   const keyboardBox = useKeyboardViewport(open && isMobile);
   const speechSupported = useSpeechSupported();
 
-  // Blok penanda pertanyaan lanjutan tidak pernah tampil selama streaming.
-  const visibleStreamingText = stripStreamingFollowUp(streamingText);
-  const smoothText = useSmoothReveal(visibleStreamingText, isStreaming);
-  const isThinking = isStreaming && smoothText.length === 0;
+  // Penanda (analisis / pertanyaan lanjutan) tidak pernah tampil mentah selama streaming.
+  const streamingParsed = parseStreamingAssistant(streamingText);
+  const streamingAnalysis = streamingParsed.analysis;
+  const smoothText = useSmoothReveal(streamingParsed.body, isStreaming);
+  const isThinking = isStreaming && smoothText.length === 0 && streamingAnalysis.length === 0;
 
   const hiddenOnMobile = kind === "konsep-web";
   const pricingBarVisible = usePricingBarVisible(kind === "harga");
 
-  // ── Simpan riwayat ke sessionStorage (bertahan antar halaman) ──────────────
+  // ── Simpan obrolan aktif (sessionStorage) & riwayat perangkat (localStorage) ─
   useEffect(() => {
+    const persisted = toStoredMessages(messages);
     try {
-      const persisted = messages
-        .filter((m) => !m.error)
-        .slice(-MAX_STORED_MESSAGES)
-        .map(({ role, content, followUp }) => (followUp ? { role, content, followUp } : { role, content }));
       if (persisted.length) {
-        window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+        window.sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: conversationId, messages: persisted }));
       } else {
-        window.sessionStorage.removeItem(STORAGE_KEY);
+        window.sessionStorage.removeItem(SESSION_KEY);
       }
     } catch {
       /* storage penuh / diblokir — abaikan */
     }
-  }, [messages]);
+    upsertHistory(conversationId, persisted);
+  }, [messages, conversationId]);
 
   // ── Tinggi textarea mengikuti isi (maks. 4 baris) ──────────────────────────
   useEffect(() => {
@@ -681,12 +911,25 @@ export function KaryaKitaConcierge() {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (expanded) setExpanded(false);
+      if (modeMenuOpen) setModeMenuOpen(false);
+      else if (view === "history") setView("chat");
+      else if (expanded) setExpanded(false);
       else closePanel();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, expanded, closePanel]);
+  }, [open, expanded, closePanel, modeMenuOpen, view]);
+
+  // ── Menu mode: tutup saat klik di luar ─────────────────────────────────────
+  useEffect(() => {
+    if (!modeMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (modeMenuRef.current?.contains(e.target as Node)) return;
+      setModeMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [modeMenuOpen]);
 
   // ── Kunci scroll halaman saat layar penuh (HP) atau Mode Fokus (desktop) ───
   const lockScroll = open && (isMobile || expanded);
@@ -725,20 +968,66 @@ export function KaryaKitaConcierge() {
       abortRef.current?.abort();
       recognitionRef.current?.abort();
       window.clearTimeout(copyTimerRef.current);
+      window.clearTimeout(speechNoteTimerRef.current);
     };
   }, []);
 
-  const resetChat = useCallback(() => {
+  /** Ganti obrolan aktif (baru / dari riwayat). Obrolan sebelumnya tetap ada di riwayat. */
+  const switchConversation = useCallback((id: string, next: UiMessage[]) => {
     abortRef.current?.abort();
     abortRef.current = null;
     recognitionRef.current?.abort();
-    setMessages([]);
+    setConversationId(id);
+    setMessages(next);
     setStreamingText("");
     setIsStreaming(false);
     setEditingId(null);
     setInput("");
+    setView("chat");
+    setConfirmClear(false);
+    window.setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 30);
+  }, []);
+
+  const resetChat = useCallback(() => switchConversation(makeId(), []), [switchConversation]);
+
+  const openHistory = useCallback(() => {
+    setHistory(readHistory());
+    setConfirmClear(false);
+    setModeMenuOpen(false);
+    setView((v) => (v === "history" ? "chat" : "history"));
+  }, []);
+
+  const openConversation = useCallback(
+    (c: StoredConversation) => switchConversation(c.id, normalizeStoredMessages(c.messages)),
+    [switchConversation]
+  );
+
+  const deleteConversation = useCallback(
+    (id: string) => {
+      const next = readHistory().filter((c) => c.id !== id);
+      writeHistory(next);
+      setHistory(next);
+      if (id === conversationId) {
+        setConversationId(makeId());
+        setMessages([]);
+      }
+    },
+    [conversationId]
+  );
+
+  const clearHistory = useCallback(() => {
+    writeHistory([]);
+    setHistory([]);
+    setConfirmClear(false);
+    setConversationId(makeId());
+    setMessages([]);
+  }, []);
+
+  const chooseMode = useCallback((next: ConciergeMode) => {
+    setModeState(next);
+    setModeMenuOpen(false);
     try {
-      window.sessionStorage.removeItem(STORAGE_KEY);
+      window.localStorage.setItem(MODE_KEY, next);
     } catch {
       /* abaikan */
     }
@@ -765,18 +1054,22 @@ export function KaryaKitaConcierge() {
       const historyForApi = [
         ...base
           .filter((m) => !m.error)
-          .map(({ role, content, followUp }) => ({
+          .map(({ role, content, followUp, analysis }) => ({
             role,
-            content: role === "assistant" ? composeConciergeHistoryContent(content, followUp) : content,
+            content: role === "assistant" ? composeConciergeHistoryContent(content, followUp, analysis) : content,
           })),
         { role: "user" as const, content: text },
       ].slice(-CONCIERGE_MAX_HISTORY);
 
+      const requestMode = mode;
       setMessages([...base, userMsg]);
       setEditingId(null);
       setInput("");
       setIsStreaming(true);
       setStreamingText("");
+      setStreamStartedAt(Date.now());
+      setStreamMode(requestMode);
+      setModeMenuOpen(false);
 
       const controller = new AbortController();
       abortRef.current = controller;
@@ -790,7 +1083,7 @@ export function KaryaKitaConcierge() {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: historyForApi, currentPath }),
+          body: JSON.stringify({ messages: historyForApi, currentPath, mode: requestMode }),
           signal: controller.signal,
         });
 
@@ -858,8 +1151,10 @@ export function KaryaKitaConcierge() {
         stopRequestedRef.current = false;
       }
 
-      // Pisahkan pertanyaan lanjutan, lalu rapikan tautan / teks tebal yang menggantung.
-      const split = splitConciergeFollowUp(acc);
+      // Pisahkan ringkasan analisis & pertanyaan lanjutan, lalu rapikan markup yang menggantung.
+      const analysisSplit = splitConciergeAnalysis(acc);
+      const analysis = analysisSplit.analysis;
+      const split = splitConciergeFollowUp(analysisSplit.body);
       let finalText = finalizeConciergeAssistantText(split.body);
       let followUp = stopped ? null : split.followUp;
       if (!finalText && followUp) {
@@ -869,7 +1164,10 @@ export function KaryaKitaConcierge() {
       setMessages((prev) => {
         const next = [...prev];
         if (finalText) {
-          next.push({ id: makeId(), role: "assistant", content: finalText, followUp });
+          const reply: UiMessage = { id: makeId(), role: "assistant", content: finalText, followUp };
+          if (analysis.length) reply.analysis = analysis;
+          if (requestMode === "deep") reply.mode = "deep";
+          next.push(reply);
         }
         if (notice) {
           next.push({ id: makeId(), role: "assistant", content: notice, error: true });
@@ -887,7 +1185,7 @@ export function KaryaKitaConcierge() {
       setStreamingText("");
       setIsStreaming(false);
     },
-    [messages, isStreaming, currentPath]
+    [messages, isStreaming, currentPath, mode]
   );
 
   // ── Edit pertanyaan ────────────────────────────────────────────────────────
@@ -944,23 +1242,41 @@ export function KaryaKitaConcierge() {
     rec.interimResults = true;
     rec.continuous = false;
     const base = input.trim() ? `${input.trim()} ` : "";
+    let heardAnything = false;
+    let failed = false;
+    const showNote = (text: string) => {
+      setSpeechNote(text);
+      window.clearTimeout(speechNoteTimerRef.current);
+      speechNoteTimerRef.current = window.setTimeout(() => setSpeechNote(null), 8000);
+    };
     rec.onresult = (event) => {
       let heard = "";
       for (let i = 0; i < event.results.length; i++) heard += event.results[i][0]?.transcript ?? "";
+      if (heard.trim()) heardAnything = true;
       setInput(`${base}${heard}`.slice(0, CONCIERGE_MAX_MESSAGE_LENGTH));
     };
-    const finish = () => {
+    rec.onerror = (event) => {
+      const code = (event as unknown as { error?: string })?.error ?? "unknown";
+      if (code === "aborted") return; // dihentikan sengaja
+      failed = true;
+      console.warn("[Dikte suara] gagal:", code);
+      showNote(speechErrorMessage(code));
+    };
+    rec.onend = () => {
       recognitionRef.current = null;
       setListening(false);
+      if (!heardAnything && !failed) showNote(speechErrorMessage("no-speech"));
     };
-    rec.onend = finish;
-    rec.onerror = finish;
     recognitionRef.current = rec;
+    setSpeechNote(null);
     setListening(true);
     try {
       rec.start();
-    } catch {
-      finish();
+    } catch (err) {
+      recognitionRef.current = null;
+      setListening(false);
+      console.warn("[Dikte suara] tidak bisa dimulai:", err);
+      showNote(speechErrorMessage("start"));
     }
   }, [input]);
 
@@ -1011,6 +1327,16 @@ export function KaryaKitaConcierge() {
           </span>
         </div>
         <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={openHistory}
+            aria-label="Riwayat obrolan"
+            title="Riwayat obrolan"
+            aria-pressed={view === "history"}
+            className={`${iconButton} ${view === "history" ? "bg-[#E8F2EE] text-[#0F4C3A]" : ""}`}
+          >
+            <History className="w-[17px] h-[17px]" strokeWidth={1.9} />
+          </button>
           <button type="button" onClick={resetChat} aria-label="Obrolan baru" title="Obrolan baru" className={iconButton}>
             <SquarePen className="w-[17px] h-[17px]" strokeWidth={1.9} />
           </button>
@@ -1081,6 +1407,7 @@ export function KaryaKitaConcierge() {
       <div key={msg.id} data-concierge-message="assistant" className="group flex items-start gap-3">
         <ConciergeMark size={24} className="mt-[3px]" />
         <div className="min-w-0 flex-1">
+          {!msg.error && msg.analysis && msg.analysis.length > 0 && <AnalysisPanel points={msg.analysis} />}
           {msg.error ? (
             <div
               data-concierge-text=""
@@ -1190,6 +1517,15 @@ export function KaryaKitaConcierge() {
                   </>
                 )}
               </button>
+              {msg.mode === "deep" && (
+                <span
+                  data-concierge-deep-badge=""
+                  className="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-[#F1F5F3] text-[11px] font-medium text-[#4A5D57]"
+                >
+                  <Brain className="w-3 h-3 text-[#0F4C3A]" strokeWidth={2} />
+                  Analisis Mendalam
+                </span>
+              )}
               {links.map((link) => (
                 <Link
                   key={link.href}
@@ -1263,18 +1599,32 @@ export function KaryaKitaConcierge() {
             <span className="kk-concierge-live inline-flex rounded-lg">
               <ConciergeMark size={24} />
             </span>
-            <span className="kk-concierge-shimmer text-[13.5px] font-medium">{THINKING_LABEL[kind]}</span>
+            <span className="kk-concierge-shimmer text-[13.5px] font-medium">
+              {streamMode === "deep" ? DEEP_THINKING_LABEL : THINKING_LABEL[kind]}
+            </span>
+            {streamMode === "deep" && streamStartedAt > 0 && (
+              <span className="text-[12px] text-[#4A5D57]">
+                <ElapsedSeconds since={streamStartedAt} />
+              </span>
+            )}
           </div>
         )}
 
         {/* Jawaban yang sedang mengalir (bertahap & mulus) */}
-        {isStreaming && smoothText.length > 0 && (
+        {isStreaming && (smoothText.length > 0 || streamingAnalysis.length > 0) && (
           <div data-concierge-message="streaming" className="flex items-start gap-3">
             <span className="kk-concierge-live mt-[3px] inline-flex rounded-lg">
               <ConciergeMark size={24} />
             </span>
-            <div className="min-w-0 flex-1 text-[14.5px] leading-[1.7] text-[#18221F] [overflow-wrap:anywhere] [font-variant-numeric:tabular-nums]">
-              {renderMarkdown(smoothText, isMobile ? closePanel : undefined)}
+            <div className="min-w-0 flex-1">
+              {streamingAnalysis.length > 0 && <AnalysisPanel points={streamingAnalysis} />}
+              {smoothText.length > 0 ? (
+                <div className="text-[14.5px] leading-[1.7] text-[#18221F] [overflow-wrap:anywhere] [font-variant-numeric:tabular-nums]">
+                  {renderMarkdown(smoothText, isMobile ? closePanel : undefined)}
+                </div>
+              ) : (
+                <span className="kk-concierge-shimmer text-[13.5px] font-medium">Menyusun jawaban…</span>
+              )}
             </div>
           </div>
         )}
@@ -1307,7 +1657,7 @@ export function KaryaKitaConcierge() {
             </button>
           </div>
         )}
-        <div className="flex items-end gap-1 rounded-[28px] bg-[#F1F5F3] px-3 py-2 border border-transparent focus-within:border-[#0F4C3A]/40 focus-within:bg-white transition-all">
+        <div className="relative rounded-[28px] bg-[#F1F5F3] px-3 pt-2 pb-1.5 border border-transparent focus-within:border-[#0F4C3A]/40 focus-within:bg-white transition-all">
           <textarea
             ref={textareaRef}
             value={input}
@@ -1325,49 +1675,114 @@ export function KaryaKitaConcierge() {
             maxLength={CONCIERGE_MAX_MESSAGE_LENGTH}
             placeholder="Tanyakan paket, estimasi biaya, atau konsep web Anda…"
             aria-label="Tulis pesan untuk KaryaKita AI Concierge"
-            className="flex-1 min-w-0 resize-none bg-transparent outline-none text-[14.5px] leading-6 text-[#18221F] placeholder:text-[#4A5D57]/70 py-1.5 pl-1 max-h-[96px] soft-scroll"
+            className="block w-full resize-none bg-transparent outline-none text-[14.5px] leading-6 text-[#18221F] placeholder:text-[#4A5D57]/70 py-1 px-1 max-h-[96px] soft-scroll"
           />
-          {speechSupported && (
-            <button
-              type="button"
-              onClick={toggleDictation}
-              aria-label={listening ? "Hentikan dikte suara" : "Dikte suara"}
-              aria-pressed={listening}
-              title={listening ? "Hentikan dikte" : "Dikte suara"}
-              className={`relative mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 ${
-                listening ? "bg-[#B45309]/10 text-[#B45309]" : "text-[#4A5D57] hover:bg-black/[0.05] hover:text-[#18221F]"
-              }`}
-            >
-              {listening && (
-                <span aria-hidden="true" className="kk-concierge-ping absolute inset-1.5 rounded-full bg-[#B45309]/25" />
+          <div className="mt-1 flex items-center gap-1">
+            {/* Pemilih mode jawaban */}
+            <div ref={modeMenuRef} className="relative">
+              <button
+                type="button"
+                data-concierge-mode-toggle=""
+                onClick={() => setModeMenuOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={modeMenuOpen}
+                aria-label={`Mode jawaban: ${mode === "deep" ? "Analisis Mendalam" : "Cepat"}`}
+                className={`inline-flex items-center gap-1.5 h-8 pl-2.5 pr-2 rounded-full text-[12.5px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 ${
+                  mode === "deep"
+                    ? "bg-[#0F4C3A]/[0.08] text-[#0F4C3A] hover:bg-[#0F4C3A]/[0.12]"
+                    : "text-[#4A5D57] hover:bg-black/[0.05] hover:text-[#18221F]"
+                }`}
+              >
+                <ModeIcon mode={mode} className="w-3.5 h-3.5" />
+                {mode === "deep" ? "Analisis Mendalam" : "Cepat"}
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${modeMenuOpen ? "rotate-180" : ""}`}
+                  strokeWidth={2}
+                />
+              </button>
+              {modeMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Pilih mode jawaban"
+                  className="absolute bottom-full left-0 z-10 mb-2 w-[272px] max-w-[calc(100vw-48px)] rounded-2xl border border-[#E2EAE6] bg-white p-1.5 shadow-[0_16px_40px_rgba(15,76,58,0.16)] kk-concierge-fade"
+                >
+                  {MODE_OPTIONS.map((option) => {
+                    const active = option.value === mode;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        data-concierge-mode-option={option.value}
+                        onClick={() => chooseMode(option.value)}
+                        className={`flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 ${
+                          active ? "bg-[#E8F2EE]" : "hover:bg-[#F1F5F3]"
+                        }`}
+                      >
+                        <ModeIcon mode={option.value} className="mt-0.5 w-4 h-4 shrink-0 text-[#0F4C3A]" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] font-semibold text-[#18221F]">{option.label}</span>
+                          <span className="block text-[12px] leading-snug text-[#4A5D57]">{option.description}</span>
+                        </span>
+                        {active && <Check className="mt-0.5 w-4 h-4 shrink-0 text-[#0F4C3A]" strokeWidth={2.4} />}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
-              <Mic className="relative w-[18px] h-[18px]" strokeWidth={1.9} />
-            </button>
-          )}
-          {isStreaming ? (
-            <button
-              type="button"
-              onClick={stopStreaming}
-              aria-label="Hentikan jawaban"
-              title="Hentikan jawaban"
-              className="mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F4C3A] text-white hover:bg-[#0A382A] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
-            >
-              <Square className="w-3.5 h-3.5 fill-current" strokeWidth={0} />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!input.trim()}
-              aria-label="Kirim pesan"
-              className="mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F4C3A] text-white hover:bg-[#0A382A] disabled:opacity-35 disabled:cursor-not-allowed transition-all apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
-            >
-              <ArrowUp className="w-[18px] h-[18px]" strokeWidth={2.2} />
-            </button>
-          )}
+            </div>
+            <span className="flex-1" />
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={toggleDictation}
+                aria-label={listening ? "Hentikan dikte suara" : "Dikte suara"}
+                aria-pressed={listening}
+                title={listening ? "Hentikan dikte" : "Dikte suara"}
+                className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 ${
+                  listening ? "bg-[#B45309]/10 text-[#B45309]" : "text-[#4A5D57] hover:bg-black/[0.05] hover:text-[#18221F]"
+                }`}
+              >
+                {listening && (
+                  <span aria-hidden="true" className="kk-concierge-ping absolute inset-1.5 rounded-full bg-[#B45309]/25" />
+                )}
+                <Mic className="relative w-[18px] h-[18px]" strokeWidth={1.9} />
+              </button>
+            )}
+            {isStreaming ? (
+              <button
+                type="button"
+                onClick={stopStreaming}
+                aria-label="Hentikan jawaban"
+                title="Hentikan jawaban"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F4C3A] text-white hover:bg-[#0A382A] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" strokeWidth={0} />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                aria-label="Kirim pesan"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F4C3A] text-white hover:bg-[#0A382A] disabled:opacity-35 disabled:cursor-not-allowed transition-all apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+              >
+                <ArrowUp className="w-[18px] h-[18px]" strokeWidth={2.2} />
+              </button>
+            )}
+          </div>
         </div>
-        <p className="mt-1.5 px-2 text-center text-[10.5px] leading-snug text-[#4A5D57]">
-          KaryaKita AI dapat membantu estimasi awal · Keputusan final dikonfirmasi via WhatsApp Bisnis
-          {input.length >= 320 && (
+        <p
+          aria-live="polite"
+          data-concierge-composer-note=""
+          className={`mt-1.5 px-2 text-center text-[10.5px] leading-snug ${
+            listening || speechNote ? "text-[#B45309] font-medium" : "text-[#4A5D57]"
+          }`}
+        >
+          {listening
+            ? "Mendengarkan… silakan bicara. Ketuk mikrofon lagi untuk berhenti."
+            : speechNote ?? "KaryaKita AI dapat membantu estimasi awal · Keputusan final dikonfirmasi via WhatsApp Bisnis"}
+          {!listening && !speechNote && input.length >= 320 && (
             <span className="ml-1.5 tabular-nums">
               ({input.length}/{CONCIERGE_MAX_MESSAGE_LENGTH})
             </span>
@@ -1377,11 +1792,135 @@ export function KaryaKitaConcierge() {
     </form>
   );
 
+  // ── Riwayat obrolan (tersimpan di perangkat) ───────────────────────────────
+  const historyGroups: { label: string; items: StoredConversation[] }[] = [];
+  for (const c of history) {
+    const label = historyGroupLabel(c.updatedAt);
+    const group = historyGroups.find((g) => g.label === label);
+    if (group) group.items.push(c);
+    else historyGroups.push({ label, items: [c] });
+  }
+
+  const historyView = (
+    <div data-concierge-history="" className="flex-1 min-h-0 overflow-y-auto overscroll-contain soft-scroll bg-white">
+      <div className={`${column} px-4 md:px-5 pt-5 pb-6 kk-concierge-fade`}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-display text-[17px] font-bold tracking-tight text-[#18221F]">Riwayat obrolan</p>
+          <button
+            type="button"
+            onClick={resetChat}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#0F4C3A] hover:bg-[#0A382A] text-[12.5px] font-semibold text-white transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 focus-visible:ring-offset-2"
+          >
+            <SquarePen className="w-3.5 h-3.5" strokeWidth={2} />
+            Obrolan baru
+          </button>
+        </div>
+        <p className="mt-1 text-[12px] leading-snug text-[#4A5D57]">
+          Tersimpan hanya di browser perangkat ini · maksimal {MAX_HISTORY_CONVERSATIONS} obrolan terakhir.
+        </p>
+
+        {history.length === 0 ? (
+          <div className="mt-10 flex flex-col items-center text-center">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F1F5F3] text-[#0F4C3A]">
+              <History className="w-5 h-5" strokeWidth={1.9} />
+            </span>
+            <p className="mt-3 text-[13.5px] font-semibold text-[#18221F]">Belum ada riwayat</p>
+            <p className="mt-1 max-w-[260px] text-[12.5px] leading-relaxed text-[#4A5D57]">
+              Obrolan Anda dengan KaryaKita AI Concierge akan muncul di sini.
+            </p>
+          </div>
+        ) : (
+          <>
+            {historyGroups.map((group) => (
+              <section key={group.label} className="mt-5">
+                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4A5D57]">
+                  {group.label}
+                </p>
+                <ul className="space-y-0.5">
+                  {group.items.map((c) => {
+                    const active = c.id === conversationId;
+                    const count = c.messages.length;
+                    return (
+                      <li
+                        key={c.id}
+                        data-concierge-history-item=""
+                        className={`group flex items-center gap-1 rounded-xl transition-colors ${
+                          active ? "bg-[#E8F2EE]" : "hover:bg-[#F1F5F3]"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => openConversation(c)}
+                          aria-current={active ? "true" : undefined}
+                          className="min-w-0 flex-1 rounded-xl px-3 py-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+                        >
+                          <span className="block truncate text-[13.5px] font-medium text-[#18221F]">{c.title}</span>
+                          <span className="mt-0.5 block text-[11.5px] text-[#4A5D57] tabular-nums">
+                            {formatHistoryTime(c.updatedAt)} · {count} pesan{active ? " · sedang dibuka" : ""}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteConversation(c.id)}
+                          aria-label={`Hapus obrolan: ${c.title}`}
+                          title="Hapus obrolan"
+                          className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#4A5D57] hover:bg-white hover:text-[#B45309] transition-[opacity,color,background-color] cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.9} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+            <div className="mt-7 flex justify-center border-t border-[#E2EAE6] pt-4">
+              {confirmClear ? (
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[12.5px] kk-concierge-fade">
+                  <span className="text-[#18221F]">Hapus semua riwayat di perangkat ini?</span>
+                  <button
+                    type="button"
+                    onClick={clearHistory}
+                    className="h-8 px-3 rounded-full bg-[#B45309] hover:bg-[#92400E] font-semibold text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B45309]/40"
+                  >
+                    Ya, hapus
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(false)}
+                    className="h-8 px-3 rounded-full border border-[#E2EAE6] font-semibold text-[#4A5D57] hover:bg-[#F1F5F3] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+                  >
+                    Batal
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-semibold text-[#4A5D57] hover:bg-[#F1F5F3] hover:text-[#B45309] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.9} />
+                  Hapus semua riwayat
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
   const panelContent = (
     <>
       {header}
-      {conversation}
-      {composer}
+      {view === "history" ? (
+        historyView
+      ) : (
+        <>
+          {conversation}
+          {composer}
+        </>
+      )}
     </>
   );
 

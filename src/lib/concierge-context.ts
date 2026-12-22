@@ -12,6 +12,9 @@ export const CONCIERGE_MAX_OUTPUT_TOKENS = 800;
 
 export type ConciergeRole = "user" | "assistant";
 
+/** Mode jawaban: Cepat (ringkas) atau Analisis Mendalam (berpikir lebih lama, lebih rinci). */
+export type ConciergeMode = "fast" | "deep";
+
 export interface ConciergeMessage {
   role: ConciergeRole;
   content: string;
@@ -107,6 +110,8 @@ export {
   composeConciergeHistoryContent,
   finalizeConciergeAssistantText,
   looksIncompleteAssistantText,
+  parseStreamingAssistant,
+  splitConciergeAnalysis,
   splitConciergeFollowUp,
   stripStreamingFollowUp,
   trimToCleanBoundary,
@@ -161,7 +166,16 @@ const PAGE_CONTEXT_HINT: Record<ConciergePageKind, string> = {
     "Pengunjung sedang berada di halaman Harga & kalkulator bundling (/harga). Bantu menjelaskan isi estimasi, skema pembayaran, apa yang termasuk, dan mengarahkan ke simulasi bundling di halaman ini.",
 };
 
-export function buildConciergeSystemPrompt(currentPath: string): string {
+const DEEP_MODE_SECTION = `
+
+## MODE ANALISIS MENDALAM (AKTIF)
+- Pengunjung memilih mode Analisis Mendalam. Awali jawaban dengan SATU baris ringkasan analisis berformat persis:
+::analisis:: <poin 1> | <poin 2> | <poin 3>
+  Isi 3–5 poin singkat (maks. 12 kata per poin): kebutuhan yang Anda tangkap, pertimbangan utama, paket yang dibandingkan, dan alasan rekomendasi.
+- Setelah baris itu, jawab lebih rinci daripada biasanya: boleh 3–4 paragraf pendek atau 4–6 poin, sertakan perbandingan kelebihan/kekurangan, perkiraan biaya dari katalog, dan rekomendasi bertahap. Aturan panjang "2–3 paragraf" di atas tidak berlaku pada mode ini.
+- Tetap patuhi seluruh pagar pengaman & katalog resmi, dan tetap tutup dengan baris ::tanya:: dan ::opsi::.`;
+
+export function buildConciergeSystemPrompt(currentPath: string, mode: ConciergeMode = "fast"): string {
   const path = sanitizeConciergePath(currentPath);
   const kind = resolveConciergeKind(path);
   const waNumber = OFFICIAL_WA.display;
@@ -225,7 +239,7 @@ ${buildOfficialPriceCatalog()}
 - Jangan menulis pertanyaan lanjutan itu lagi di paragraf jawaban, dan jangan menanyakan hal yang sudah dijawab pengunjung sebelumnya.
 - Bila kebutuhan sudah cukup jelas (jenis usaha, paket, dan fitur utama sudah diketahui), jadikan pertanyaannya ajakan langkah berikutnya, contoh:
 ::tanya:: Mau saya bantu teruskan ke tim untuk penawaran resmi?
-::opsi:: Ya, lanjut ke WhatsApp | Lihat simulasi harga | Tanya hal lain`;
+::opsi:: Ya, lanjut ke WhatsApp | Lihat simulasi harga | Tanya hal lain${mode === "deep" ? DEEP_MODE_SECTION : ""}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -107,6 +107,69 @@ export function splitConciergeFollowUp(text: string): { body: string; followUp: 
   return { body, followUp: { question: q, options: options.length >= 2 ? options : [] } };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Ringkasan analisis (mode Analisis Mendalam)
+//   ::analisis:: <poin 1> | <poin 2> | <poin 3>
+// Ditulis di awal jawaban; klien menampilkannya sebagai panel lipat "Lihat ringkasan analisis".
+// ─────────────────────────────────────────────────────────────────────────────
+
+const ANALYSIS_LINE = /^[ \t]*::\s*analisis\s*::[ \t]*(.*)$/imu;
+const MAX_ANALYSIS_POINTS = 5;
+
+function splitAnalysisPoints(raw: string): string[] {
+  return raw
+    .split("|")
+    .map((p) => cleanFollowUpText(p.trim().replace(/^[-•]\s*/u, ""), 140))
+    .filter(Boolean)
+    .slice(0, MAX_ANALYSIS_POINTS);
+}
+
+/** Pisahkan baris ringkasan analisis dari isi jawaban. */
+export function splitConciergeAnalysis(text: string): { body: string; analysis: string[] } {
+  const match = ANALYSIS_LINE.exec(text);
+  if (!match) return { body: text, analysis: [] };
+  let raw = match[1];
+  let rest = text.slice(0, match.index) + text.slice(match.index + match[0].length);
+  // Varian: penanda di barisnya sendiri, poin di baris-baris berikutnya ("- poin").
+  if (!raw.trim()) {
+    const after = text.slice(match.index + match[0].length).replace(/^\n/, "");
+    const bullets: string[] = [];
+    const lines = after.split("\n");
+    let used = 0;
+    for (const line of lines) {
+      if (/^\s*[-•]\s+\S/u.test(line)) {
+        bullets.push(line);
+        used += line.length + 1;
+      } else break;
+    }
+    raw = bullets.join(" | ");
+    rest = text.slice(0, match.index) + after.slice(used);
+  }
+  return { body: rest.replace(/^\s*\n/, "").trim(), analysis: splitAnalysisPoints(raw) };
+}
+
+/**
+ * Teks yang ditampilkan selama streaming: ringkasan analisis yang sudah lengkap dipisahkan,
+ * sedangkan penanda yang sedang ditulis (analisis/tanya/opsi) disembunyikan.
+ */
+export function parseStreamingAssistant(text: string): { body: string; analysis: string[] } {
+  let t = text;
+  let analysis: string[] = [];
+  const lead = /^\s*::\s*analisis\s*::/iu.test(t);
+  if (lead) {
+    const nl = t.indexOf("\n", t.search(/::\s*analisis/iu));
+    if (nl === -1) return { body: "", analysis: [] }; // baris analisis belum selesai ditulis
+    const split = splitConciergeAnalysis(t);
+    analysis = split.analysis;
+    t = split.body;
+  } else if (ANALYSIS_LINE.test(t)) {
+    const split = splitConciergeAnalysis(t);
+    analysis = split.analysis;
+    t = split.body;
+  }
+  return { body: stripStreamingFollowUp(t), analysis };
+}
+
 /** Teks yang ditampilkan selama streaming: sembunyikan blok penanda yang sedang ditulis. */
 export function stripStreamingFollowUp(text: string): string {
   const marker = /(^|\n)[ \t]*::/u.exec(text);
@@ -116,9 +179,17 @@ export function stripStreamingFollowUp(text: string): string {
 }
 
 /** Bentuk riwayat untuk API: penanda disusun ulang agar model konsisten memakai format yang sama. */
-export function composeConciergeHistoryContent(body: string, followUp?: ConciergeFollowUp | null): string {
-  if (!followUp?.question) return body;
-  const lines = [body, "", `::tanya:: ${followUp.question}`];
-  if (followUp.options.length) lines.push(`::opsi:: ${followUp.options.join(" | ")}`);
+export function composeConciergeHistoryContent(
+  body: string,
+  followUp?: ConciergeFollowUp | null,
+  analysis?: string[] | null
+): string {
+  const lines: string[] = [];
+  if (analysis?.length) lines.push(`::analisis:: ${analysis.join(" | ")}`, "");
+  lines.push(body);
+  if (followUp?.question) {
+    lines.push("", `::tanya:: ${followUp.question}`);
+    if (followUp.options.length) lines.push(`::opsi:: ${followUp.options.join(" | ")}`);
+  }
   return lines.join("\n").trim();
 }

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import {
   CONCIERGE_MAX_HISTORY,
@@ -7,6 +7,7 @@ import {
   CONCIERGE_MAX_OUTPUT_TOKENS,
   buildConciergeFallbackReply,
   buildConciergeSystemPrompt,
+  type ConciergeMode,
   finalizeConciergeAssistantText,
   looksIncompleteAssistantText,
   sanitizeConciergePath,
@@ -62,6 +63,7 @@ const messageSchema = z.object({
 const payloadSchema = z.object({
   messages: z.array(messageSchema).min(1).max(40),
   currentPath: z.string().max(160).optional().default("/"),
+  mode: z.enum(["fast", "deep"]).optional().default("fast"),
 });
 
 type SseEvent =
@@ -126,8 +128,32 @@ function getModelChain(): string[] {
 }
 
 /** Batas waktu tunggu token pertama & total per model (ms). */
-const FIRST_TOKEN_TIMEOUT_MS = 12_000;
-const TOTAL_ATTEMPT_TIMEOUT_MS = 45_000;
+/**
+ * Profil per mode jawaban.
+ * - fast: jawaban ringkas, cepat (perilaku awal).
+ * - deep: Gemini berpikir lebih dulu (thinking), jawaban lebih rinci → batas waktu lebih longgar.
+ * Total anggaran tetap di bawah maxDuration (60 dtk).
+ */
+interface ModeProfile {
+  firstTokenMs: number;
+  totalMs: number;
+  hedgeMs: number;
+  budgetMs: number;
+  maxOutputTokens: number;
+  thinkingLevel?: ThinkingLevel;
+}
+const MODE_PROFILES: Record<ConciergeMode, ModeProfile> = {
+  fast: { firstTokenMs: 12_000, totalMs: 45_000, hedgeMs: 4_000, budgetMs: 50_000, maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS },
+  deep: {
+    firstTokenMs: 28_000,
+    totalMs: 48_000,
+    hedgeMs: 9_000,
+    budgetMs: 50_000,
+    // Token berpikir ikut dihitung dalam batas keluaran.
+    maxOutputTokens: 2_400,
+    thinkingLevel: ThinkingLevel.MEDIUM,
+  },
+};
 
 /** Ubah riwayat menjadi contents Gemini; gabungkan peran berurutan yang sama. */
 function toGeminiContents(messages: ConciergeMessage[]) {
@@ -191,9 +217,6 @@ async function tryNonStreamCompletion(
   }
 }
 
-/** Jeda sebelum model cadangan diluncurkan paralel bila model utama belum memberi token pertama. */
-const HEDGE_MS = 4_000;
-
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type StreamChunk = { text?: string };
@@ -216,13 +239,14 @@ function startAttempt(
   contents: GeminiContent[],
   systemInstruction: string,
   signal: AbortSignal,
-  remainingMs: number
+  remainingMs: number,
+  profile: ModeProfile
 ): Attempt {
   const controller = new AbortController();
   const onAbort = () => controller.abort();
   signal.addEventListener("abort", onAbort);
-  const firstTimer = setTimeout(() => controller.abort(), Math.min(FIRST_TOKEN_TIMEOUT_MS, remainingMs));
-  const totalTimer = setTimeout(() => controller.abort(), Math.min(TOTAL_ATTEMPT_TIMEOUT_MS, remainingMs));
+  const firstTimer = setTimeout(() => controller.abort(), Math.min(profile.firstTokenMs, remainingMs));
+  const totalTimer = setTimeout(() => controller.abort(), Math.min(profile.totalMs, remainingMs));
   let iterator: AsyncIterator<StreamChunk> | null = null;
 
   const first = (async (): Promise<FirstResult> => {
@@ -233,7 +257,8 @@ function startAttempt(
         config: {
           systemInstruction,
           temperature: 0.6,
-          maxOutputTokens: CONCIERGE_MAX_OUTPUT_TOKENS,
+          maxOutputTokens: profile.maxOutputTokens,
+          ...(profile.thinkingLevel ? { thinkingConfig: { thinkingLevel: profile.thinkingLevel } } : {}),
           abortSignal: controller.signal,
         },
       });
@@ -351,7 +376,9 @@ export async function POST(req: NextRequest) {
   // v1beta: alias seperti "gemini-flash-lite-latest" hanya tersedia di versi API ini (v1 → 404).
   const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
   const contents = toGeminiContents(trimmedMessages);
-  const systemInstruction = buildConciergeSystemPrompt(currentPath);
+  const mode: ConciergeMode = parsed.data.mode;
+  const profile = MODE_PROFILES[mode];
+  const systemInstruction = buildConciergeSystemPrompt(currentPath, mode);
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -373,7 +400,7 @@ export async function POST(req: NextRequest) {
       // Dua putaran: gangguan Google (503 / "fetch failed") sering hanya beberapa detik.
       const chain = [...getModelChain(), ...getModelChain()];
       // Anggaran waktu total < maxDuration (60 dtk) agar fungsi tidak diputus platform.
-      const deadline = Date.now() + 50_000;
+      const deadline = Date.now() + profile.budgetMs;
       let emittedText = "";
       let completed = false;
       let nextModel = 0;
@@ -406,7 +433,7 @@ export async function POST(req: NextRequest) {
       };
 
       const launch = () =>
-        startAttempt(ai, chain[nextModel++], attemptContents(), systemInstruction, req.signal, deadline - Date.now());
+        startAttempt(ai, chain[nextModel++], attemptContents(), systemInstruction, req.signal, deadline - Date.now(), profile);
 
       while (!completed && !clientClosed && nextModel < chain.length) {
         if (deadline - Date.now() < 2_000) {
@@ -414,7 +441,7 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        // Tahap 1 — tunggu token pertama. Bila model belum menjawab setelah HEDGE_MS (dan belum ada
+        // Tahap 1 — tunggu token pertama. Bila model belum menjawab setelah profile.hedgeMs (dan belum ada
         // teks terkirim), model berikutnya diluncurkan paralel; yang lebih dulu menjawab dipakai.
         const pending: Attempt[] = [launch()];
         let winner: { attempt: Attempt; text: string } | null = null;
@@ -423,7 +450,7 @@ export async function POST(req: NextRequest) {
           const races: Promise<{ attempt: Attempt; result: FirstResult } | null>[] = pending.map((attempt) =>
             attempt.first.then((result) => ({ attempt, result }))
           );
-          if (canHedge) races.push(sleep(HEDGE_MS).then(() => null));
+          if (canHedge) races.push(sleep(profile.hedgeMs).then(() => null));
           const settled = await Promise.race(races);
 
           if (settled === null) {
