@@ -32,27 +32,30 @@ const WELCOME_BY_KIND: Record<ConciergePageKind, Omit<ConciergeWelcome, "kind">>
     greeting: "Halo, saya Asisten KaryaKita. Mau mulai dari mana?",
     pageLabel: "Beranda",
     chips: [
-      "Layanan mana yang cocok untuk bisnis saya?",
-      "Bagaimana alur kerja & skema pembayaran?",
-      "Bantu estimasikan kebutuhan website saya",
+      "Rekomendasi paket untuk UMKM",
+      "Hitung bundling paling hemat",
+      "Bedanya Landing Page & Corporate Web?",
+      "Cara kerja & garansi 1 tahun",
     ],
   },
   "konsep-web": {
     greeting: "Saya bisa bantu merumuskan konsep website Anda. Pilih topik atau tulis pertanyaan sendiri.",
     pageLabel: "Studio Konsep Web",
     chips: [
-      "Bantu rumuskan konsep web untuk bisnis saya",
-      "Gaya desain apa yang cocok untuk brand saya?",
-      "Setelah pilih konsep, langkah selanjutnya apa?",
+      "Bantu rumuskan konsep web bisnis saya",
+      "Gaya desain yang cocok untuk brand saya",
+      "Paket mana yang sesuai konsep ini?",
+      "Setelah konsep jadi, langkah berikutnya?",
     ],
   },
   harga: {
     greeting: "Ada pertanyaan tentang estimasi biaya? Saya siap menjelaskannya dengan ringkas.",
     pageLabel: "Kalkulator Harga",
     chips: [
-      "Apa saja yang sudah termasuk dalam estimasi ini?",
-      "Bagaimana skema DP 50% dan pelunasannya?",
-      "Apakah biaya domain & server sudah termasuk?",
+      "Apa saja yang termasuk dalam estimasi ini?",
+      "Hitung bundling paling hemat",
+      "Skema DP 50% & pelunasannya",
+      "Biaya domain & server sudah termasuk?",
     ],
   },
 };
@@ -76,6 +79,26 @@ export function sanitizeConciergePath(raw: unknown): string {
   if (!clean.startsWith("/") || clean.length > 120) return "/";
   // Hanya izinkan karakter path umum; tolak apa pun yang aneh.
   return /^\/[A-Za-z0-9\-_/]*$/.test(clean) ? clean : "/";
+}
+
+const PAGE_LABELS: Record<string, string> = {
+  "/": "Beranda",
+  "/layanan": "Layanan",
+  "/harga": "Daftar Harga",
+  "/konsep-web": "Studio Konsep Web",
+  "/cara-kerja": "Cara Kerja",
+  "/portofolio": "Portofolio",
+  "/faq": "FAQ",
+  "/ai-academy": "AI Academy",
+  "/kontak": "Kontak",
+};
+
+/** Nama halaman yang mudah dibaca (pil konteks di header & ringkasan WhatsApp). */
+export function getConciergePageLabel(pathname: string | null | undefined): string {
+  const path = sanitizeConciergePath(pathname ?? "/");
+  if (PAGE_LABELS[path]) return PAGE_LABELS[path];
+  const section = `/${path.split("/")[1] ?? ""}`;
+  return PAGE_LABELS[section] ?? "Halaman KaryaKita";
 }
 
 import { type ConciergeFollowUp } from "./concierge-text";
@@ -184,7 +207,9 @@ ${buildOfficialPriceCatalog()}
 ## GAYA & FORMAT JAWABAN
 - Bahasa Indonesia yang hangat, ringkas, profesional, dan langsung pada inti.
 - Maksimal 2–3 paragraf pendek ATAU 3–4 poin per balasan. Hindari paragraf panjang.
-- Gunakan Markdown ringan saja: **tebal** untuk penekanan, daftar dengan "- ", dan tautan internal format [Label](/path). Jangan gunakan tabel, HTML, atau blok kode.
+- Gunakan Markdown ringan saja: **tebal** untuk penekanan, daftar dengan "- ", dan tautan internal format [Label](/path). Jangan gunakan HTML atau blok kode.
+- Tebalkan nominal harga, mis. **Rp2.000.000**.
+- Tabel Markdown HANYA boleh dipakai saat membandingkan 2–3 paket secara berdampingan: satu tabel ringkas, maksimal 4 kolom dan 5 baris, isi sel sangat singkat. Untuk hal lain gunakan poin.
 - Selalu selesaikan setiap tautan Markdown (format [Label](/path)) sebelum mengakhiri jawaban. Jangan pernah mengakhiri dengan "[" atau tautan setengah jadi.
 - Tautan internal yang tersedia: [Beranda](/) · [Layanan](/layanan) · [Harga](/harga) · [Studio Konsep](/konsep-web) · [Cara Kerja](/cara-kerja) · [Portofolio](/portofolio) · [FAQ](/faq) · [AI Academy](/ai-academy) · [Kontak](/kontak).
 - Setiap balasan yang menyarankan langkah lanjut sebaiknya menyertakan minimal satu tautan internal yang relevan atau ajakan konsultasi via WhatsApp ${waNumber}.
@@ -226,17 +251,6 @@ export interface ConciergeHandoffMessage extends ConciergeMessage {
   followUp?: ConciergeFollowUp | null;
 }
 
-const PAGE_LABELS: Record<string, string> = {
-  "/": "Beranda",
-  "/layanan": "Layanan",
-  "/harga": "Harga & Kalkulator",
-  "/konsep-web": "Studio Konsep Web",
-  "/cara-kerja": "Cara Kerja",
-  "/portofolio": "Portofolio",
-  "/faq": "FAQ",
-  "/ai-academy": "AI Academy",
-  "/kontak": "Kontak",
-};
 
 function normalizeForMatch(text: string): string {
   return stripMarkdown(text).toLowerCase().replace(/\s+/g, " ");
@@ -250,6 +264,21 @@ function findMentionedPackages(text: string) {
     .filter((x) => x.at >= 0)
     .sort((a, b) => a.at - b.at)
     .map((x) => x.p);
+}
+
+export interface ConciergeMentionedPackage {
+  name: string;
+  priceLine: string;
+  sla: string;
+}
+
+/** Paket resmi yang disebut dalam satu jawaban — sumber yang sama dengan ringkasan WhatsApp. */
+export function getConciergeMentionedPackages(text: string): ConciergeMentionedPackage[] {
+  return findMentionedPackages(text).map((p) => ({
+    name: p.name,
+    priceLine: `${p.startingFrom ? "mulai " : ""}${p.price} ${p.period}`.trim(),
+    sla: p.sla,
+  }));
 }
 
 /**
@@ -302,7 +331,7 @@ export function buildConciergeWhatsAppUrl(
   }
   lines.push(
     "",
-    `Halaman terakhir: ${PAGE_LABELS[path] ?? path}`,
+    `Halaman terakhir: ${getConciergePageLabel(path)}`,
     "Mohon dibantu konfirmasi paket, penawaran resmi, & langkah selanjutnya. Terima kasih."
   );
 

@@ -11,13 +11,27 @@ import React, {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp, MessageCircle, RotateCcw, X } from "lucide-react";
+import {
+  ArrowUp,
+  Check,
+  Copy,
+  Maximize2,
+  MessageCircle,
+  Mic,
+  Minimize2,
+  Pencil,
+  Square,
+  SquarePen,
+  X,
+} from "lucide-react";
 import {
   CONCIERGE_MAX_HISTORY,
   CONCIERGE_MAX_MESSAGE_LENGTH,
   buildConciergeWhatsAppUrl,
   composeConciergeHistoryContent,
   finalizeConciergeAssistantText,
+  getConciergeMentionedPackages,
+  getConciergePageLabel,
   getConciergeWelcome,
   sanitizeConciergePath,
   splitConciergeFollowUp,
@@ -84,6 +98,94 @@ function useIsMobile(): boolean {
     () => window.matchMedia(MOBILE_QUERY).matches,
     () => false
   );
+}
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+function subscribeReducedMotion(cb: () => void) {
+  const mq = window.matchMedia(REDUCED_MOTION_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false
+  );
+}
+
+/**
+ * Tampilkan teks streaming secara bertahap & mulus: potongan besar dari model diurai per frame,
+ * mengejar target dengan cepat agar tidak pernah tertinggal jauh.
+ */
+function useSmoothReveal(target: string, active: boolean): string {
+  const reduced = usePrefersReducedMotion();
+  const [shown, setShown] = useState("");
+  const targetRef = useRef(target);
+  const shownRef = useRef("");
+
+  useEffect(() => {
+    targetRef.current = target;
+  }, [target]);
+
+  useEffect(() => {
+    if (!active || reduced) return;
+    let raf = 0;
+    const tick = () => {
+      const t = targetRef.current;
+      let s = shownRef.current;
+      // Teks dimundurkan server (event replace) → potong ke panjang baru.
+      if (!t.startsWith(s)) s = t.slice(0, Math.min(s.length, t.length));
+      if (s.length < t.length) {
+        const step = Math.max(2, Math.ceil((t.length - s.length) / 12));
+        s = t.slice(0, s.length + step);
+      }
+      if (s !== shownRef.current) {
+        shownRef.current = s;
+        setShown(s);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      shownRef.current = "";
+    };
+  }, [active, reduced]);
+
+  if (!active) return "";
+  if (reduced) return target;
+  return target.startsWith(shown) ? shown : target.slice(0, Math.min(shown.length, target.length));
+}
+
+// Web Speech API (dikte suara) — hanya tampil di browser yang mendukung.
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+}
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognition(): SpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+const noopSubscribe = () => () => {};
+function useSpeechSupported(): boolean {
+  return useSyncExternalStore(noopSubscribe, () => getSpeechRecognition() !== null, () => false);
 }
 
 /** Mengikuti visualViewport agar bottom sheet aman saat keyboard virtual terbuka. */
@@ -237,7 +339,7 @@ function renderInline(text: string, keyPrefix: string, onNavigate?: () => void):
     const [full, bold, italic, label, href] = match;
     if (bold !== undefined) {
       nodes.push(
-        <strong key={`${keyPrefix}-b${i}`} className="font-semibold text-[#1D1D1F]">
+        <strong key={`${keyPrefix}-b${i}`} className="font-semibold text-[#18221F]">
           {bold}
         </strong>
       );
@@ -294,7 +396,61 @@ function renderMarkdown(content: string, onNavigate?: () => void): React.ReactNo
   const out: React.ReactNode[] = [];
   let paragraph: string[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
+  let table: string[] = [];
   let key = 0;
+
+  const isSeparatorRow = (cells: string[]) => cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+  const flushTable = () => {
+    if (!table.length) return;
+    const rows = table.map((line) =>
+      line
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((c) => c.trim())
+    );
+    table = [];
+    const header = rows[0];
+    const cols = header.length;
+    const body = rows.slice(1).filter((r) => !isSeparatorRow(r));
+    const tableKey = key++;
+    out.push(
+      <div
+        key={`tb-${tableKey}`}
+        data-concierge-table=""
+        className="-mx-0.5 overflow-x-auto soft-scroll rounded-xl border border-[#E2EAE6] [&:not(:first-child)]:mt-2.5"
+      >
+        <table className="min-w-full border-collapse text-[13px] leading-snug tabular-nums">
+          <thead className="bg-[#F1F5F3]">
+            <tr>
+              {header.map((cell, idx) => (
+                <th
+                  key={`th-${idx}`}
+                  scope="col"
+                  className="px-3 py-2 text-left font-semibold text-[#18221F] whitespace-nowrap"
+                >
+                  {renderInline(cell, `th${tableKey}-${idx}`, onNavigate)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {body.length > 0 && (
+            <tbody>
+              {body.map((row, r) => (
+                <tr key={`tr-${r}`} className="border-t border-[#E2EAE6]">
+                  {Array.from({ length: cols }, (_, c) => (
+                    <td key={`td-${c}`} className="px-3 py-2 align-top text-[#18221F] whitespace-nowrap">
+                      {renderInline(row[c] ?? "", `td${tableKey}-${r}-${c}`, onNavigate)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          )}
+        </table>
+      </div>
+    );
+  };
 
   const flushParagraph = () => {
     if (!paragraph.length) return;
@@ -338,8 +494,16 @@ function renderMarkdown(content: string, onNavigate?: () => void): React.ReactNo
     if (!trimmed) {
       flushParagraph();
       flushList();
+      flushTable();
       continue;
     }
+    if (trimmed.startsWith("|")) {
+      flushParagraph();
+      flushList();
+      table.push(trimmed);
+      continue;
+    }
+    flushTable();
     const ulMatch = /^[-*•]\s+(.+)$/.exec(trimmed);
     const olMatch = /^\d+[.)]\s+(.+)$/.exec(trimmed);
     if (ulMatch) {
@@ -365,7 +529,17 @@ function renderMarkdown(content: string, onNavigate?: () => void): React.ReactNo
   }
   flushParagraph();
   flushList();
+  flushTable();
   return out;
+}
+
+/** Teks polos untuk tombol Salin (tanpa sintaks Markdown). */
+function toPlainText(markdown: string): string {
+  return markdown
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1$2")
+    .trim();
 }
 
 /** Ambil tautan internal dari teks balasan untuk dijadikan action card. */
@@ -384,6 +558,7 @@ function extractInternalLinks(content: string): { label: string; href: string }[
   return links;
 }
 
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Event SSE dari /api/chat
 // ─────────────────────────────────────────────────────────────────────────────
@@ -395,6 +570,17 @@ type ChatSseEvent =
   | { type: "fallback"; reason: "no-key" | "unavailable" }
   | { type: "error"; message: string };
 
+const THINKING_LABEL: Record<ConciergePageKind, string> = {
+  home: "Menyiapkan rekomendasi…",
+  harga: "Menghitung estimasi…",
+  "konsep-web": "Merumuskan konsep…",
+};
+
+const TEXTAREA_MAX_HEIGHT = 96; // 4 baris × 24px
+
+const iconButton =
+  "inline-flex h-9 w-9 items-center justify-center rounded-full text-[#4A5D57] hover:bg-[#F1F5F3] hover:text-[#18221F] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Komponen utama
 // ─────────────────────────────────────────────────────────────────────────────
@@ -404,6 +590,7 @@ export function KaryaKitaConcierge() {
   const currentPath = sanitizeConciergePath(pathname ?? "/");
   const welcome = getConciergeWelcome(currentPath);
   const kind: ConciergePageKind = welcome.kind;
+  const pageLabel = getConciergePageLabel(currentPath);
 
   const isMobile = useIsMobile();
   const panelId = useId();
@@ -418,6 +605,9 @@ export function KaryaKitaConcierge() {
       setOpenState((prev) => (typeof next === "function" ? next(prev && !standalone) : next)),
     [standalone]
   );
+  // Mode Fokus (desktop): panel melebar ke tengah layar.
+  const [expandedState, setExpanded] = useState(false);
+  const expanded = expandedState && !isMobile;
 
   const [messages, setMessages] = useState<UiMessage[]>(() => {
     if (typeof window === "undefined") return [];
@@ -426,17 +616,25 @@ export function KaryaKitaConcierge() {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const stopRequestedRef = useRef(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const copyTimerRef = useRef<number | undefined>(undefined);
 
   const keyboardBox = useKeyboardViewport(open && isMobile);
+  const speechSupported = useSpeechSupported();
+
   // Blok penanda pertanyaan lanjutan tidak pernah tampil selama streaming.
   const visibleStreamingText = stripStreamingFollowUp(streamingText);
-  const isThinking = isStreaming && visibleStreamingText.length === 0;
+  const smoothText = useSmoothReveal(visibleStreamingText, isStreaming);
+  const isThinking = isStreaming && smoothText.length === 0;
 
   const hiddenOnMobile = kind === "konsep-web";
   const pricingBarVisible = usePricingBarVisible(kind === "harga");
@@ -458,6 +656,14 @@ export function KaryaKitaConcierge() {
     }
   }, [messages]);
 
+  // ── Tinggi textarea mengikuti isi (maks. 4 baris) ──────────────────────────
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, TEXTAREA_MAX_HEIGHT)}px`;
+  }, [input, open]);
+
   // ── Fokus awal ke input saat panel dibuka ──────────────────────────────────
   useEffect(() => {
     if (!open) return;
@@ -465,38 +671,33 @@ export function KaryaKitaConcierge() {
     return () => clearTimeout(t);
   }, [open]);
 
-  // ── Escape menutup; klik di luar (desktop) menutup ─────────────────────────
+  const closePanel = useCallback(() => {
+    setOpen(false);
+    setExpanded(false);
+  }, [setOpen]);
+
+  // ── Escape: keluar dari Mode Fokus dulu, lalu menutup panel ────────────────
   useEffect(() => {
     if (!open) return;
-
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      if (expanded) setExpanded(false);
+      else closePanel();
     };
-    const onPointerDown = (e: PointerEvent) => {
-      if (isMobile) return;
-      const target = e.target as Node | null;
-      if (!target) return;
-      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-
     window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [open, isMobile, setOpen]);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, expanded, closePanel]);
 
-  // ── Kunci scroll halaman saat sheet mobile terbuka ─────────────────────────
+  // ── Kunci scroll halaman saat layar penuh (HP) atau Mode Fokus (desktop) ───
+  const lockScroll = open && (isMobile || expanded);
   useEffect(() => {
-    if (!open || !isMobile) return;
+    if (!lockScroll) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [open, isMobile]);
+  }, [lockScroll]);
 
   // ── Kembalikan fokus ke tombol pemicu saat ditutup ─────────────────────────
   const wasOpenRef = useRef(false);
@@ -512,41 +713,57 @@ export function KaryaKitaConcierge() {
     if (!open) return;
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [open, messages, streamingText, isThinking]);
+  }, [open, messages, smoothText, isThinking]);
 
-  // ── Bersihkan saat unmount ─────────────────────────────────────────────────
+  // ── Hentikan dikte saat panel ditutup; bersihkan saat unmount ──────────────
+  useEffect(() => {
+    if (open) return;
+    recognitionRef.current?.abort();
+  }, [open]);
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      recognitionRef.current?.abort();
+      window.clearTimeout(copyTimerRef.current);
     };
   }, []);
-
-  const closePanel = useCallback(() => setOpen(false), [setOpen]);
 
   const resetChat = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    recognitionRef.current?.abort();
     setMessages([]);
     setStreamingText("");
     setIsStreaming(false);
+    setEditingId(null);
     setInput("");
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
     try {
       window.sessionStorage.removeItem(STORAGE_KEY);
     } catch {
       /* abaikan */
     }
+    textareaRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const stopStreaming = useCallback(() => {
+    stopRequestedRef.current = true;
+    abortRef.current?.abort();
   }, []);
 
   // ── Kirim pesan & streaming ────────────────────────────────────────────────
   const sendMessage = useCallback(
-    async (raw: string) => {
+    async (raw: string, editFromId?: string | null) => {
       const text = raw.trim().slice(0, CONCIERGE_MAX_MESSAGE_LENGTH);
       if (!text || isStreaming) return;
+      recognitionRef.current?.stop();
+
+      // Mengedit pertanyaan: percakapan sejak pertanyaan itu diganti dengan jawaban baru.
+      const editIndex = editFromId ? messages.findIndex((m) => m.id === editFromId) : -1;
+      const base = editIndex >= 0 ? messages.slice(0, editIndex) : messages;
 
       const userMsg: UiMessage = { id: makeId(), role: "user", content: text };
       const historyForApi = [
-        ...messages
+        ...base
           .filter((m) => !m.error)
           .map(({ role, content, followUp }) => ({
             role,
@@ -555,17 +772,19 @@ export function KaryaKitaConcierge() {
         { role: "user" as const, content: text },
       ].slice(-CONCIERGE_MAX_HISTORY);
 
-      setMessages((prev) => [...prev, userMsg]);
+      setMessages([...base, userMsg]);
+      setEditingId(null);
       setInput("");
-      if (textareaRef.current) textareaRef.current.style.height = "auto";
       setIsStreaming(true);
       setStreamingText("");
 
       const controller = new AbortController();
       abortRef.current = controller;
+      stopRequestedRef.current = false;
 
       let acc = "";
       let notice: string | null = null;
+      let stopped = false;
 
       try {
         const res = await fetch("/api/chat", {
@@ -627,20 +846,22 @@ export function KaryaKitaConcierge() {
         }
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
-          return; // dihentikan sengaja (reset / unmount)
-        }
-        if (!acc) {
+          // Reset / unmount → buang. Tombol Stop → simpan jawaban yang sudah tertulis.
+          if (!stopRequestedRef.current) return;
+          stopped = true;
+        } else if (!acc) {
           notice =
             "Koneksi ke asisten terputus. Periksa jaringan Anda lalu coba lagi, atau lanjut ke tim via WhatsApp.";
         }
       } finally {
         abortRef.current = null;
+        stopRequestedRef.current = false;
       }
 
       // Pisahkan pertanyaan lanjutan, lalu rapikan tautan / teks tebal yang menggantung.
       const split = splitConciergeFollowUp(acc);
       let finalText = finalizeConciergeAssistantText(split.body);
-      let followUp = split.followUp;
+      let followUp = stopped ? null : split.followUp;
       if (!finalText && followUp) {
         finalText = followUp.question;
         followUp = null;
@@ -653,7 +874,7 @@ export function KaryaKitaConcierge() {
         if (notice) {
           next.push({ id: makeId(), role: "assistant", content: notice, error: true });
         }
-        if (!finalText && !notice) {
+        if (!finalText && !notice && !stopped) {
           next.push({
             id: makeId(),
             role: "assistant",
@@ -669,18 +890,79 @@ export function KaryaKitaConcierge() {
     [messages, isStreaming, currentPath]
   );
 
-  // ── Swipe-down sederhana pada drag handle mobile ───────────────────────────
-  const dragStartY = useRef<number | null>(null);
-  const onHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragStartY.current = e.clientY;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const onHandlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartY.current !== null && e.clientY - dragStartY.current > 90) {
-      setOpen(false);
+  // ── Edit pertanyaan ────────────────────────────────────────────────────────
+  const startEdit = useCallback((msg: UiMessage) => {
+    setEditingId(msg.id);
+    setInput(msg.content);
+    window.setTimeout(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(el.value.length, el.value.length);
+    }, 30);
+  }, []);
+  const cancelEdit = useCallback(() => {
+    setEditingId(null);
+    setInput("");
+  }, []);
+
+  // ── Salin jawaban ──────────────────────────────────────────────────────────
+  const copyMessage = useCallback(async (msg: UiMessage) => {
+    const plain = [toPlainText(msg.content), msg.followUp?.question].filter(Boolean).join("\n\n");
+    try {
+      await navigator.clipboard.writeText(plain);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = plain;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch {
+        /* abaikan */
+      }
+      ta.remove();
     }
-    dragStartY.current = null;
-  };
+    setCopiedId(msg.id);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1600);
+  }, []);
+
+  // ── Dikte suara (Web Speech API) ───────────────────────────────────────────
+  const toggleDictation = useCallback(() => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      return;
+    }
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) return;
+    const rec = new Ctor();
+    rec.lang = "id-ID";
+    rec.interimResults = true;
+    rec.continuous = false;
+    const base = input.trim() ? `${input.trim()} ` : "";
+    rec.onresult = (event) => {
+      let heard = "";
+      for (let i = 0; i < event.results.length; i++) heard += event.results[i][0]?.transcript ?? "";
+      setInput(`${base}${heard}`.slice(0, CONCIERGE_MAX_MESSAGE_LENGTH));
+    };
+    const finish = () => {
+      recognitionRef.current = null;
+      setListening(false);
+    };
+    rec.onend = finish;
+    rec.onerror = finish;
+    recognitionRef.current = rec;
+    setListening(true);
+    try {
+      rec.start();
+    } catch {
+      finish();
+    }
+  }, [input]);
 
   if (standalone) return null;
 
@@ -695,79 +977,276 @@ export function KaryaKitaConcierge() {
     }
     return null;
   })();
+  const lastUserId = (() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === "user") return messages[i].id;
+    }
+    return null;
+  })();
 
   // Posisi trigger: selaras dengan navbar ponsel (bottom-3) & bar ringkasan /harga.
-  const triggerPosition =
-    pricingBarVisible
-      ? "right-3 bottom-[160px] md:right-6 md:bottom-6"
-      : "right-3 bottom-[78px] md:right-6 md:bottom-6";
-  const triggerVisibility = open
-    ? "hidden md:inline-flex"
-    : hiddenOnMobile
-      ? "hidden md:inline-flex"
-      : "inline-flex";
+  const triggerPosition = pricingBarVisible
+    ? "right-3 bottom-[160px] md:right-6 md:bottom-6"
+    : "right-3 bottom-[78px] md:right-6 md:bottom-6";
+  const triggerVisibility = open ? "hidden" : hiddenOnMobile ? "hidden md:inline-flex" : "inline-flex";
 
-  // ── Isi panel (dipakai desktop & mobile) ───────────────────────────────────
-  const panelContent = (
-    <>
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2 px-4 pt-1 pb-3 md:pt-3 md:pb-3 shrink-0 border-b border-[#0F4C3A]/10">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <ConciergeMark size={32} />
-          <div className="min-w-0">
-            <p className="font-display text-[15px] font-bold tracking-tight text-[#1D1D1F] leading-tight truncate">
-              Asisten KaryaKita
-            </p>
-            <p className="text-[11px] font-medium text-[#5F6662] leading-tight truncate">
-              Concierge Studio • Siap membantu
-            </p>
-          </div>
+  // Kolom baca selebar nyaman; di Mode Fokus tetap terpusat.
+  const column = "mx-auto w-full max-w-[680px]";
+
+  // ── Header ─────────────────────────────────────────────────────────────────
+  const header = (
+    <div className="shrink-0 border-b border-[#E2EAE6] bg-white">
+      <div className="flex items-center gap-2.5 px-4 h-[60px]">
+        <ConciergeMark size={30} />
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[15px] font-bold tracking-tight text-[#18221F] leading-tight truncate">
+            KaryaKita AI Concierge
+          </p>
+          <span
+            data-concierge-context=""
+            className="mt-1 inline-flex max-w-full items-center gap-1.5 h-5 px-2 rounded-full bg-[#F1F5F3] text-[11px] font-medium text-[#4A5D57] leading-none"
+          >
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B45309]" />
+            <span className="truncate">Konteks: {pageLabel}</span>
+          </span>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={resetChat}
-            aria-label="Reset chat"
-            title="Reset chat"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#0F4C3A]/80 hover:bg-[#0F4C3A]/[0.07] hover:text-[#0F4C3A] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
-          >
-            <RotateCcw className="w-[17px] h-[17px]" strokeWidth={1.9} />
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button type="button" onClick={resetChat} aria-label="Obrolan baru" title="Obrolan baru" className={iconButton}>
+            <SquarePen className="w-[17px] h-[17px]" strokeWidth={1.9} />
           </button>
-          <button
-            type="button"
-            onClick={closePanel}
-            aria-label="Tutup Asisten KaryaKita"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#1D1D1F]/70 hover:bg-black/[0.05] hover:text-[#1D1D1F] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
-          >
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-label={expanded ? "Perkecil ke panel samping" : "Perluas ke Mode Fokus"}
+              title={expanded ? "Perkecil" : "Perluas"}
+              aria-pressed={expanded}
+              className={iconButton}
+            >
+              {expanded ? (
+                <Minimize2 className="w-[17px] h-[17px]" strokeWidth={1.9} />
+              ) : (
+                <Maximize2 className="w-[17px] h-[17px]" strokeWidth={1.9} />
+              )}
+            </button>
+          )}
+          <button type="button" onClick={closePanel} aria-label="Tutup KaryaKita AI Concierge" className={iconButton}>
             <X className="w-[18px] h-[18px]" strokeWidth={1.9} />
           </button>
         </div>
       </div>
+    </div>
+  );
 
-      {/* Daftar percakapan */}
+  // ── Pesan pengunjung ───────────────────────────────────────────────────────
+  const renderUserMessage = (msg: UiMessage) => {
+    const isEditing = editingId === msg.id;
+    const isLastUser = msg.id === lastUserId;
+    return (
+      <div key={msg.id} data-concierge-message="user" className="group flex items-start justify-end gap-1">
+        <button
+          type="button"
+          onClick={() => startEdit(msg)}
+          disabled={isStreaming}
+          aria-label="Edit pertanyaan ini"
+          title="Edit & kirim ulang"
+          className={`mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#4A5D57] hover:bg-[#F1F5F3] hover:text-[#18221F] transition-[opacity,background-color] cursor-pointer disabled:cursor-not-allowed disabled:opacity-0 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 ${
+            isLastUser ? "opacity-100 md:opacity-0" : "opacity-0 pointer-events-none md:pointer-events-auto"
+          } md:group-hover:opacity-100`}
+        >
+          <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
+        </button>
+        <div
+          className={`max-w-[82%] rounded-2xl rounded-tr-sm bg-[#E8F2EE] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#18221F] whitespace-pre-wrap [overflow-wrap:anywhere] transition-shadow ${
+            isEditing ? "ring-2 ring-[#B45309]/40" : ""
+          }`}
+        >
+          {msg.content}
+        </div>
+      </div>
+    );
+  };
+
+  // ── Respons AI (tanpa gelembung) ───────────────────────────────────────────
+  const renderAssistantMessage = (msg: UiMessage) => {
+    const isLast = msg.id === lastAssistantId && !isStreaming;
+    const options = msg.followUp?.options ?? [];
+    const hasWaOption = options.some((o) => /whatsapp/i.test(o));
+    const packages = isLast && !msg.error ? getConciergeMentionedPackages(msg.content) : [];
+    const showHandoffCard = isLast && hasUserMessage && !hasWaOption && packages.length > 0;
+    const showMiniWa = isLast && hasUserMessage && !hasWaOption && !showHandoffCard;
+    const links = isLast ? extractInternalLinks(msg.content) : [];
+
+    return (
+      <div key={msg.id} data-concierge-message="assistant" className="group flex items-start gap-3">
+        <ConciergeMark size={24} className="mt-[3px]" />
+        <div className="min-w-0 flex-1">
+          {msg.error ? (
+            <div
+              data-concierge-text=""
+              className="rounded-2xl bg-[#B45309]/[0.07] border border-[#B45309]/20 px-3.5 py-2.5 text-[14px] leading-relaxed text-[#7A3B07]"
+            >
+              {msg.content}
+            </div>
+          ) : (
+            <div
+              data-concierge-text=""
+              className="text-[14.5px] leading-[1.7] text-[#18221F] [overflow-wrap:anywhere] [font-variant-numeric:tabular-nums]"
+            >
+              {renderMarkdown(msg.content, isMobile ? closePanel : undefined)}
+            </div>
+          )}
+
+          {msg.followUp?.question && !msg.error && (
+            <p
+              data-concierge-followup=""
+              className="mt-3 text-[14.5px] leading-relaxed font-semibold text-[#0F4C3A]"
+            >
+              {msg.followUp.question}
+            </p>
+          )}
+
+          {isLast && options.length > 0 && (
+            <div role="group" aria-label="Pilihan jawaban cepat" className="mt-2.5 flex flex-wrap gap-2 kk-concierge-fade">
+              {options.map((option) =>
+                /whatsapp/i.test(option) ? (
+                  <a
+                    key={option}
+                    data-concierge-option=""
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0F4C3A] hover:bg-[#0A382A] px-4 py-2 text-[13px] font-semibold leading-snug text-white transition-colors apple-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 focus-visible:ring-offset-2"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                    {option}
+                  </a>
+                ) : (
+                  <button
+                    key={option}
+                    data-concierge-option=""
+                    type="button"
+                    onClick={() => void sendMessage(option)}
+                    className="rounded-full bg-white border border-[#E2EAE6] hover:border-[#0F4C3A]/35 hover:bg-[#F1F5F3] px-4 py-2 text-left text-[13px] font-medium leading-snug text-[#0F4C3A] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+                  >
+                    {option}
+                  </button>
+                )
+              )}
+            </div>
+          )}
+
+          {showHandoffCard && (
+            <div
+              data-concierge-handoff=""
+              className="mt-3.5 rounded-2xl border border-[#E2EAE6] bg-[#F8FAF9] p-4 kk-concierge-fade"
+            >
+              <p className="font-display text-[14px] font-bold tracking-tight text-[#18221F]">
+                Siap lanjut dengan tim KaryaKita?
+              </p>
+              <p className="mt-0.5 text-[12.5px] leading-snug text-[#4A5D57]">
+                Ringkasan kebutuhan & paket di bawah ikut terkirim otomatis.
+              </p>
+              <ul className="mt-3 space-y-1.5">
+                {packages.slice(0, 3).map((p) => (
+                  <li key={p.name} className="flex items-baseline justify-between gap-3 text-[13px]">
+                    <span className="min-w-0 truncate text-[#18221F]">{p.name}</span>
+                    <span className="shrink-0 font-semibold tabular-nums text-[#0F4C3A]">{p.priceLine}</span>
+                  </li>
+                ))}
+              </ul>
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Lanjut Konsultasi via WhatsApp dengan ringkasan percakapan"
+                className="mt-3.5 inline-flex w-full items-center justify-center gap-2 h-11 rounded-full bg-[#0F4C3A] hover:bg-[#0A382A] text-[13.5px] font-semibold text-white transition-colors apple-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 focus-visible:ring-offset-2"
+              >
+                <MessageCircle className="w-4 h-4" strokeWidth={2} />
+                Lanjut Konsultasi via WhatsApp
+              </a>
+            </div>
+          )}
+
+          {!msg.error && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void copyMessage(msg)}
+                aria-label={copiedId === msg.id ? "Jawaban tersalin" : "Salin jawaban"}
+                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-medium text-[#4A5D57] hover:bg-[#F1F5F3] hover:text-[#18221F] transition-[opacity,background-color,color] cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 ${
+                  isLast || copiedId === msg.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                }`}
+              >
+                {copiedId === msg.id ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[#0F4C3A] kk-concierge-fade" strokeWidth={2.4} />
+                    <span className="text-[#0F4C3A]">Tersalin</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    Salin
+                  </>
+                )}
+              </button>
+              {links.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={isMobile ? closePanel : undefined}
+                  className="inline-flex items-center h-8 px-3 rounded-full border border-[#E2EAE6] text-[12px] font-semibold text-[#0F4C3A] hover:bg-[#F1F5F3] transition-colors apple-press"
+                >
+                  {link.label}
+                </Link>
+              ))}
+              {showMiniWa && (
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#0F4C3A]/[0.06] hover:bg-[#0F4C3A]/[0.12] text-[12px] font-semibold text-[#0F4C3A] transition-colors apple-press"
+                  aria-label="Lanjut ke Tim KaryaKita via WhatsApp dengan ringkasan percakapan"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" strokeWidth={2} />
+                  Lanjut ke Tim via WhatsApp
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // ── Kanvas percakapan ──────────────────────────────────────────────────────
+  const conversation = (
+    <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain soft-scroll bg-white">
       <div
-        ref={listRef}
         role="log"
         aria-live="polite"
-        aria-label="Percakapan dengan Asisten KaryaKita"
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain soft-scroll px-4 py-4 space-y-3"
+        aria-label="Percakapan dengan KaryaKita AI Concierge"
+        className={`${column} px-4 md:px-5 pt-5 pb-4 space-y-5`}
       >
         {messages.length === 0 && !isStreaming ? (
-          /* State sambutan sadar-halaman + quick prompt chips */
-          <div className="flex flex-col gap-3 kk-concierge-fade">
-            <div className="flex items-start gap-2.5">
-              <ConciergeMark size={26} className="mt-0.5" />
-              <p className="text-[14px] leading-relaxed text-[#1D1D1F] pt-0.5">
+          /* Sapaan sadar-halaman + quick suggestion chips */
+          <div className="flex flex-col gap-4 pt-2 kk-concierge-fade">
+            <ConciergeMark size={40} />
+            <div>
+              <p className="font-display text-[19px] font-bold tracking-tight leading-snug text-[#18221F]">
                 {welcome.greeting}
               </p>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#4A5D57]">
+                Tanyakan paket, estimasi biaya, atau konsep web — jawaban menyesuaikan halaman {pageLabel}.
+              </p>
             </div>
-            <div className="flex flex-col gap-2 pl-[36px]">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Saran pertanyaan">
               {welcome.chips.map((chip) => (
                 <button
                   key={chip}
                   type="button"
                   onClick={() => void sendMessage(chip)}
-                  className="text-left rounded-2xl bg-white/80 hover:bg-white border border-[#0F4C3A]/10 hover:border-[#0F4C3A]/20 px-3.5 py-2.5 text-[13px] font-medium leading-snug text-[#0F4C3A] shadow-[0_1px_2px_rgba(15,76,58,0.04)] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+                  className="rounded-full bg-white border border-[#E2EAE6] hover:border-[#0F4C3A]/35 hover:bg-[#F1F5F3] px-4 py-2 text-left text-[13px] font-medium leading-snug text-[#0F4C3A] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
                 >
                   {chip}
                 </button>
@@ -775,186 +1254,148 @@ export function KaryaKitaConcierge() {
             </div>
           </div>
         ) : (
-          messages.map((msg) => {
-            if (msg.role === "user") {
-              return (
-                <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[86%] rounded-2xl rounded-br-md bg-[#0F4C3A] text-white px-3.5 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] shadow-[0_4px_14px_rgba(15,76,58,0.16)]">
-                    {msg.content}
-                  </div>
-                </div>
-              );
-            }
-
-            const isLastAssistant = msg.id === lastAssistantId && !isStreaming;
-
-            return (
-              <div key={msg.id} className="flex flex-col gap-1.5">
-                <div className="flex items-start gap-2.5">
-                  <ConciergeMark size={26} className="mt-0.5" />
-                  <div
-                    className={`min-w-0 max-w-[86%] rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[14px] leading-relaxed [overflow-wrap:anywhere] ${
-                      msg.error
-                        ? "bg-[#B45309]/[0.08] border border-[#B45309]/20 text-[#7A3B07]"
-                        : "bg-[#EEF5F2]/80 border border-[#0F4C3A]/10 text-[#1D1D1F]"
-                    }`}
-                  >
-                    {renderMarkdown(msg.content, isMobile ? closePanel : undefined)}
-                    {msg.followUp?.question && !msg.error && (
-                      <p
-                        data-concierge-followup=""
-                        className="mt-2.5 pt-2.5 border-t border-[#0F4C3A]/10 font-semibold text-[#0F4C3A]"
-                      >
-                        {msg.followUp.question}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {isLastAssistant && !!msg.followUp?.options.length && (
-                  <div
-                    role="group"
-                    aria-label="Pilihan jawaban cepat"
-                    className="flex flex-col items-start gap-1.5 pl-[36px] kk-concierge-fade"
-                  >
-                    {msg.followUp.options.map((option) =>
-                      /whatsapp/i.test(option) ? (
-                        <a
-                          key={option}
-                          data-concierge-option=""
-                          href={waUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-left rounded-2xl bg-[#0F4C3A] hover:bg-[#0C3F30] px-3.5 py-2 text-[13px] font-semibold leading-snug text-white transition-colors apple-press"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-                          {option}
-                        </a>
-                      ) : (
-                        <button
-                          key={option}
-                          data-concierge-option=""
-                          type="button"
-                          onClick={() => void sendMessage(option)}
-                          className="text-left rounded-2xl bg-white/80 hover:bg-white border border-[#0F4C3A]/15 hover:border-[#0F4C3A]/30 px-3.5 py-2 text-[13px] font-medium leading-snug text-[#0F4C3A] shadow-[0_1px_2px_rgba(15,76,58,0.04)] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
-                        >
-                          {option}
-                        </button>
-                      )
-                    )}
-                  </div>
-                )}
-
-                {isLastAssistant && (
-                  <div className="flex flex-wrap items-center gap-1.5 pl-[36px] kk-concierge-fade">
-                    {extractInternalLinks(msg.content).map((link) => (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        onClick={isMobile ? closePanel : undefined}
-                        className="inline-flex items-center h-8 px-3 rounded-full bg-white hover:bg-white/90 border border-[#0F4C3A]/15 text-[12px] font-semibold text-[#0F4C3A] transition-colors apple-press"
-                      >
-                        {link.label}
-                      </Link>
-                    ))}
-                    {hasUserMessage && !msg.followUp?.options.some((o) => /whatsapp/i.test(o)) && (
-                      <a
-                        href={waUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#0F4C3A]/[0.06] hover:bg-[#0F4C3A]/[0.12] text-[12px] font-semibold text-[#0F4C3A] transition-colors apple-press"
-                        aria-label="Lanjut ke Tim KaryaKita via WhatsApp dengan ringkasan percakapan"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" strokeWidth={2} />
-                        Lanjut ke Tim via WhatsApp
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })
+          messages.map((msg) => (msg.role === "user" ? renderUserMessage(msg) : renderAssistantMessage(msg)))
         )}
 
-        {/* Indikator berpikir: avatar mini + 3 bar gelombang minimalis */}
+        {/* Berpikir: emblem K berdenyut + status singkat */}
         {isThinking && (
-          <div className="flex items-start gap-2.5" role="status" aria-label="Asisten sedang menyiapkan jawaban">
-            <ConciergeMark size={26} className="mt-0.5" />
-            <div className="inline-flex items-center gap-[3px] h-[38px] px-3.5 rounded-2xl rounded-bl-md bg-[#EEF5F2]/80 border border-[#0F4C3A]/10">
-              <span className="kk-concierge-bar block w-[3px] h-3.5 rounded-full bg-[#0F4C3A]" />
-              <span className="kk-concierge-bar block w-[3px] h-3.5 rounded-full bg-[#0F4C3A]" />
-              <span className="kk-concierge-bar block w-[3px] h-3.5 rounded-full bg-[#0F4C3A]" />
-            </div>
+          <div className="flex items-center gap-3" role="status" aria-label="Asisten sedang menyiapkan jawaban">
+            <span className="kk-concierge-live inline-flex rounded-lg">
+              <ConciergeMark size={24} />
+            </span>
+            <span className="kk-concierge-shimmer text-[13.5px] font-medium">{THINKING_LABEL[kind]}</span>
           </div>
         )}
 
-        {/* Balasan yang sedang mengalir */}
-        {isStreaming && visibleStreamingText.length > 0 && (
-          <div className="flex items-start gap-2.5">
-            <ConciergeMark size={26} className="mt-0.5" />
-            <div className="min-w-0 max-w-[86%] rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[14px] leading-relaxed [overflow-wrap:anywhere] bg-[#EEF5F2]/80 border border-[#0F4C3A]/10 text-[#1D1D1F]">
-              {renderMarkdown(visibleStreamingText, isMobile ? closePanel : undefined)}
+        {/* Jawaban yang sedang mengalir (bertahap & mulus) */}
+        {isStreaming && smoothText.length > 0 && (
+          <div data-concierge-message="streaming" className="flex items-start gap-3">
+            <span className="kk-concierge-live mt-[3px] inline-flex rounded-lg">
+              <ConciergeMark size={24} />
+            </span>
+            <div className="min-w-0 flex-1 text-[14.5px] leading-[1.7] text-[#18221F] [overflow-wrap:anywhere] [font-variant-numeric:tabular-nums]">
+              {renderMarkdown(smoothText, isMobile ? closePanel : undefined)}
             </div>
           </div>
         )}
       </div>
+    </div>
+  );
 
-      {/* Input */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void sendMessage(input);
-        }}
-        className="shrink-0 border-t border-[#0F4C3A]/10 bg-white/55 px-3 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] md:pb-3"
-      >
-        <div className="flex items-end gap-2 rounded-[22px] bg-white border border-[#0F4C3A]/12 focus-within:border-[#0F4C3A]/35 focus-within:ring-2 focus-within:ring-[#0F4C3A]/10 px-3 py-1.5 transition-shadow">
+  // ── Bilah input kapsul ─────────────────────────────────────────────────────
+  const composer = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void sendMessage(input, editingId);
+      }}
+      className="shrink-0 bg-white px-3 md:px-4 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] md:pb-3"
+    >
+      <div className={column}>
+        {editingId && (
+          <div className="flex items-center justify-between gap-2 px-3 pb-1.5 text-[12px] kk-concierge-fade">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#B45309]">
+              <Pencil className="w-3 h-3" strokeWidth={2.2} />
+              Mengedit pertanyaan
+            </span>
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="font-semibold text-[#4A5D57] hover:text-[#18221F] cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+            >
+              Batal
+            </button>
+          </div>
+        )}
+        <div className="flex items-end gap-1 rounded-[28px] bg-[#F1F5F3] px-3 py-2 border border-transparent focus-within:border-[#0F4C3A]/40 focus-within:bg-white transition-all">
           <textarea
             ref={textareaRef}
             value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              const el = e.currentTarget;
-              el.style.height = "auto";
-              el.style.height = `${Math.min(el.scrollHeight, 92)}px`;
-            }}
+            onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                void sendMessage(input);
+                void sendMessage(input, editingId);
+              } else if (e.key === "Escape" && editingId) {
+                e.stopPropagation();
+                cancelEdit();
               }
             }}
             rows={1}
             maxLength={CONCIERGE_MAX_MESSAGE_LENGTH}
-            placeholder="Tulis pertanyaan Anda…"
-            aria-label="Tulis pesan untuk Asisten KaryaKita"
-            className="flex-1 min-w-0 resize-none bg-transparent outline-none text-[14px] leading-6 text-[#1D1D1F] placeholder:text-[#5F6662]/70 py-1.5 max-h-[92px] soft-scroll"
+            placeholder="Tanyakan paket, estimasi biaya, atau konsep web Anda…"
+            aria-label="Tulis pesan untuk KaryaKita AI Concierge"
+            className="flex-1 min-w-0 resize-none bg-transparent outline-none text-[14.5px] leading-6 text-[#18221F] placeholder:text-[#4A5D57]/70 py-1.5 pl-1 max-h-[96px] soft-scroll"
           />
-          <button
-            type="submit"
-            disabled={isStreaming || !input.trim()}
-            aria-label="Kirim pesan"
-            className="shrink-0 mb-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0F4C3A] text-white hover:bg-[#0C3F30] disabled:opacity-35 disabled:cursor-not-allowed transition-all apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
-          >
-            <ArrowUp className="w-[18px] h-[18px]" strokeWidth={2.2} />
-          </button>
-        </div>
-        <div className="flex items-center justify-between px-1.5 pt-1.5 min-h-[18px]">
-          <span className="text-[10.5px] text-[#5F6662]">
-            Enter untuk kirim • Shift+Enter baris baru
-          </span>
-          {input.length >= 320 && (
-            <span className="text-[10.5px] text-[#5F6662] tabular-nums">
-              {input.length}/{CONCIERGE_MAX_MESSAGE_LENGTH}
-            </span>
+          {speechSupported && (
+            <button
+              type="button"
+              onClick={toggleDictation}
+              aria-label={listening ? "Hentikan dikte suara" : "Dikte suara"}
+              aria-pressed={listening}
+              title={listening ? "Hentikan dikte" : "Dikte suara"}
+              className={`relative mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30 ${
+                listening ? "bg-[#B45309]/10 text-[#B45309]" : "text-[#4A5D57] hover:bg-black/[0.05] hover:text-[#18221F]"
+              }`}
+            >
+              {listening && (
+                <span aria-hidden="true" className="kk-concierge-ping absolute inset-1.5 rounded-full bg-[#B45309]/25" />
+              )}
+              <Mic className="relative w-[18px] h-[18px]" strokeWidth={1.9} />
+            </button>
+          )}
+          {isStreaming ? (
+            <button
+              type="button"
+              onClick={stopStreaming}
+              aria-label="Hentikan jawaban"
+              title="Hentikan jawaban"
+              className="mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F4C3A] text-white hover:bg-[#0A382A] transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+            >
+              <Square className="w-3.5 h-3.5 fill-current" strokeWidth={0} />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!input.trim()}
+              aria-label="Kirim pesan"
+              className="mb-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F4C3A] text-white hover:bg-[#0A382A] disabled:opacity-35 disabled:cursor-not-allowed transition-all apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30"
+            >
+              <ArrowUp className="w-[18px] h-[18px]" strokeWidth={2.2} />
+            </button>
           )}
         </div>
-      </form>
+        <p className="mt-1.5 px-2 text-center text-[10.5px] leading-snug text-[#4A5D57]">
+          KaryaKita AI dapat membantu estimasi awal · Keputusan final dikonfirmasi via WhatsApp Bisnis
+          {input.length >= 320 && (
+            <span className="ml-1.5 tabular-nums">
+              ({input.length}/{CONCIERGE_MAX_MESSAGE_LENGTH})
+            </span>
+          )}
+        </p>
+      </div>
+    </form>
+  );
+
+  const panelContent = (
+    <>
+      {header}
+      {conversation}
+      {composer}
     </>
   );
 
+  // Lebar & posisi desktop: Side Drawer kanan ↔ Mode Fokus terpusat (transisi mulus, tanpa layout shift).
+  const focusWidth = "min(780px, calc(100vw - 48px))";
+  const desktopStyle: React.CSSProperties = {
+    height: "calc(100dvh - 24px)",
+    width: expanded ? focusWidth : "min(440px, 92vw)",
+    right: expanded ? `calc((100vw - ${focusWidth}) / 2)` : "12px",
+  };
+
   return (
     <>
-      {/* Floating trigger — frosted glass pill */}
+      {/* Floating launcher — ikon K KaryaKita + titik aktif amber */}
       <button
         ref={triggerRef}
         type="button"
@@ -962,57 +1403,56 @@ export function KaryaKitaConcierge() {
         aria-expanded={open}
         aria-controls={panelId}
         aria-haspopup="dialog"
-        aria-label={open ? "Tutup Asisten KaryaKita" : "Tanya KaryaKita — buka Asisten KaryaKita"}
-        className={`fixed z-[58] ${triggerPosition} ${triggerVisibility} items-center gap-2 h-12 pl-2 pr-4 rounded-full bg-[#F8FAF9]/90 backdrop-blur-xl border border-[#0F4C3A]/15 shadow-[0_8px_28px_rgba(15,76,58,0.14),0_1px_2px_rgba(15,76,58,0.06)] text-[13.5px] font-semibold tracking-tight text-[#0F4C3A] hover:bg-white transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30`}
+        aria-label={open ? "Tutup KaryaKita AI Concierge" : "Tanya KaryaKita — buka KaryaKita AI Concierge"}
+        className={`fixed z-[58] ${triggerPosition} ${triggerVisibility} items-center gap-2 h-12 pl-2 pr-4 rounded-full bg-white/90 backdrop-blur-xl border border-[#E2EAE6] shadow-[0_8px_28px_rgba(15,76,58,0.14),0_1px_2px_rgba(15,76,58,0.06)] text-[13.5px] font-semibold tracking-tight text-[#0F4C3A] hover:bg-white transition-colors apple-press cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/30`}
       >
-        <ConciergeMark size={32} />
+        <span className="relative inline-flex">
+          <ConciergeMark size={32} />
+          <span
+            aria-hidden="true"
+            className="kk-concierge-ping absolute h-1 w-1 rounded-full bg-[#B45309]"
+            style={{ left: 24, top: 4.5 }}
+          />
+        </span>
         <span className="whitespace-nowrap">Tanya KaryaKita</span>
       </button>
 
       {open && isMobile && (
-        <>
-          <div
-            aria-hidden="true"
-            onClick={closePanel}
-            className="md:hidden fixed inset-0 z-[79] bg-[#0F2E24]/25 kk-concierge-fade"
-          />
-          <div
-            ref={panelRef}
-            id={panelId}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Asisten KaryaKita"
-            className="md:hidden fixed inset-x-0 bottom-0 z-[80] flex flex-col rounded-t-3xl border-t border-[#0F4C3A]/12 bg-[#F8FAF9]/95 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_-12px_44px_rgba(15,76,58,0.18)] overflow-hidden kk-concierge-sheet"
-            style={
-              keyboardBox
-                ? { height: keyboardBox.height, top: keyboardBox.top, bottom: "auto" }
-                : { height: "82dvh" }
-            }
-          >
-            {/* Drag handle minimalis */}
-            <div
-              role="presentation"
-              onPointerDown={onHandlePointerDown}
-              onPointerUp={onHandlePointerUp}
-              className="shrink-0 flex justify-center pt-2.5 pb-1.5 touch-none cursor-grab active:cursor-grabbing"
-            >
-              <span className="h-1 w-10 rounded-full bg-[#0F4C3A]/20" />
-            </div>
-            {panelContent}
-          </div>
-        </>
-      )}
-
-      {open && !isMobile && (
         <div
-          ref={panelRef}
           id={panelId}
           role="dialog"
-          aria-label="Asisten KaryaKita"
-          className="hidden md:flex fixed right-6 bottom-[86px] z-[80] w-[380px] h-[540px] max-h-[80vh] flex-col rounded-3xl overflow-hidden bg-[#F8FAF9]/92 backdrop-blur-2xl backdrop-saturate-150 border border-[#0F4C3A]/12 shadow-[0_24px_60px_rgba(15,76,58,0.18),0_2px_8px_rgba(15,76,58,0.06)] kk-concierge-pop"
+          aria-modal="true"
+          aria-label="KaryaKita AI Concierge"
+          className="md:hidden fixed inset-x-0 z-[80] flex flex-col bg-white pt-[env(safe-area-inset-top)] overflow-hidden kk-concierge-sheet"
+          style={
+            keyboardBox ? { height: keyboardBox.height, top: keyboardBox.top } : { height: "100dvh", top: 0 }
+          }
         >
           {panelContent}
         </div>
+      )}
+
+      {open && !isMobile && (
+        <>
+          {expanded && (
+            <div
+              aria-hidden="true"
+              onClick={() => setExpanded(false)}
+              className="hidden md:block fixed inset-0 z-[79] bg-[#0F2E24]/20 backdrop-blur-[2px] kk-concierge-fade"
+            />
+          )}
+          <div
+            id={panelId}
+            role="dialog"
+            aria-modal={expanded ? "true" : undefined}
+            aria-label="KaryaKita AI Concierge"
+            data-concierge-mode={expanded ? "focus" : "drawer"}
+            className="hidden md:flex fixed top-3 z-[80] flex-col overflow-hidden rounded-3xl border border-[#E2EAE6] bg-white shadow-2xl transition-[right,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none kk-concierge-drawer"
+            style={desktopStyle}
+          >
+            {panelContent}
+          </div>
+        </>
       )}
     </>
   );
