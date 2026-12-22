@@ -99,8 +99,11 @@ function toDetail(raw: unknown): ArticleDetail | null {
 }
 
 async function hubGet(path: string): Promise<{ status: number; json: unknown } | null> {
+  // Lewati cache CDN Hub (s-maxage + stale-while-revalidate): tanpa ini, revalidasi instan bisa
+  // menerima data basi dari CDN. Website sudah punya cache sendiri ("use cache"), jadi Hub tetap ringan.
+  const url = `${hubUrl(path)}${path.includes("?") ? "&" : "?"}_=${Date.now()}`;
   try {
-    const res = await fetch(hubUrl(path), {
+    const res = await fetch(url, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
