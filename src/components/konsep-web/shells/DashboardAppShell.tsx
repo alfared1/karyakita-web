@@ -235,14 +235,14 @@ export function DashboardAppShell({
         className="relative kw-btn w-9 h-9 flex items-center justify-center border kw-border kw-bg cursor-pointer"
       >
         <Bell className="w-4 h-4" />
-        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#EF4444] ring-2 ring-[var(--kw-bg)]" />
+        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#EF4444] ring-2 ring-[var(--pv-bg)]" />
       </button>
       {notifOpen && (
-        <div className="absolute right-0 top-11 z-30 w-64 kw-surface kw-text kw-card border kw-border shadow-xl p-3 space-y-2">
+        <div className="absolute right-0 top-11 z-30 w-64 kw-solid kw-card border kw-border shadow-xl p-3 space-y-2">
           <p className="text-xs font-bold">Notifikasi</p>
           {[`3 ${preset.dashboard.entity} menunggu diproses`, "Laporan mingguan siap diunduh", "1 akun staf baru menunggu persetujuan"].map((n) => (
             <p key={n} className="text-xs kw-muted leading-snug flex gap-2">
-              <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: "var(--kw-p)" }} />
+              <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: "var(--pv-accent-fill)" }} />
               {n}
             </p>
           ))}
@@ -417,14 +417,14 @@ function SummaryPanel({
             const count = Math.round(v * 1.6);
             return (
               <div key={MONTHS[i]} className="group relative flex-1 h-full flex flex-col justify-end items-center gap-1.5">
-                <span className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full opacity-0 group-hover:opacity-100 transition-opacity kw-text kw-surface border kw-border kw-btn px-2 py-1 text-[11px] font-semibold tabular-nums whitespace-nowrap shadow z-10">
+                <span className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full opacity-0 group-hover:opacity-100 transition-opacity kw-solid border kw-border kw-btn px-2 py-1 text-[11px] font-semibold tabular-nums whitespace-nowrap shadow z-10">
                   {MONTHS[i]}: {count}
                 </span>
                 <div
                   className="w-full rounded-t-[6px] transition-[height] duration-300"
                   style={{
                     height: `${(v / peak) * 100}%`,
-                    background: i === series.length - 1 ? "var(--kw-p)" : "color-mix(in srgb, var(--kw-p) 45%, transparent)",
+                    background: i === series.length - 1 ? "var(--pv-accent-fill)" : "color-mix(in srgb, var(--pv-accent-fill) 45%, transparent)",
                   }}
                 />
                 <span className="kw-muted text-[10px] tabular-nums">{MONTHS[i]}</span>
@@ -694,8 +694,8 @@ function ReportPanel({ base, d, onNotify }: { base: ShellBase; d: boolean; onNot
       <div className="kw-surface kw-card border kw-border p-4">
         <p className="text-sm font-semibold">Tren {preset.dashboard.entity}</p>
         <svg viewBox={`0 0 ${w} ${h}`} className={`w-full mt-3 ${dm(d, "h-48", "h-32")}`} preserveAspectRatio="none" role="img" aria-label="Grafik tren">
-          <polygon points={`0,${h} ${points} ${w},${h}`} fill="color-mix(in srgb, var(--kw-p) 14%, transparent)" />
-          <polyline points={points} fill="none" stroke="var(--kw-p)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+          <polygon points={`0,${h} ${points} ${w},${h}`} fill="color-mix(in srgb, var(--pv-accent-fill) 14%, transparent)" />
+          <polyline points={points} fill="none" stroke="var(--pv-accent-fill)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
         </svg>
         <p className="kw-muted text-[11px] mt-1 tabular-nums">Periode {range} bulan terakhir · data contoh</p>
       </div>
@@ -712,8 +712,8 @@ function ReportPanel({ base, d, onNotify }: { base: ShellBase; d: boolean; onNot
                     <span className="truncate">{c}</span>
                     <span className="font-semibold tabular-nums">{pct}%</span>
                   </div>
-                  <div className="h-2 rounded-full mt-1 overflow-hidden" style={{ background: "color-mix(in srgb, var(--kw-p) 12%, transparent)" }}>
-                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--kw-p)" }} />
+                  <div className="h-2 rounded-full mt-1 overflow-hidden" style={{ background: "color-mix(in srgb, var(--pv-accent-fill) 12%, transparent)" }}>
+                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--pv-accent-fill)" }} />
                   </div>
                 </li>
               );
@@ -909,7 +909,7 @@ function Toggle({ checked, disabled, label, onChange }: { checked: boolean; disa
       disabled={disabled}
       onClick={onChange}
       className="relative w-10 h-6 rounded-full shrink-0 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-      style={{ background: checked ? "var(--kw-p)" : "color-mix(in srgb, var(--kw-text) 18%, transparent)" }}
+      style={{ background: checked ? "var(--pv-accent-fill)" : "color-mix(in srgb, var(--pv-text) 18%, transparent)" }}
     >
       <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-[left] duration-200 ${checked ? "left-[18px]" : "left-0.5"}`} />
     </button>

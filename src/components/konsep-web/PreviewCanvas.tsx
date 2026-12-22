@@ -2,12 +2,12 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Info, Layers, LayoutTemplate, Lock, MessageCircle, Monitor, RotateCcw, Smartphone } from "lucide-react";
-import { getTheme, toDomainSlug } from "@/data/webConceptPresets";
+import { toDomainSlug } from "@/data/webConceptPresets";
 import { activeAppModules, shellModeLabel, type AppModuleId } from "@/data/webConceptShells";
 import { activeSectionIds, type WebConceptState } from "@/lib/web-concept/recommendation";
+import { previewLook } from "@/lib/web-concept/previewTokens";
 import { SegmentedControl } from "@/components/sections/harga/shared";
 import { LiveDashboardPreview } from "./LiveDashboardPreview";
-import { themeStyle } from "./shared";
 import { CompanyProfileShell } from "./shells/CompanyProfileShell";
 import { DashboardAppShell, type AppView } from "./shells/DashboardAppShell";
 import { EnterpriseCatalogShell } from "./shells/EnterpriseCatalogShell";
@@ -150,8 +150,7 @@ export function PreviewCanvas({
     setPath(initialPath("app", next, firstMenu));
   };
 
-  const theme = getTheme(state.themeId);
-  const tokens = themeStyle(theme, state.customColor, state.headingFont);
+  const look = previewLook(state);
   const domain = `https://${toDomainSlug(previewContext(state).nama)}.id`;
   const modeLabel = shellModeLabel(state.archetypeId, blocks, state.presetId, !isApp && effectiveView === "dashboard");
   // Empty state: semua modul tipe ini dimatikan (tidak berlaku untuk panel admin).
@@ -275,13 +274,14 @@ export function PreviewCanvas({
               <div className="relative" style={{ width: virtualWidth * scale, height: contentHeight * scale || undefined }}>
                 <div
                   ref={contentRef}
-                  className="kw-bg absolute top-0 left-0 origin-top-left flex flex-col"
+                  {...look.attrs}
+                  className="kw-canvas absolute top-0 left-0 origin-top-left flex flex-col"
                   style={{
                     width: virtualWidth,
                     // Isi minimal setinggi viewport agar halaman pendek tidak menyisakan area kosong.
                     minHeight: `calc(${height} / ${scale})`,
                     transform: `scale(${scale})`,
-                    ...tokens,
+                    ...look.vars,
                   }}
                 >
                   <div key={shellKey} data-kw-shell={kind} className="kw-shell-enter flex-1 flex flex-col">
@@ -329,7 +329,7 @@ export function PreviewCanvas({
             )}
 
             {showFloatingWa && (
-              <div className="absolute right-3 transition-[bottom] duration-200" style={{ ...tokens, bottom: notice ? 76 : 14 }}>
+              <div className="absolute right-3 transition-[bottom] duration-200" {...look.attrs} style={{ ...look.vars, bottom: notice ? 76 : 14 }}>
                 <button
                   type="button"
                   data-kw-floating-wa

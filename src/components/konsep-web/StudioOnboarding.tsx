@@ -16,7 +16,7 @@ const TOUR_STEPS: Record<StudioLayout, TourStep[]> = {
   desktop: [
     {
       title: "Atur konsep di sini",
-      body: "Ikuti 4 langkah: identitas & bidang, tampilan, seksi, lalu lihat estimasi paket.",
+      body: "Mulai dari bidang usaha dan gaya tampilan, lanjut ke tata letak dan seksi, lalu lihat estimasi paket.",
     },
     {
       title: "Lihat prototype langsung",
@@ -30,7 +30,7 @@ const TOUR_STEPS: Record<StudioLayout, TourStep[]> = {
   mobile: [
     {
       title: "Atur desain dari sini",
-      body: "Ketuk + untuk memilih template, warna, font, section, dan info bisnis.",
+      body: "Ketuk + untuk memilih bidang usaha, gaya tampilan, font, section, dan info bisnis.",
     },
     {
       title: "Ketuk untuk mengedit",
@@ -47,7 +47,7 @@ const WELCOME_CARDS = [
   {
     Icon: SlidersHorizontal,
     title: "Pilih bidang & gaya",
-    body: "Tentukan bidang usaha, tipe website, warna, dan font yang paling pas.",
+    body: "Bidang usaha menyusun isi halaman, gaya tampilan mengatur warna dan hurufnya.",
   },
   {
     Icon: MonitorSmartphone,

@@ -1,7 +1,14 @@
 // Studio Konsep Web — kerangka visual (shell) per tipe website.
 // Menentukan label modul di Langkah 3, halaman aktif, modul dashboard, dan label mode pratinjau.
 
-import { ALL_SECTION_IDS, getArchetype, type ArchetypeId, type SectionId } from "./webConceptPresets";
+import {
+  ALL_SECTION_IDS,
+  SECTOR_SECTION_IDS,
+  getPreset,
+  getSectionModule,
+  type ArchetypeId,
+  type SectionId,
+} from "./webConceptPresets";
 
 // ── Modul aplikasi dashboard (tipe Web App) ─────────────────────────────────
 
@@ -39,100 +46,66 @@ export function getAppModule(id: AppModuleId): AppModule {
   return appModules.find((m) => m.id === id)!;
 }
 
-// ── Label modul seksi per tipe ──────────────────────────────────────────────
+// ── Modul seksi: tersedia, bawaan, dan namanya ──────────────────────────────
 
-/** Modul halaman yang tersedia per tipe website (semua bebas dinyalakan/dimatikan & diurutkan). */
-export const SHELL_MODULE_IDS: Record<ArchetypeId, SectionId[]> = {
-  landing: ALL_SECTION_IDS.filter((id) => id !== "form"),
-  company: ALL_SECTION_IDS.filter((id) => id !== "floatwa"),
-  portal: ALL_SECTION_IDS.filter((id) => id !== "floatwa"),
-  webapp: [],
-  enterprise: ALL_SECTION_IDS.filter((id) => id !== "form" && id !== "floatwa"),
-};
+/** Tipe website + bidang usaha: penentu modul yang tersedia. */
+export interface ModuleScope {
+  archetypeId: ArchetypeId;
+  presetId: string;
+}
 
-/** Modul kerangka yang aktif bawaan, di luar seksi konten bawaan tipe. */
-const SHELL_CORE_DEFAULTS: Record<ArchetypeId, SectionId[]> = {
-  landing: ["header", "hero", "floatwa"],
-  company: ["header", "hero", "form"],
-  portal: ["header", "hero", "form"],
-  webapp: ["header", "hero"],
-  enterprise: ["header", "catalog"],
-};
+/** Tipe yang memakai struktur seksi milik bidang usaha. */
+export function usesSectorFlow(archetypeId: ArchetypeId): boolean {
+  return archetypeId === "landing" || archetypeId === "company" || archetypeId === "portal";
+}
 
-export function defaultSectionIds(archetypeId: ArchetypeId): SectionId[] {
-  return [...SHELL_CORE_DEFAULTS[archetypeId], ...getArchetype(archetypeId).defaultSections];
+/** Modul yang bisa dinyalakan & diurutkan pada tipe dan bidang ini. */
+export function availableSectionIds({ archetypeId, presetId }: ModuleScope): SectionId[] {
+  if (archetypeId === "webapp") return [];
+  if (archetypeId === "enterprise") {
+    return ALL_SECTION_IDS.filter((id) => id !== "form" && id !== "floatwa" && !SECTOR_SECTION_IDS.includes(id));
+  }
+  const { flow } = getPreset(presetId);
+  return ALL_SECTION_IDS.filter((id) => !SECTOR_SECTION_IDS.includes(id) || flow.includes(id));
+}
+
+const ENTERPRISE_OFF: SectionId[] = ["hero"];
+
+/** Susunan bawaan: urutan & status semua modul untuk tipe dan bidang ini. */
+export function defaultSections(scope: ModuleScope): { id: SectionId; enabled: boolean }[] {
+  if (!usesSectorFlow(scope.archetypeId)) {
+    const available = availableSectionIds(scope);
+    return ALL_SECTION_IDS.map((id) => ({ id, enabled: available.includes(id) && !ENTERPRISE_OFF.includes(id) }));
+  }
+  const { flow } = getPreset(scope.presetId);
+  return [
+    ...flow.map((id) => ({ id, enabled: true })),
+    ...ALL_SECTION_IDS.filter((id) => !flow.includes(id)).map((id) => ({ id, enabled: false })),
+  ];
 }
 
 /** Modul kerangka (bukan seksi konten biasa). */
 export const STRUCTURAL_SECTION_IDS: SectionId[] = ["header", "hero", "form", "floatwa"];
 
-type SectionLabels = Partial<Record<SectionId, string>>;
-
-const SHELL_SECTION_LABELS: Record<Exclude<ArchetypeId, "webapp">, SectionLabels> = {
-  landing: {
-    header: "Header Minimalis + Tombol Pesan via WhatsApp",
-    hero: "Hero Promosi + Badge Penawaran",
-    floatwa: "Ajakan Penutup + Tombol WhatsApp Melayang",
-    stats: "Strip Angka Kepercayaan",
-    about: "Profil Singkat",
-    catalog: "Produk / Layanan Unggulan",
-    advantages: "Masalah Umum → Solusi Kami",
-    steps: "Cara Pesan 3 Langkah",
-    gallery: "Galeri Hasil Kerja",
-    pricing: "3 Kartu Penawaran / Paket Utama",
-    testimonials: "Testimoni Singkat",
-    faq: "FAQ Accordion",
-    location: "Lokasi & Kontak WhatsApp",
-  },
-  company: {
-    header: "Header Korporat & Menu Halaman",
-    hero: "Hero Korporat · Beranda",
-    form: "Formulir Pesan · Kontak",
-    stats: "Statistik Kepercayaan · Beranda",
-    about: "Profil & Visi-Misi · Tentang Kami",
-    catalog: "Katalog Lengkap + Detail Produk · Katalog",
-    advantages: "Keunggulan & Nilai Kerja · Tentang Kami",
-    steps: "Alur Kerja · Beranda",
-    gallery: "Galeri Proyek · Galeri",
-    pricing: "Paket & Kisaran Harga · Katalog",
-    testimonials: "Testimoni Klien · Beranda",
-    faq: "Pertanyaan Umum · Kontak",
-    location: "Alamat, Jam & Peta · Kontak",
-  },
-  portal: {
-    header: "Bar Pengumuman + Header Portal",
-    hero: "Hero Portal · Beranda",
-    form: "Formulir Pendaftaran / Donasi Online",
-    stats: "Angka Capaian Lembaga · Beranda",
-    about: "Profil & Visi-Misi · Profil",
-    catalog: "Program Utama + Kuota / Target · Program",
-    advantages: "Nilai & Keunggulan Lembaga · Profil",
-    steps: "Alur Pendaftaran / Donasi · Pendaftaran",
-    gallery: "Berita & Agenda Terbaru · Berita",
-    pricing: "Biaya / Paket Program · Program",
-    testimonials: "Kata Alumni / Jamaah · Beranda",
-    faq: "Pertanyaan Umum · Pendaftaran",
-    location: "Alamat & Kontak Sekretariat · Profil",
-  },
-  enterprise: {
-    header: "Bar Utilitas B2B + Header Pencarian & Keranjang",
-    hero: "Banner Promo Korporat",
-    catalog: "Katalog B2B: Filter, SKU & Keranjang Penawaran (RFQ)",
-    stats: "Angka Skala Bisnis",
-    about: "Profil Perusahaan",
-    advantages: "Standar Mutu & Sertifikasi",
-    steps: "Alur Pengadaan (RFQ)",
-    gallery: "Artikel & Panduan Industri (SEO)",
-    pricing: "Skema Harga Grosir",
-    testimonials: "Klien Korporat",
-    faq: "FAQ Pengadaan",
-    location: "Tim Sales Multi-Admin & Gudang",
-  },
+const ENTERPRISE_LABELS: Partial<Record<SectionId, string>> = {
+  header: "Bar Utilitas B2B + Header Pencarian & Keranjang",
+  hero: "Banner Promo Korporat",
+  catalog: "Katalog B2B: Filter, SKU & Keranjang Penawaran (RFQ)",
+  stats: "Angka Skala Bisnis",
+  about: "Profil Perusahaan",
+  advantages: "Standar Mutu & Sertifikasi",
+  steps: "Alur Pengadaan (RFQ)",
+  gallery: "Artikel & Panduan Industri (SEO)",
+  pricing: "Skema Harga Grosir",
+  testimonials: "Klien Korporat",
+  faq: "FAQ Pengadaan",
+  location: "Tim Sales Multi-Admin & Gudang",
 };
 
-export function shellSectionLabel(archetypeId: ArchetypeId, id: SectionId, fallback: string): string {
-  if (archetypeId === "webapp") return fallback;
-  return SHELL_SECTION_LABELS[archetypeId][id] ?? fallback;
+/** Nama modul sesuai tipe website dan bidang usaha. */
+export function moduleLabel({ archetypeId, presetId }: ModuleScope, id: SectionId): string {
+  const labels = archetypeId === "enterprise" ? ENTERPRISE_LABELS : getPreset(presetId).labels;
+  return labels[id] ?? getSectionModule(id).label;
 }
 
 // ── Halaman multi-halaman ───────────────────────────────────────────────────
@@ -146,52 +119,69 @@ export interface ShellPage<T extends string> {
   path: string;
 }
 
-/** Modul yang tampil di tiap halaman multi-halaman. */
-export const COMPANY_PAGE_BLOCKS: Record<CompanyPageId, SectionId[]> = {
-  beranda: ["hero", "stats", "catalog", "steps", "testimonials"],
-  tentang: ["about", "advantages"],
+/** Isi halaman dalam. Beranda selalu memuat seluruh seksi aktif sesuai urutan bidang usaha. */
+const COMPANY_PAGE_BLOCKS: Record<Exclude<CompanyPageId, "beranda">, SectionId[]> = {
+  tentang: ["about", "advantages", "team", "records"],
   katalog: ["catalog", "pricing"],
   galeri: ["gallery"],
   kontak: ["location", "form", "faq"],
 };
 
-export const PORTAL_PAGE_BLOCKS: Record<PortalPageId, SectionId[]> = {
-  beranda: ["hero", "stats", "catalog", "gallery", "testimonials"],
-  profil: ["about", "advantages", "location"],
-  program: ["catalog", "pricing"],
-  berita: ["gallery"],
+const PORTAL_PAGE_BLOCKS: Record<Exclude<PortalPageId, "beranda">, SectionId[]> = {
+  profil: ["about", "advantages", "team", "location"],
+  program: ["catalog", "syllabus", "pricing"],
+  berita: ["articles", "gallery"],
   daftar: ["form", "steps", "faq"],
 };
 
-export function companyPages(enabled: SectionId[]): ShellPage<CompanyPageId>[] {
-  const has = (id: SectionId) => enabled.includes(id);
+/** Modul yang ikut tampil di semua halaman. */
+const EVERY_PAGE: SectionId[] = ["topbar", "header"];
+
+function pageBlocks(enabled: SectionId[], ids: SectionId[] | undefined): SectionId[] {
+  return ids ? enabled.filter((id) => EVERY_PAGE.includes(id) || ids.includes(id)) : enabled;
+}
+
+/** Seksi satu halaman, mengikuti urutan pengguna. */
+export function companyBlocks(enabled: SectionId[], page: CompanyPageId | null): SectionId[] {
+  return pageBlocks(enabled, page === "beranda" ? undefined : page ? COMPANY_PAGE_BLOCKS[page] : []);
+}
+
+export function portalBlocks(enabled: SectionId[], page: PortalPageId | null): SectionId[] {
+  return pageBlocks(enabled, page === "beranda" ? undefined : page ? PORTAL_PAGE_BLOCKS[page] : []);
+}
+
+export function companyPages(enabled: SectionId[], presetId: string): ShellPage<CompanyPageId>[] {
+  const goods = ["produk", "listing", "pilar", "unit"].includes(getPreset(presetId).catalogView ?? "");
+  const any = (ids: SectionId[]) => ids.some((id) => enabled.includes(id));
   return [
-    { id: "beranda" as const, label: "Beranda", path: "/", on: COMPANY_PAGE_BLOCKS.beranda.some(has) },
-    { id: "tentang" as const, label: "Tentang Kami", path: "/tentang-kami", on: COMPANY_PAGE_BLOCKS.tentang.some(has) },
-    { id: "katalog" as const, label: "Katalog", path: "/katalog", on: COMPANY_PAGE_BLOCKS.katalog.some(has) },
-    { id: "galeri" as const, label: "Galeri", path: "/galeri", on: COMPANY_PAGE_BLOCKS.galeri.some(has) },
-    { id: "kontak" as const, label: "Kontak", path: "/kontak", on: COMPANY_PAGE_BLOCKS.kontak.some(has) },
+    { id: "beranda" as const, label: "Beranda", path: "/", on: enabled.some((id) => !EVERY_PAGE.includes(id)) },
+    { id: "tentang" as const, label: "Tentang Kami", path: "/tentang-kami", on: any(COMPANY_PAGE_BLOCKS.tentang) },
+    { id: "katalog" as const, label: goods ? "Katalog" : "Layanan", path: goods ? "/katalog" : "/layanan", on: any(COMPANY_PAGE_BLOCKS.katalog) },
+    { id: "galeri" as const, label: "Galeri", path: "/galeri", on: any(COMPANY_PAGE_BLOCKS.galeri) },
+    { id: "kontak" as const, label: "Kontak", path: "/kontak", on: any(COMPANY_PAGE_BLOCKS.kontak) },
   ]
     .filter((p) => p.on)
     .map(({ id, label, path }) => ({ id, label, path }));
 }
 
 /** Lembaga berbasis donasi memakai halaman Donasi; lainnya Pendaftaran. */
-export const DONATION_PRESET_IDS = ["yayasan", "masjid"];
+export function isDonationPreset(presetId: string): boolean {
+  return getPreset(presetId).formKind === "donasi";
+}
 
 export function portalPages(enabled: SectionId[], presetId: string): ShellPage<PortalPageId>[] {
-  const has = (id: SectionId) => enabled.includes(id);
-  const donation = DONATION_PRESET_IDS.includes(presetId);
+  const any = (ids: SectionId[]) => ids.some((id) => enabled.includes(id));
+  const donation = isDonationPreset(presetId);
   return [
-    { id: "beranda" as const, label: "Beranda", path: "/", on: PORTAL_PAGE_BLOCKS.beranda.some(has) },
-    { id: "profil" as const, label: "Profil", path: "/profil", on: PORTAL_PAGE_BLOCKS.profil.some(has) },
-    { id: "program" as const, label: "Program", path: "/program", on: PORTAL_PAGE_BLOCKS.program.some(has) },
-    { id: "berita" as const, label: "Berita & Agenda", path: "/berita", on: PORTAL_PAGE_BLOCKS.berita.some(has) },
+    { id: "beranda" as const, label: "Beranda", path: "/", on: enabled.some((id) => !EVERY_PAGE.includes(id)) },
+    { id: "profil" as const, label: "Profil", path: "/profil", on: any(PORTAL_PAGE_BLOCKS.profil) },
+    { id: "program" as const, label: "Program", path: "/program", on: any(PORTAL_PAGE_BLOCKS.program) },
+    { id: "berita" as const, label: "Berita & Agenda", path: "/berita", on: any(PORTAL_PAGE_BLOCKS.berita) },
     {
       id: "daftar" as const,
       label: donation ? "Donasi" : "Pendaftaran",
       path: donation ? "/donasi" : "/pendaftaran",
-      on: PORTAL_PAGE_BLOCKS.daftar.some(has),
+      on: any(PORTAL_PAGE_BLOCKS.daftar),
     },
   ]
     .filter((p) => p.on)
@@ -211,7 +201,7 @@ export function shellModeLabel(
     case "landing":
       return "Landing Page 1 Halaman · Fokus WhatsApp";
     case "company":
-      return `Website Multi-Halaman (${companyPages(enabled).length} Halaman Aktif)`;
+      return `Website Multi-Halaman (${companyPages(enabled, presetId).length} Halaman Aktif)`;
     case "portal":
       return `Portal Lembaga Multi-Halaman (${portalPages(enabled, presetId).length} Halaman Aktif)`;
     case "webapp":

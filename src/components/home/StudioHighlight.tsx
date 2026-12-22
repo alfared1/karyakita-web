@@ -4,7 +4,7 @@ import { ColorPreviewCard } from "@/components/home/ColorPreviewCard";
 import { HOME_BUTTON_ON_DARK, HOME_CONTAINER, HOME_SECTION_Y } from "@/components/home/homeStyles";
 
 const POINTS = [
-  "18+ preset industri siap pilih",
+  "12 bidang usaha dan 7 gaya tampilan",
   "Atur warna brand dan fitur secara langsung",
   "Simpan gambaran konsep sebagai PDF sebelum konsultasi",
 ];

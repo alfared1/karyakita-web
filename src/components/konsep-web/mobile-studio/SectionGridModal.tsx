@@ -3,9 +3,8 @@
 import React from "react";
 import { CornerDownRight, X } from "lucide-react";
 import { type SectionId } from "@/data/webConceptPresets";
-import { SHELL_MODULE_IDS, appModules as APP_MODULES } from "@/data/webConceptShells";
+import { appModules as APP_MODULES, availableSectionIds, moduleLabel } from "@/data/webConceptShells";
 import type { ConceptStudio } from "../useConceptStudio";
-import { sectionLabel } from "./SelectableSection";
 
 function Switch({ on }: { on: boolean }) {
   return (
@@ -33,7 +32,7 @@ export function SectionGridModal({
 }) {
   const { state, panelProps } = studio;
   const isApp = state.archetypeId === "webapp";
-  const available = SHELL_MODULE_IDS[state.archetypeId];
+  const available = availableSectionIds(state);
   const sections = state.sections.filter((s) => available.includes(s.id));
 
   return (
@@ -86,7 +85,7 @@ export function SectionGridModal({
                   const position = visibleIds.indexOf(s.id);
                   // Website multi-halaman: sebagian section aktif ada di halaman lain (bukan beranda).
                   const onPage = s.enabled && position >= 0;
-                  const label = sectionLabel(state.archetypeId, s.id);
+                  const label = moduleLabel(state, s.id);
                   return (
                     <div
                       key={s.id}

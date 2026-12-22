@@ -132,7 +132,7 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
       <div>
         <p className="text-xs font-bold uppercase tracking-wider kw-muted mb-2">Status Stok</p>
         <label className="flex items-center gap-2 text-[13px] cursor-pointer">
-          <input type="checkbox" checked={readyOnly} onChange={() => setReadyOnly((r) => !r)} className="w-4 h-4 accent-[var(--kw-p)]" />
+          <input type="checkbox" checked={readyOnly} onChange={() => setReadyOnly((r) => !r)} className="w-4 h-4" />
           Ready Stock saja
         </label>
       </div>
@@ -145,7 +145,7 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
                 type="checkbox"
                 checked={qualities.includes(q)}
                 onChange={() => setQualities((s) => (s.includes(q) ? s.filter((x) => x !== q) : [...s, q]))}
-                className="w-4 h-4 accent-[var(--kw-p)]"
+                className="w-4 h-4"
               />
               {q}
             </label>
@@ -163,7 +163,7 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
     >
       <FileText className="w-4 h-4" />
       {d ? "Keranjang Penawaran" : "RFQ"}
-      <span className="kw-surface kw-text rounded-full min-w-5 h-5 px-1 text-[10px] font-bold flex items-center justify-center tabular-nums">
+      <span className="kw-solid rounded-full min-w-5 h-5 px-1 text-[10px] font-bold flex items-center justify-center tabular-nums">
         {cartCount}
       </span>
     </button>
@@ -187,7 +187,7 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
   const headerEl = (
     <React.Fragment key="header">
       {/* Bar utilitas B2B */}
-      <div className={`flex items-center gap-x-5 gap-y-1 flex-wrap text-[11px] font-medium ${dm(d, "px-8 h-9", "px-4 py-2")}`} style={{ background: "var(--kw-text)", color: "var(--kw-bg)" }}>
+      <div className={`kw-invert flex items-center gap-x-5 gap-y-1 flex-wrap text-[11px] font-medium ${dm(d, "px-8 h-9", "px-4 py-2")}`}>
         <span className="inline-flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5" /> Gudang & kantor: {preset.hours}
         </span>
@@ -220,6 +220,7 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
       base={base}
       d={d}
       layout="split"
+      widget={false}
       badge={
         <span className="kw-accent-soft inline-flex items-center gap-1.5 px-3 py-1 kw-btn text-[11px] font-semibold">
           <Truck className="w-3.5 h-3.5" /> Harga khusus pembelian partai besar
@@ -264,7 +265,7 @@ export function EnterpriseCatalogShell({ state, desktop: d, logoUrl, onNotify, o
             {filtered.map((p) => (
               <article key={p.sku} className="kw-surface kw-card border kw-border flex flex-col overflow-hidden">
                 <div className={`kw-grad-soft relative flex items-center justify-center ${dm(d, "h-24", "h-16")}`}>
-                  <Icon className="w-7 h-7 kw-primary-text opacity-60" />
+                  <Icon className="w-7 h-7 kw-primary-text" />
                   <span
                     className={`absolute top-2 left-2 kw-btn px-1.5 py-0.5 text-[9px] font-bold ${p.ready ? "kw-primary" : "kw-accent-soft"}`}
                   >
@@ -438,7 +439,7 @@ function EnterpriseSection({
           {articles.map(([title, tag, read], i) => (
             <article key={title} className={`kw-card border kw-border overflow-hidden ${card}`}>
               <div className={`flex items-center justify-center ${i % 2 ? "kw-grad-soft" : "kw-grad"} ${dm(d, "h-28", "h-20")}`}>
-                <BookOpen className="w-7 h-7 opacity-60" />
+                <BookOpen className="w-7 h-7" />
               </div>
               <div className="p-4">
                 <p className="kw-accent-text text-[10px] font-bold uppercase tracking-wider">{tag}</p>

@@ -2,12 +2,12 @@
 
 import React, { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { Info, LayoutTemplate, Lock, MessageCircle } from "lucide-react";
-import { getTheme, toDomainSlug, type SectionId } from "@/data/webConceptPresets";
+import { toDomainSlug, type SectionId } from "@/data/webConceptPresets";
 import { activeAppModules, type AppModuleId } from "@/data/webConceptShells";
 import { activeSectionIds, type WebConceptState } from "@/lib/web-concept/recommendation";
+import { previewLook } from "@/lib/web-concept/previewTokens";
 import { LiveDashboardPreview } from "../LiveDashboardPreview";
 import type { PreviewView } from "../PreviewCanvas";
-import { themeStyle } from "../shared";
 import { CompanyProfileShell } from "../shells/CompanyProfileShell";
 import { DashboardAppShell, type AppView } from "../shells/DashboardAppShell";
 import { EnterpriseCatalogShell } from "../shells/EnterpriseCatalogShell";
@@ -115,7 +115,7 @@ export function ScaledPreviewCanvas({
   const fitScale = containerWidth > 0 ? Math.min((containerWidth - GUTTER) / virtualWidth, 1) : 0;
   const scale = zoom === "actual" ? 1 : fitScale;
   const frameWidth = Math.round(virtualWidth * scale);
-  const tokens = themeStyle(getTheme(state.themeId), state.customColor, state.headingFont);
+  const look = previewLook(state);
   const domain = `${toDomainSlug(previewContext(state).nama)}.id`;
 
   // Lebar ruang kerja → skala otomatis.
@@ -334,13 +334,14 @@ export function ScaledPreviewCanvas({
             >
               <div
                 ref={contentRef}
+                {...look.attrs}
                 onClickCapture={handleTapCapture}
-                className="kw-bg absolute top-0 left-0 flex flex-col"
+                className="kw-canvas absolute top-0 left-0 flex flex-col"
                 style={{
                   width: virtualWidth,
                   transform: `scale(${scale})`,
                   transformOrigin: "top left",
-                  ...tokens,
+                  ...look.vars,
                 }}
               >
                 <div key={shellKey} data-kw-shell={kind} className="kw-shell-enter flex-1 flex flex-col">
@@ -361,7 +362,7 @@ export function ScaledPreviewCanvas({
               </div>
 
               {editing && showLabels && selectable && (
-                <SectionLabels rects={rects} archetypeId={state.archetypeId} selected={selected} />
+                <SectionLabels rects={rects} scope={state} selected={selected} />
               )}
               {editing && selectedRect && <SelectableSection rect={selectedRect} boxWidth={frameWidth} />}
 
@@ -401,7 +402,7 @@ export function ScaledPreviewCanvas({
       )}
 
       {showFloatingWa && (
-        <div className="absolute right-3 bottom-3 z-20" style={tokens}>
+        <div className="absolute right-3 bottom-3 z-20" {...look.attrs} style={look.vars}>
           <button
             type="button"
             data-kw-floating-wa

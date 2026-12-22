@@ -4,11 +4,11 @@ import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDownToLine, FileDown, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
-import { getTheme } from "@/data/webConceptPresets";
 import { activeAppModules } from "@/data/webConceptShells";
 import type { WebConceptState, WebRecommendation } from "@/lib/web-concept/recommendation";
 import type { PreviewImage } from "@/lib/exportConceptPdf";
-import { themeStyle } from "./shared";
+import { loadGoogleFont } from "@/lib/googleFonts";
+import { activeFonts, previewLook } from "@/lib/web-concept/previewTokens";
 import { CompanyProfileShell } from "./shells/CompanyProfileShell";
 import { DashboardAppShell } from "./shells/DashboardAppShell";
 import { EnterpriseCatalogShell } from "./shells/EnterpriseCatalogShell";
@@ -33,7 +33,8 @@ function CaptureStage({
   logoUrl: string | null;
   stageRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const tokens = themeStyle(getTheme(state.themeId), state.customColor, state.headingFont);
+  // Mode cetak: efek kaca diganti latar semi-padat karena backdrop-filter tidak ikut tertangkap.
+  const look = previewLook(state, { print: true });
   const shellProps: ShellProps = {
     state,
     desktop: true,
@@ -48,8 +49,9 @@ function CaptureStage({
       <div
         ref={stageRef}
         data-kw-capture
-        className="kw-bg flex flex-col overflow-hidden bg-white"
-        style={{ width: CAPTURE_WIDTH, maxHeight: CAPTURE_MAX_HEIGHT, ...tokens }}
+        {...look.attrs}
+        className="kw-canvas flex flex-col overflow-hidden"
+        style={{ width: CAPTURE_WIDTH, maxHeight: CAPTURE_MAX_HEIGHT, ...look.vars }}
       >
         {/* Matikan animasi agar tangkapan tidak menangkap elemen setengah muncul. */}
         <style>{"[data-kw-capture] *, [data-kw-capture] *::before, [data-kw-capture] *::after { animation: none !important; transition: none !important; }"}</style>
@@ -103,12 +105,14 @@ export function BlueprintPdfButton({
     try {
       const node = await waitForNode(stageRef);
       if (!node) return null;
+      // Font tampilan terpilih harus siap sebelum dipotret (maks. 4 detik bila jaringan lambat).
+      await Promise.race([Promise.all(activeFonts(state).map(loadGoogleFont)), wait(4000)]);
       await document.fonts?.ready;
       await nextFrame();
       await nextFrame();
       await wait(120);
       const { toPng } = await import("html-to-image");
-      const options = { pixelRatio: 2, cacheBust: true, backgroundColor: "#FFFFFF" };
+      const options = { pixelRatio: 2, cacheBust: true, backgroundColor: previewLook(state, { print: true }).bg };
       let dataUrl: string;
       try {
         dataUrl = await toPng(node, options);

@@ -9,7 +9,6 @@ import {
   ChevronDown,
   CircleCheck,
   Clock,
-  Image as ImageIcon,
   MapPin,
   MessageCircle,
   Search,
@@ -30,6 +29,8 @@ import {
 import { STRUCTURAL_SECTION_IDS } from "@/data/webConceptShells";
 import { activeSectionIds, type WebConceptState } from "@/lib/web-concept/recommendation";
 import { FALLBACK_ICON, PRESET_ICONS, dm } from "../shared";
+import { HeroWidget, type HeroAction } from "./HeroWidgets";
+import { Photo } from "./previewScenes";
 
 // ── Kontrak shell ────────────────────────────────────────────────────────────
 
@@ -159,12 +160,23 @@ export function PrimaryButton({
   );
 }
 
-export function SecondaryButton({ d, onClick, children }: { d: boolean; onClick: () => void; children: React.ReactNode }) {
+export function SecondaryButton({
+  d,
+  onClick,
+  children,
+  solid = false,
+}: {
+  d: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  /** Isian padat, dipakai di atas foto. */
+  solid?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`kw-outline kw-btn font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${dm(
+      className={`${solid ? "kw-solid" : "kw-outline"} kw-btn font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${dm(
         d,
         "px-5 h-11 text-sm",
         "px-4 h-10 text-[13px]"
@@ -188,7 +200,7 @@ export function SectionTitle({
 }) {
   return (
     <div className={`${dm(d, "mb-6", "mb-4")} ${center ? "text-center" : ""}`}>
-      <p className="kw-accent-text text-[11px] font-bold uppercase tracking-[0.12em]">{eyebrow}</p>
+      <p className="kw-eyebrow kw-accent-text text-[11px] font-bold uppercase tracking-[0.12em]">{eyebrow}</p>
       <h2 className={`kw-head font-bold mt-1 ${dm(d, "text-[28px] leading-tight", "text-xl leading-snug")}`}>{title}</h2>
     </div>
   );
@@ -202,7 +214,7 @@ export function sectionPad(d: boolean): string {
 export function PageBanner({ d, eyebrow, title, subtitle }: { d: boolean; eyebrow: string; title: string; subtitle: string }) {
   return (
     <section className={`kw-grad-soft border-b kw-border ${dm(d, "px-12 py-12", "px-5 py-8")}`}>
-      <p className="kw-accent-text text-[11px] font-bold uppercase tracking-[0.12em]">{eyebrow}</p>
+      <p className="kw-eyebrow kw-accent-text text-[11px] font-bold uppercase tracking-[0.12em]">{eyebrow}</p>
       <h1 className={`kw-head font-bold mt-1.5 ${dm(d, "text-[36px] leading-tight", "text-[24px] leading-snug")}`}>{title}</h1>
       <p className={`kw-muted leading-relaxed mt-2 ${dm(d, "text-[15px] max-w-2xl", "text-[13px]")}`}>{subtitle}</p>
     </section>
@@ -218,6 +230,8 @@ export function ShellHero({
   badge,
   primary,
   secondary,
+  onAction,
+  widget = true,
   sectionId = "hero",
 }: {
   base: ShellBase;
@@ -226,24 +240,36 @@ export function ShellHero({
   badge?: React.ReactNode;
   primary: { label: string; onClick: () => void };
   secondary: { label: string; onClick: () => void };
+  /** Tombol di kartu interaktif hero (simulasi). */
+  onAction?: HeroAction;
+  /** Tampilkan kartu interaktif milik bidang usaha. */
+  widget?: boolean;
   sectionId?: string;
 }) {
   const { preset, t, Icon, tagline, heroTitle: titleText, heroSubtitle: subtitleText, ctaLabel } = base;
   const featured = preset.items[0];
+  const photo = layout === "photo";
+  const widgetId = widget ? preset.heroWidget : undefined;
+  const widgetEl = (wide: boolean) =>
+    widgetId && <HeroWidget id={widgetId} base={base} d={d} wide={wide} overPhoto={photo} onAction={onAction ?? (() => primary.onClick())} />;
 
-  const heroBadge = badge ?? (
-    <span className="kw-accent-soft inline-flex items-center gap-1.5 px-3 py-1 kw-btn text-[11px] font-semibold">
-      <Icon className="w-3.5 h-3.5" />
-      {tagline}
-    </span>
+  const heroBadge = photo ? (
+    <p className="kw-eyebrow text-xs font-semibold">{tagline}</p>
+  ) : (
+    badge ?? (
+      <span className="kw-accent-soft inline-flex items-center gap-1.5 px-3 py-1 kw-btn text-[11px] font-semibold">
+        <Icon className="w-3.5 h-3.5 shrink-0" />
+        {tagline}
+      </span>
+    )
   );
   const heroTitle = (
-    <h1 className={`kw-head font-bold ${dm(d, "text-[44px] leading-[1.08]", "text-[26px] leading-[1.15]")}`}>
-      {titleText}
-    </h1>
+    <h1 className={`kw-head font-bold text-balance ${dm(d, "text-[44px] leading-[1.1]", "text-[26px] leading-[1.18]")}`}>{titleText}</h1>
   );
   const heroSub = (
-    <p className={`kw-muted leading-relaxed ${dm(d, "text-base mt-4", "text-[13px] mt-3")}`}>{subtitleText}</p>
+    <p className={`leading-relaxed ${photo ? "" : "kw-muted"} ${dm(d, "text-base mt-4 max-w-[60ch]", "text-[13px] mt-3")} ${layout === "centered" ? "mx-auto" : ""}`}>
+      {subtitleText}
+    </p>
   );
   const heroCtas = (
     <div className={`flex flex-wrap gap-2.5 ${dm(d, "mt-7", "mt-5")} ${layout === "centered" ? "justify-center" : ""}`}>
@@ -251,29 +277,59 @@ export function ShellHero({
         <MessageCircle className="w-4 h-4" />
         {ctaLabel ?? primary.label}
       </PrimaryButton>
-      <SecondaryButton d={d} onClick={secondary.onClick}>
+      <SecondaryButton d={d} solid={photo} onClick={secondary.onClick}>
         {secondary.label}
       </SecondaryButton>
     </div>
   );
+  const heroText = (
+    <div>
+      {heroBadge}
+      <div className={dm(d, "mt-5", "mt-4")}>{heroTitle}</div>
+      {heroSub}
+      {heroCtas}
+    </div>
+  );
+
+  if (photo) {
+    const wide = widgetId === "cari";
+    return (
+      <section data-kw-section={sectionId}>
+        <Photo scene={preset.heroScene} label={`Ilustrasi ${preset.short}`} className={`flex ${dm(d, "min-h-[560px]", "min-h-[420px]")}`}>
+          <div className={`kw-scrim relative w-full flex flex-col justify-end ${dm(d, "kw-scrim-side px-12 py-14 gap-9", "px-5 py-8 gap-6")}`}>
+            {widgetId && !wide ? (
+              <div className={dm(d, "grid grid-cols-[1.15fr_0.85fr] gap-12 items-end", "space-y-6")}>
+                {heroText}
+                {widgetEl(false)}
+              </div>
+            ) : (
+              <>
+                <div className={dm(d, "max-w-[620px]", "")}>{heroText}</div>
+                {widgetEl(true)}
+              </>
+            )}
+          </div>
+        </Photo>
+      </section>
+    );
+  }
 
   if (layout === "centered") {
     return (
-      <section data-kw-section={sectionId} className={`kw-grad-soft text-center ${dm(d, "px-16 py-20", "px-5 py-12")}`}>
-        <div className={dm(d, "max-w-3xl mx-auto", "")}>
-          {heroBadge}
-          <div className={dm(d, "mt-5", "mt-4")}>{heroTitle}</div>
-          {heroSub}
-          {heroCtas}
-        </div>
-        <div className={`grid gap-3 ${dm(d, "grid-cols-3 mt-12 max-w-4xl mx-auto", "grid-cols-1 mt-8")}`}>
-          {preset.items.slice(0, d ? 3 : 2).map((it) => (
-            <div key={it.name} className="kw-surface kw-card border kw-border p-4 text-left">
-              <p className="kw-accent-text text-[10px] font-bold uppercase tracking-wider">{t(it.category)}</p>
-              <p className="font-semibold text-sm mt-1">{t(it.name)}</p>
-              <p className="kw-primary-text text-sm font-bold tabular-nums mt-1">{it.price}</p>
+      <section data-kw-section={sectionId} className={`kw-hero text-center ${dm(d, "px-16 pt-16 pb-14", "px-5 py-10")}`}>
+        <div className={dm(d, "max-w-3xl mx-auto", "")}>{heroText}</div>
+        <div className={dm(d, "mt-12 max-w-4xl mx-auto", "mt-8")}>
+          {widgetEl(true) ?? (
+            <div className={`grid gap-3 ${dm(d, "grid-cols-3", "grid-cols-1")}`}>
+              {preset.items.slice(0, d ? 3 : 2).map((it) => (
+                <div key={it.name} className="kw-surface kw-card border kw-border p-4 text-left">
+                  <p className="kw-eyebrow kw-accent-text text-[10px] font-bold uppercase tracking-wider">{t(it.category)}</p>
+                  <p className="font-semibold text-sm mt-1">{t(it.name)}</p>
+                  <p className="kw-primary-text text-sm font-bold tabular-nums mt-1">{it.price}</p>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       </section>
     );
@@ -282,62 +338,76 @@ export function ShellHero({
   if (layout === "bento") {
     return (
       <section data-kw-section={sectionId} className={dm(d, "px-12 pt-10 pb-12", "px-4 pt-5 pb-8")}>
-        <div className={`grid gap-3 ${dm(d, "grid-cols-4 grid-rows-2", "grid-cols-2")}`}>
-          <div className={`kw-surface kw-card border kw-border ${dm(d, "col-span-2 row-span-2 p-9", "col-span-2 p-5")}`}>
-            {heroBadge}
-            <div className={dm(d, "mt-5", "mt-3")}>{heroTitle}</div>
-            {heroSub}
-            {heroCtas}
-          </div>
-          {preset.stats.slice(0, 2).map(([value, label]) => (
-            <div key={label} className="kw-grad kw-card p-5 flex flex-col justify-end min-h-[120px]">
-              <p className={`kw-head font-bold tabular-nums ${dm(d, "text-3xl", "text-xl")}`}>{value}</p>
-              <p className="text-xs opacity-85 mt-1">{label}</p>
-            </div>
-          ))}
-          <div className="kw-soft kw-card p-5 col-span-2">
-            <p className="kw-accent-text text-[10px] font-bold uppercase tracking-wider">{t(featured.label)}</p>
-            <div className="flex items-center justify-between gap-3 mt-1">
-              <p className="font-semibold text-sm">{t(featured.name)}</p>
-              <p className="kw-primary-text font-bold text-sm tabular-nums whitespace-nowrap">{featured.price}</p>
-            </div>
-            <p className="kw-muted text-xs mt-2 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" /> {preset.hours}
-            </p>
-          </div>
+        <div className={`grid gap-3 ${dm(d, "grid-cols-4", "grid-cols-2")}`}>
+          <div className={`kw-surface kw-card border kw-border col-span-2 ${dm(d, "row-span-2 p-9", "p-5")}`}>{heroText}</div>
+          {widgetId ? (
+            <div className={`col-span-2 ${dm(d, "row-span-2", "")}`}>{widgetEl(false)}</div>
+          ) : (
+            <>
+              {preset.stats.slice(0, 2).map(([value, label]) => (
+                <div key={label} className="kw-grad kw-card p-5 flex flex-col justify-end min-h-[120px]">
+                  <p className={`kw-head font-bold tabular-nums ${dm(d, "text-3xl", "text-xl")}`}>{value}</p>
+                  <p className="text-xs mt-1">{label}</p>
+                </div>
+              ))}
+              <Photo scene={preset.heroScene} className={`kw-card col-span-2 ${dm(d, "min-h-[180px]", "min-h-[130px]")}`} />
+            </>
+          )}
         </div>
       </section>
     );
   }
 
   return (
-    <section data-kw-section={sectionId} className={dm(d, "px-12 py-16", "px-5 py-9")}>
-      <div className={dm(d, "grid grid-cols-2 gap-12 items-center", "")}>
-        <div>
-          {heroBadge}
-          <div className={dm(d, "mt-5", "mt-4")}>{heroTitle}</div>
-          {heroSub}
-          {heroCtas}
-        </div>
-        <div className={`kw-grad kw-card relative overflow-hidden ${dm(d, "h-[340px]", "h-[200px] mt-6")}`}>
-          <Icon className={`absolute opacity-15 ${dm(d, "w-56 h-56 -right-8 -top-6", "w-36 h-36 -right-6 -top-4")}`} />
-          <div
-            className={`absolute kw-surface kw-text kw-card shadow-xl ${dm(
-              d,
-              "left-6 bottom-6 right-16 p-5",
-              "left-4 bottom-4 right-10 p-3.5"
-            )}`}
-          >
-            <p className="kw-accent-text text-[10px] font-bold uppercase tracking-wider">{t(featured.label)}</p>
-            <p className={`font-semibold ${dm(d, "text-base mt-1", "text-[13px] mt-0.5")}`}>{t(featured.name)}</p>
-            <p className={`kw-primary-text font-bold tabular-nums ${dm(d, "text-lg mt-1", "text-sm mt-0.5")}`}>
-              {featured.price}
-            </p>
-          </div>
-        </div>
+    <section data-kw-section={sectionId} className={`kw-hero ${dm(d, "px-12 py-16", "px-5 py-9")}`}>
+      <div className={dm(d, "grid grid-cols-2 gap-12 items-center", "space-y-6")}>
+        {heroText}
+        {widgetEl(false) ?? (
+          <Photo scene={preset.heroScene} label={`Ilustrasi ${preset.short}`} className={`kw-card ${dm(d, "h-[380px]", "h-[230px]")}`}>
+            <div
+              className={`absolute kw-solid kw-card border kw-border ${dm(d, "left-6 bottom-6 max-w-[300px] p-5", "left-4 bottom-4 max-w-[230px] p-3.5")}`}
+            >
+              <p className="kw-eyebrow kw-accent-text text-[10px] font-bold uppercase tracking-wider">{t(featured.label)}</p>
+              <p className={`font-semibold ${dm(d, "text-base mt-1", "text-[13px] mt-0.5")}`}>{t(featured.name)}</p>
+              <p className={`kw-primary-text font-bold tabular-nums ${dm(d, "text-lg mt-1", "text-sm mt-0.5")}`}>{featured.price}</p>
+            </div>
+          </Photo>
+        )}
       </div>
     </section>
   );
+}
+
+/** Gambar produk: ilustrasi bila tersedia, selain itu ikon bidang usaha. */
+export function ItemVisual({
+  item,
+  Icon,
+  className = "",
+  children,
+}: {
+  item: ConceptItem;
+  Icon: LucideIcon;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  if (item.scene) {
+    return (
+      <Photo scene={item.scene} label={item.name} className={className}>
+        {children}
+      </Photo>
+    );
+  }
+  return (
+    <div className={`kw-grad-soft relative flex items-center justify-center ${className}`}>
+      <Icon className="kw-primary-text w-8 h-8" />
+      {children}
+    </div>
+  );
+}
+
+/** Penanda isi contoh yang wajib diganti data asli klien. */
+export function SampleTag({ children = "Contoh Tampilan" }: { children?: React.ReactNode }) {
+  return <span className="kw-accent-soft kw-btn inline-block px-2 py-0.5 text-[10px] font-semibold">{children}</span>;
 }
 
 // ── Blok katalog (cari + kategori + grid) ────────────────────────────────────
@@ -409,10 +479,9 @@ export function CatalogBlock({
               className={`text-left flex-1 flex flex-col ${onItemClick ? "cursor-pointer" : "cursor-default"}`}
               aria-label={onItemClick ? `Lihat detail ${t(it.name)}` : undefined}
             >
-              <div className={`kw-grad-soft relative w-full flex items-center justify-center ${dm(d, "h-32", "h-20")}`}>
-                <Icon className={`kw-primary-text opacity-70 ${dm(d, "w-10 h-10", "w-7 h-7")}`} />
-                <span className="absolute top-2 left-2 kw-primary kw-btn px-2 py-0.5 text-[9px] font-bold">{t(it.label)}</span>
-              </div>
+              <ItemVisual item={it} Icon={Icon} className={`w-full ${dm(d, "h-32", "h-24")}`}>
+                <span className="absolute top-2 left-2 kw-primary kw-btn px-2 py-0.5 text-[10px] font-bold">{t(it.label)}</span>
+              </ItemVisual>
               <div className={`flex-1 flex flex-col ${dm(d, "px-4 pt-4", "px-2.5 pt-2.5")}`}>
                 <p className="kw-muted text-[10px] uppercase tracking-wider font-semibold">{t(it.category)}</p>
                 <p className={`font-semibold leading-snug mt-0.5 ${dm(d, "text-sm", "text-xs")}`}>{t(it.name)}</p>
@@ -488,13 +557,13 @@ export function StandardSection({
   titles?: SectionTitles;
   catalogItemClick?: (item: ConceptItem) => void;
 }) {
-  const { preset, ctx, t, Icon, wa } = base;
+  const { preset, ctx, t, wa } = base;
   const pad = sectionPad(d);
   const bgAlt = alt ? "kw-surface" : "";
   const card = alt ? "kw-bg" : "kw-surface";
   const title = (fallbackEyebrow: string, fallbackTitle: string) => {
-    const [eyebrow, text] = titles[id] ?? [fallbackEyebrow, fallbackTitle];
-    return <SectionTitle d={d} eyebrow={eyebrow} title={text} />;
+    const [eyebrow, text] = preset.titles[id] ?? titles[id] ?? [fallbackEyebrow, fallbackTitle];
+    return <SectionTitle d={d} eyebrow={eyebrow} title={t(text)} />;
   };
 
   switch (id) {
@@ -516,9 +585,11 @@ export function StandardSection({
       return (
         <section data-kw-section={id} className={`${pad} ${bgAlt}`}>
           <div className={dm(d, "grid grid-cols-2 gap-12 items-center", "")}>
-            <div className={`kw-grad-soft kw-card flex items-center justify-center ${dm(d, "h-72", "h-40 mb-5")}`}>
-              <Icon className={`kw-primary-text ${dm(d, "w-20 h-20", "w-12 h-12")}`} />
-            </div>
+            <Photo
+              scene={preset.gallery[1]?.scene ?? preset.heroScene}
+              label={preset.gallery[1]?.caption}
+              className={`kw-card ${dm(d, "h-80", "h-44 mb-5")}`}
+            />
             <div>
               {title("Tentang Kami", `Mengenal ${ctx.nama}`)}
               <p className={`kw-muted leading-relaxed ${dm(d, "text-[15px]", "text-[13px]")}`}>{t(preset.about)}</p>
@@ -566,8 +637,8 @@ export function StandardSection({
     case "steps":
       return (
         <section data-kw-section={id} className={`${pad} ${bgAlt}`}>
-          {title("Mudah & Cepat", "Cara Pesan dalam 3 Langkah")}
-          <ol className={`grid gap-3 ${dm(d, "grid-cols-3", "grid-cols-1")}`}>
+          {title("Mudah & Cepat", `Cara Pesan dalam ${preset.steps.length} Langkah`)}
+          <ol className={`grid gap-3 ${dm(d, preset.steps.length === 4 ? "grid-cols-4" : "grid-cols-3", "grid-cols-1")}`}>
             {preset.steps.map(([stepTitle, desc], i) => (
               <li key={stepTitle} className={`kw-card border kw-border flex gap-3 ${dm(d, "p-6 flex-col", "p-4")} ${card}`}>
                 <span className="kw-primary kw-btn w-9 h-9 shrink-0 flex items-center justify-center font-bold text-sm tabular-nums">
@@ -588,13 +659,10 @@ export function StandardSection({
         <section data-kw-section={id} className={`${pad} ${bgAlt}`}>
           {title("Dokumentasi", "Galeri Kegiatan & Proyek")}
           <div className={`grid gap-3 ${dm(d, "grid-cols-4", "grid-cols-2")}`}>
-            {preset.gallery.map((caption, i) => (
-              <figure
-                key={caption}
-                className={`kw-card overflow-hidden relative flex items-end ${i % 2 ? "kw-grad-soft" : "kw-grad"} ${dm(d, "h-44", "h-28")}`}
-              >
-                <ImageIcon className="absolute top-3 right-3 w-5 h-5 opacity-50" />
-                <figcaption className={`text-xs font-semibold p-3 ${i % 2 ? "kw-text" : ""}`}>{caption}</figcaption>
+            {preset.gallery.map((g) => (
+              <figure key={g.caption}>
+                <Photo scene={g.scene} label={g.caption} className="kw-card aspect-[4/5]" />
+                <figcaption className="text-xs font-semibold mt-2">{g.caption}</figcaption>
               </figure>
             ))}
           </div>
@@ -616,9 +684,7 @@ export function StandardSection({
           <div className={`grid gap-3 ${dm(d, "grid-cols-2", "grid-cols-1")}`}>
             {preset.testimonials.map(([name, role, quote]) => (
               <blockquote key={name} className={`kw-card border kw-border ${dm(d, "p-6", "p-4")} ${card}`}>
-                <span className="kw-accent-soft kw-btn inline-block px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                  Contoh Tampilan
-                </span>
+                <SampleTag />
                 <p className={`leading-relaxed mt-3 ${dm(d, "text-[15px]", "text-[13px]")}`}>&ldquo;{t(quote)}&rdquo;</p>
                 <footer className="mt-3 flex items-center gap-2.5">
                   <span className="kw-soft kw-primary-text w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold">
@@ -644,7 +710,7 @@ export function StandardSection({
       );
 
     case "location": {
-      const admins = base.multiAdmin ? preset.admins : [`Admin ${ctx.nama}`];
+      const admins = base.multiAdmin || preset.id === "properti" ? preset.admins : [`Admin ${ctx.nama}`];
       return (
         <section data-kw-section={id} className={`${pad} ${bgAlt}`}>
           {title("Kunjungi & Hubungi", "Lokasi & Jam Operasional")}
@@ -716,7 +782,7 @@ export function TierCards({
           } ${alt ? "kw-bg" : "kw-surface"}`}
         >
           {tierItem.highlight && (
-            <span className="kw-accent-soft kw-btn self-start px-2.5 py-0.5 text-[10px] font-bold mb-2">Paling Diminati</span>
+            <span className="kw-accent-soft kw-btn self-start px-2.5 py-0.5 text-[10px] font-bold mb-2">Populer</span>
           )}
           <p className="font-semibold">{tierItem.name}</p>
           <p className={`kw-head kw-primary-text font-bold tabular-nums mt-1 ${dm(d, "text-2xl", "text-lg")}`}>{tierItem.price}</p>
@@ -821,7 +887,7 @@ export function PageTabs<T extends string>({
           >
             {p.label}
             {variant === "underline" && isActive && (
-              <span className="absolute left-3 right-3 bottom-0 h-[3px] rounded-t-full" style={{ background: "var(--kw-p)" }} />
+              <span className="absolute left-3 right-3 bottom-0 h-[3px] rounded-t-full" style={{ background: "var(--pv-accent-ink)" }} />
             )}
           </button>
         );
@@ -886,8 +952,8 @@ export function FrameDialog({
         style={panelStyle}
         className={
           placement === "center"
-            ? `absolute left-1/2 -translate-x-1/2 kw-surface kw-text kw-card shadow-2xl kw-pop ${dm(d, "w-[520px]", "w-[calc(100%-32px)]")}`
-            : `absolute ${placement === "right" ? "right-0 kw-slide-right" : "left-0 kw-slide-left"} kw-surface kw-text shadow-2xl flex flex-col ${dm(d, "w-[380px]", "w-[86%]")}`
+            ? `absolute left-1/2 -translate-x-1/2 kw-solid kw-card shadow-2xl kw-pop ${dm(d, "w-[520px]", "w-[calc(100%-32px)]")}`
+            : `absolute ${placement === "right" ? "right-0 kw-slide-right" : "left-0 kw-slide-left"} kw-solid shadow-2xl flex flex-col ${dm(d, "w-[380px]", "w-[86%]")}`
         }
       >
         {children}

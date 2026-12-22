@@ -3,18 +3,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, EyeOff, Hand, PenLine, Sparkles, X } from "lucide-react";
 import type { SectionId } from "@/data/webConceptPresets";
+import { moduleLabel } from "@/data/webConceptShells";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ConceptActions } from "../ConceptActions";
 import type { ConceptStudio } from "../useConceptStudio";
 import { onBeforeTour } from "../onboardingStore";
 import {
-  ColorPanel,
   FontPanel,
   InfoPanel,
   LayoutPanel,
   OrderPanel,
   SectionPanel,
-  TemplatePanel,
+  SectorPanel,
+  StylePanel,
   TextPanel,
   ToolSheet,
 } from "./ContextualToolSheet";
@@ -27,14 +28,13 @@ import {
   type MobilePreviewMode,
 } from "./ScaledPreviewCanvas";
 import { SectionGridModal } from "./SectionGridModal";
-import { sectionLabel } from "./SelectableSection";
 
-type AddTab = "template" | "warna" | "font" | "section" | "info";
+type AddTab = "bidang" | "gaya" | "font" | "section" | "info";
 type Sheet = { kind: "add"; tab: AddTab } | { kind: "tool"; tool: ContextTool } | { kind: "share" } | null;
 
 const ADD_TABS: { id: AddTab; label: string }[] = [
-  { id: "template", label: "Template" },
-  { id: "warna", label: "Warna" },
+  { id: "bidang", label: "Bidang Usaha" },
+  { id: "gaya", label: "Gaya Tampilan" },
   { id: "font", label: "Font" },
   { id: "section", label: "Section" },
   { id: "info", label: "Info Bisnis" },
@@ -42,7 +42,7 @@ const ADD_TABS: { id: AddTab; label: string }[] = [
 
 const TOOL_TITLES: Record<ContextTool, string> = {
   layout: "Gaya Layout",
-  color: "Warna",
+  color: "Gaya Tampilan",
   font: "Font",
   text: "Edit Teks",
   order: "Urutan Section",
@@ -150,7 +150,7 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
 
   const hideSelected = () => {
     if (!selected) return;
-    const label = sectionLabel(state.archetypeId, selected);
+    const label = moduleLabel(state, selected);
     panelProps.onToggleSection(selected);
     setSelected(null);
     setSheet(null);
@@ -364,8 +364,8 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
       {/* Zona 3 — laci & dock bawah */}
       {!play && sheet?.kind === "add" && (
         <ToolSheet sheetKey={`add-${sheet.tab}`} title="Atur Desain" heightClass={SHEET_HEIGHT.add} tabs={addTabs} onClose={() => setSheet(null)}>
-          {sheet.tab === "template" && <TemplatePanel studio={studio} />}
-          {sheet.tab === "warna" && <ColorPanel studio={studio} />}
+          {sheet.tab === "bidang" && <SectorPanel studio={studio} />}
+          {sheet.tab === "gaya" && <StylePanel studio={studio} />}
           {sheet.tab === "font" && <FontPanel studio={studio} />}
           {sheet.tab === "section" && <SectionPanel studio={studio} />}
           {sheet.tab === "info" && <InfoPanel studio={studio} />}
@@ -378,14 +378,14 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
           title={
             <>
               {TOOL_TITLES[sheet.tool]}
-              {selected && <span className="font-sans text-xs font-medium text-[#52645E]"> · {sectionLabel(state.archetypeId, selected)}</span>}
+              {selected && <span className="font-sans text-xs font-medium text-[#52645E]"> · {moduleLabel(state, selected)}</span>}
             </>
           }
           heightClass={sheet.tool === "text" ? SHEET_HEIGHT.text : SHEET_HEIGHT.tool}
           onClose={() => setSheet(null)}
         >
           {sheet.tool === "layout" && <LayoutPanel studio={studio} selected={selected} />}
-          {sheet.tool === "color" && <ColorPanel studio={studio} />}
+          {sheet.tool === "color" && <StylePanel studio={studio} />}
           {sheet.tool === "font" && <FontPanel studio={studio} />}
           {sheet.tool === "text" && <TextPanel studio={studio} />}
           {sheet.tool === "order" && (
@@ -410,7 +410,7 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
 
       {!play && !sheet && (selected ? (
         <ContextToolbar
-          label={sectionLabel(state.archetypeId, selected)}
+          label={moduleLabel(state, selected)}
           activeTool={tool}
           onTool={(t) => setSheet({ kind: "tool", tool: t })}
           onHide={hideSelected}
@@ -418,7 +418,7 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
         />
       ) : (
         <IdleDock
-          onAdd={() => setSheet({ kind: "add", tab: "template" })}
+          onAdd={() => setSheet({ kind: "add", tab: "bidang" })}
           onGrid={() => setGridOpen(true)}
           position={Math.min(activeIndex + 1, sectionIds.length)}
           total={sectionIds.length}

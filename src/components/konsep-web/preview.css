@@ -1,0 +1,160 @@
+/*
+ * Studio Konsep Web — tampilan di dalam kanvas pratinjau.
+ * Semua aturan berada di bawah [data-pv], sehingga gaya klien tidak pernah menyentuh
+ * header, panel, toolbar, dan bottom sheet milik studio. Nilainya dari previewLook().
+ */
+
+[data-pv].kw-canvas {
+  background: var(--pv-canvas);
+  color: var(--pv-text);
+}
+[data-pv-skin="glass"].kw-canvas {
+  background-repeat: repeat-y;
+  background-size: 100% 1400px;
+}
+
+[data-pv] {
+  .kw-root {
+    color: var(--pv-text);
+    font-family: var(--pv-font-body);
+  }
+  .kw-surface { background: var(--pv-surface-fill); }
+  .kw-bg { background: var(--pv-bg-fill); }
+  /* Panel yang menumpuk di atas konten (dialog, laci, kartu di atas foto) selalu padat. */
+  .kw-solid { background: var(--pv-solid); color: var(--pv-text); }
+  .kw-invert { background: var(--pv-text); color: var(--pv-bg); }
+  .kw-border { border-color: var(--pv-border); }
+  .kw-muted { color: var(--pv-muted); }
+  .kw-text { color: var(--pv-text); }
+  .kw-primary { background: var(--pv-accent-fill); color: var(--pv-accent-fg); }
+  .kw-primary-text { color: var(--pv-accent-ink); }
+  .kw-accent-text { color: var(--pv-accent-2-ink); }
+  .kw-soft { background: color-mix(in srgb, var(--pv-accent) 10%, transparent); }
+  .kw-accent-soft { background: var(--pv-chip); color: var(--pv-accent-2-ink); }
+  .kw-outline {
+    border: var(--pv-border-width) var(--pv-border-style) color-mix(in srgb, var(--pv-accent-ink) 45%, transparent);
+    color: var(--pv-accent-ink);
+  }
+  .kw-btn { border-radius: var(--pv-radius-btn); }
+  .kw-card { border-radius: var(--pv-radius); }
+  .kw-card.kw-border {
+    border-width: var(--pv-border-width);
+    border-style: var(--pv-border-style);
+    box-shadow: var(--pv-shadow);
+  }
+  .kw-head {
+    font-family: var(--pv-font-heading);
+    letter-spacing: var(--pv-head-track);
+  }
+  .kw-ring { box-shadow: 0 0 0 2px var(--pv-accent-ink); }
+  .kw-card.kw-topline { border-top: 4px solid var(--pv-accent-2); }
+  .kw-grad { background: var(--pv-feature); color: var(--pv-feature-fg); }
+  .kw-grad-soft {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--pv-accent) 14%, var(--pv-surface)) 0%,
+      color-mix(in srgb, var(--pv-accent-2) 12%, var(--pv-surface)) 100%
+    );
+  }
+  .kw-bar { background: color-mix(in srgb, var(--pv-accent) 14%, transparent); }
+  .kw-fill { background: var(--pv-accent-fill); }
+  .kw-fill-2 { background: var(--pv-accent-2); }
+  .kw-map {
+    background-color: color-mix(in srgb, var(--pv-accent) 6%, var(--pv-surface));
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--pv-accent) 12%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--pv-accent) 12%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .kw-input {
+    background: var(--pv-surface-fill);
+    border: var(--pv-border-width) var(--pv-border-style) var(--pv-border);
+    color: var(--pv-text);
+  }
+  select.kw-input option { background: var(--pv-solid); color: var(--pv-text); }
+  .kw-input::placeholder { color: var(--pv-muted); opacity: 1; }
+  .kw-input:focus { outline: 2px solid color-mix(in srgb, var(--pv-accent) 40%, transparent); }
+  input[type="range"], input[type="checkbox"] { accent-color: var(--pv-accent-fill); }
+
+  /* Foto: teks di atasnya selalu memakai lapisan gelap. */
+  .kw-scrim { background: var(--pv-scrim); color: var(--pv-on-photo); }
+  /* Layar lebar: teks di kiri, foto tetap terang di kanan. */
+  .kw-scrim-side { background: linear-gradient(90deg, rgba(9, 11, 15, 0.8) 0%, rgba(9, 11, 15, 0.7) 58%, rgba(9, 11, 15, 0.28) 100%); }
+  .kw-photo > svg { display: block; width: 100%; height: 100%; }
+}
+
+/* Bawaan SaaS: cahaya tipis di belakang dashboard hero. */
+[data-pv="saas"][data-pv-skin="bawaan"] .kw-glow::before {
+  content: "";
+  position: absolute;
+  inset: -28px 12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pv-accent) 30%, transparent), transparent);
+  pointer-events: none;
+}
+[data-pv="saas"][data-pv-skin="bawaan"] .kw-glow > * { position: relative; }
+
+/* ── 1. Editorial Minimalist ── */
+[data-pv-skin="swiss"] {
+  .kw-photo > svg { filter: grayscale(1); transition: filter 0.45s ease; }
+  .kw-photo:hover > svg { filter: grayscale(0); }
+  .kw-outline { border-color: var(--pv-text); }
+  .kw-card.kw-topline { border-top-width: 2px; }
+}
+
+/* ── 2. Neubrutalism ── */
+[data-pv-skin="neubrutal"] {
+  button.kw-primary.kw-btn,
+  button.kw-outline.kw-btn {
+    border: 2px solid #000;
+    box-shadow: 3px 3px 0 #000;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  button.kw-solid.kw-btn { border: 2px solid #000; }
+  button.kw-outline.kw-btn { background: var(--pv-surface); }
+  button.kw-primary.kw-btn:active,
+  button.kw-outline.kw-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
+  .kw-ring { border: 2px solid #000; box-shadow: 6px 6px 0 #000; }
+  .kw-accent-soft.kw-btn { border: 1.5px solid #000; }
+  .kw-photo.kw-card { border: 2px solid #000; }
+  header.kw-border, footer.kw-border { border-width: 0 0 2px; }
+  footer.kw-border { border-width: 2px 0 0; }
+}
+
+/* ── 3. Glassmorphism ── */
+[data-pv-skin="glass"] {
+  .kw-card.kw-surface, .kw-card.kw-bg, header, .kw-input { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .kw-ring { box-shadow: 0 0 0 2px var(--pv-accent-ink), var(--pv-shadow); }
+}
+/* PDF: backdrop-filter tidak ikut tercetak; latar semi-padat sudah diatur lewat token. */
+[data-pv-skin="glass"][data-pv-print] {
+  .kw-card, header, .kw-input { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ── 4. Soft Clay ── */
+[data-pv-skin="clay"] {
+  button.kw-primary.kw-btn {
+    box-shadow: 0 10px 20px -8px rgba(190, 60, 130, 0.45), inset 0 -4px 8px rgba(80, 10, 50, 0.18), inset 0 3px 6px rgba(255, 255, 255, 0.35);
+  }
+  .kw-ring { box-shadow: 0 0 0 2px var(--pv-accent-ink), var(--pv-shadow); }
+  .kw-head { font-weight: 600; }
+}
+
+/* ── 5. Noir Luxury ── */
+[data-pv-skin="noir"] {
+  .kw-eyebrow, .uppercase { text-transform: uppercase; letter-spacing: 0.15em; }
+  .kw-head { font-weight: 600; }
+  .kw-grad { border-block: 0.5px solid var(--pv-accent); }
+  .kw-grad-soft { background: var(--pv-surface); }
+}
+
+/* ── 6. Retro Terminal ── */
+[data-pv-skin="terminal"] {
+  .kw-eyebrow { font-family: var(--pv-font-heading); text-transform: none; letter-spacing: 0; }
+  .kw-eyebrow::before { content: "// "; }
+  h1.kw-head::before { content: ">_ "; color: var(--pv-accent-ink); }
+  .kw-root { counter-reset: pv-sec; }
+  [data-kw-section] h2.kw-head { counter-increment: pv-sec; }
+  [data-kw-section] h2.kw-head::before { content: "[" counter(pv-sec, decimal-leading-zero) "] "; color: var(--pv-accent-2-ink); }
+  .kw-grad { border-block: 1px dashed var(--pv-border); }
+}

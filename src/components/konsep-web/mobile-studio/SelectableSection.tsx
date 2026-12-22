@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { getSectionModule, type ArchetypeId, type SectionId } from "@/data/webConceptPresets";
-import { shellSectionLabel } from "@/data/webConceptShells";
+import type { SectionId } from "@/data/webConceptPresets";
+import { moduleLabel, type ModuleScope } from "@/data/webConceptShells";
 
 /** Posisi satu seksi di kanvas (piksel layar, sudah terskala). */
 export interface SectionRect {
@@ -14,10 +14,6 @@ export interface SectionRect {
   height: number;
   /** Relatif terhadap konten gulir kanvas. */
   docTop: number;
-}
-
-export function sectionLabel(archetypeId: ArchetypeId, id: SectionId): string {
-  return shellSectionLabel(archetypeId, id, getSectionModule(id).label);
 }
 
 const HANDLE = "absolute w-2 h-2 rounded-[2px] bg-white border-2 border-[#0F4C3A] shadow-sm";
@@ -48,11 +44,11 @@ export function SelectableSection({ rect, boxWidth }: { rect: SectionRect; boxWi
 /** Label nama seksi di sudut kiri atas setiap seksi (opsi "Tampilkan Label Section"). */
 export function SectionLabels({
   rects,
-  archetypeId,
+  scope,
   selected,
 }: {
   rects: SectionRect[];
-  archetypeId: ArchetypeId;
+  scope: ModuleScope;
   selected: SectionId | null;
 }) {
   return (
@@ -66,7 +62,7 @@ export function SectionLabels({
           }`}
           style={{ top: r.top, left: Math.max(0, r.left) }}
         >
-          {i + 1}. {sectionLabel(archetypeId, r.id)}
+          {i + 1}. {moduleLabel(scope, r.id)}
         </span>
       ))}
     </>

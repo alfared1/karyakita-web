@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
+import "./preview.css";
 import { ConceptActions } from "./ConceptActions";
 import { ConfiguratorPanel, type ConfigStep } from "./ConfiguratorPanel";
 import { PreviewCanvas, type PreviewDevice } from "./PreviewCanvas";

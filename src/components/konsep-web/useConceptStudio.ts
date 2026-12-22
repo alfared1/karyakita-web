@@ -2,21 +2,24 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ALL_SECTION_IDS,
+  DEFAULT_PRESET_ID,
   getPreset,
   type AddonId,
   type ArchetypeId,
   type HeadingFont,
   type HeroLayout,
   type SectionId,
-  type ThemeId,
 } from "@/data/webConceptPresets";
 import {
-  SHELL_MODULE_IDS,
+  availableSectionIds,
   defaultAppModules,
-  defaultSectionIds,
+  defaultSections,
+  usesSectorFlow,
   type AppModuleId,
 } from "@/data/webConceptShells";
+import { DEFAULT_STYLE_ID, type StyleId } from "@/data/webConceptStyles";
+import { loadGoogleFont } from "@/lib/googleFonts";
+import { activeFonts } from "@/lib/web-concept/previewTokens";
 import {
   calculateWebRecommendation,
   type ConceptReference,
@@ -25,7 +28,6 @@ import {
 import type { ConfiguratorPanelProps } from "./ConfiguratorPanel";
 import type { PreviewView } from "./PreviewCanvas";
 
-export const DEFAULT_PRESET_ID = "kuliner";
 /** Batas langkah Undo / Redo. */
 const HISTORY_LIMIT = 30;
 /** Ketikan beruntun pada kolom yang sama dalam jeda ini dihitung satu langkah. */
@@ -40,11 +42,6 @@ export type ConceptTextField =
   | "heroTitle"
   | "heroSubtitle"
   | "ctaLabel";
-
-function sectionsFor(archetypeId: ArchetypeId, order: SectionId[] = ALL_SECTION_IDS) {
-  const defaults = defaultSectionIds(archetypeId);
-  return order.map((id) => ({ id, enabled: defaults.includes(id) }));
-}
 
 /** Tukar posisi dengan tetangga terdekat yang terlihat (modul yang tersedia untuk tipe ini). */
 function moveAmong<T extends { id: string }>(list: T[], id: string, direction: -1 | 1, visible: (id: string) => boolean): T[] {
@@ -68,14 +65,14 @@ export function initialConceptState(presetId: string = DEFAULT_PRESET_ID): WebCo
     city: "",
     waNumber: "",
     archetypeId: preset.archetype,
-    themeId: preset.theme,
+    styleId: DEFAULT_STYLE_ID,
     customColor: null,
-    heroLayout: "split",
+    heroLayout: preset.hero,
     headingFont: null,
     heroTitle: "",
     heroSubtitle: "",
     ctaLabel: "",
-    sections: sectionsFor(preset.archetype),
+    sections: defaultSections({ archetypeId: preset.archetype, presetId: preset.id }),
     addons: [],
     appModules: defaultAppModules(),
     references: [{ url: "", note: "" }],
@@ -107,11 +104,21 @@ export function useConceptStudio() {
     lastAt: 0,
   }));
   const [view, setView] = useState<PreviewView>("website");
+  /** Bidang baru saja diganti sementara klien sudah mengetik teks hero. */
+  const [sectorNotice, setSectorNotice] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const logoRef = useRef<string | null>(null);
 
   const state = history.present;
   const rec = useMemo(() => calculateWebRecommendation(state), [state]);
+
+  // Font khusus dimuat hanya saat bidang / gaya yang memakainya dipilih.
+  const fonts = activeFonts(state).join("|");
+  useEffect(() => {
+    activeFonts(state).forEach((family) => void loadGoogleFont(family));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fonts]);
+
   const dashboardAvailable =
     state.archetypeId === "webapp" ||
     state.archetypeId === "enterprise" ||
@@ -190,28 +197,43 @@ export function useConceptStudio() {
     [replaceLogo]
   );
 
+  /** Lapisan 1: struktur & teks contoh berganti; semua teks ketikan klien, logo, dan gaya tampilan tetap. */
   const onPresetChange = (id: string) => {
+    if (id === state.presetId) return;
     const preset = getPreset(id);
     commit((s) => ({
       ...s,
       presetId: preset.id,
       archetypeId: preset.archetype,
-      themeId: preset.theme,
+      heroLayout: preset.hero,
       customColor: null,
-      sections: sectionsFor(preset.archetype, s.sections.map((x) => x.id)),
+      sections: defaultSections({ archetypeId: preset.archetype, presetId: preset.id }),
     }));
+    setSectorNotice(Boolean(state.heroTitle.trim() || state.heroSubtitle.trim() || state.ctaLabel.trim() || state.tagline.trim()));
     setView("website");
   };
 
+  const restoreSampleText = () => {
+    commit((s) => ({ ...s, heroTitle: "", heroSubtitle: "", ctaLabel: "", tagline: "" }));
+    setSectorNotice(false);
+  };
+
   const onArchetypeChange = (id: ArchetypeId) => {
-    commit((s) => (s.archetypeId === id ? s : { ...s, archetypeId: id, sections: sectionsFor(id, s.sections.map((x) => x.id)) }));
+    commit((s) => {
+      if (s.archetypeId === id) return s;
+      // Landing, Company, dan Portal berbagi struktur seksi, jadi susunan klien dipertahankan.
+      const keep = usesSectorFlow(id) && usesSectorFlow(s.archetypeId);
+      return { ...s, archetypeId: id, sections: keep ? s.sections : defaultSections({ archetypeId: id, presetId: s.presetId }) };
+    });
     setView("website");
   };
 
   const onFieldChange = (field: ConceptTextField, value: string) =>
     commit((s) => (s[field] === value ? s : { ...s, [field]: value }), `field:${field}`);
 
-  const onThemeChange = (id: ThemeId) => commit((s) => ({ ...s, themeId: id, customColor: null }));
+  /** Lapisan 2: hanya token tampilan yang berganti; teks dan susunan seksi tidak disentuh. */
+  const onStyleChange = (id: StyleId) =>
+    commit((s) => (s.styleId === id ? s : { ...s, styleId: id, customColor: null, headingFont: null }));
   const onCustomColorChange = (hex: string | null) => commit((s) => ({ ...s, customColor: hex }), "customColor");
   const onHeroChange = (layout: HeroLayout) => commit((s) => (s.heroLayout === layout ? s : { ...s, heroLayout: layout }));
   const onHeadingFontChange = (font: HeadingFont | null) =>
@@ -235,13 +257,13 @@ export function useConceptStudio() {
           appModules: action === "all" ? s.appModules.map((m) => ({ ...m, enabled: true })) : defaultAppModules(),
         };
       }
-      const available = SHELL_MODULE_IDS[s.archetypeId];
+      const available = availableSectionIds(s);
       return {
         ...s,
         sections:
           action === "all"
             ? s.sections.map((x) => (available.includes(x.id) ? { ...x, enabled: true } : x))
-            : sectionsFor(s.archetypeId),
+            : defaultSections(s),
       };
     });
 
@@ -258,7 +280,7 @@ export function useConceptStudio() {
 
   const onMoveSection = (id: SectionId, direction: -1 | 1) =>
     commit((s) => {
-      const available = SHELL_MODULE_IDS[s.archetypeId];
+      const available = availableSectionIds(s);
       const sections = moveAmong(s.sections, id, direction, (x) => available.includes(x as SectionId));
       return sections === s.sections ? s : { ...s, sections };
     });
@@ -273,6 +295,7 @@ export function useConceptStudio() {
   const reset = () => {
     commit((s) => initialConceptState(s.presetId));
     replaceLogo(null);
+    setSectorNotice(false);
     setView("website");
   };
 
@@ -283,7 +306,7 @@ export function useConceptStudio() {
     onPresetChange,
     onFieldChange,
     onArchetypeChange,
-    onThemeChange,
+    onStyleChange,
     onCustomColorChange,
     onHeroChange,
     onToggleSection,
@@ -296,6 +319,16 @@ export function useConceptStudio() {
     onNotesChange,
     logoUrl,
     onLogoChange,
+    sectorNotice: sectorNotice
+      ? {
+          onUseSample: restoreSampleText,
+          onUndo: () => {
+            undo();
+            setSectorNotice(false);
+          },
+          onDismiss: () => setSectorNotice(false),
+        }
+      : null,
   };
 
   return {

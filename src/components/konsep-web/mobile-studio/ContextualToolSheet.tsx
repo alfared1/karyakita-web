@@ -1,26 +1,23 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, ImagePlus, Palette, Search, X } from "lucide-react";
+import React, { useId, useRef } from "react";
+import { ArrowDown, ArrowUp, Check, ImagePlus } from "lucide-react";
 import {
   CUSTOM_PRESET_ID,
-  PRESET_GROUPS,
   archetypes,
-  conceptPresets,
+  fillText,
   getPreset,
-  getTheme,
   headingFonts,
   heroLayouts,
-  visualThemes,
   type SectionId,
 } from "@/data/webConceptPresets";
+import { moduleLabel } from "@/data/webConceptShells";
+import { activeTokens } from "@/lib/web-concept/previewTokens";
 import { previewContext } from "../shells/previewKit";
-import { fillText } from "@/data/webConceptPresets";
 import { ConceptNotesField, ReferencesField } from "../ConceptExtras";
 import { AddonsList, AppModulesList, WebsiteModulesList } from "../ConfiguratorPanel";
-import { FALLBACK_ICON, PRESET_ICONS } from "../shared";
+import { CustomColorField, SectorNotice, SectorPicker, StylePicker } from "../PresetPickers";
 import type { ConceptStudio } from "../useConceptStudio";
-import { sectionLabel } from "./SelectableSection";
 
 // ── Kerangka laci bawah (non-blocking: tanpa latar gelap) ───────────────────
 
@@ -60,7 +57,7 @@ export function ToolSheet({
         </div>
         {tabs}
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain soft-scroll px-4 pt-2 pb-[calc(14px+env(safe-area-inset-bottom))]">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain soft-scroll px-4 pt-2 pb-[calc(14px+env(safe-area-inset-bottom))] md:pb-24">
         {children}
       </div>
     </section>
@@ -87,83 +84,14 @@ function Chip({ active, onClick, children, ariaLabel }: { active: boolean; onCli
   );
 }
 
-// ── Template: bidang usaha + tipe website ───────────────────────────────────
+// ── Lapisan 1: Bidang Usaha (+ tipe website) ────────────────────────────────
 
-export function TemplatePanel({ studio }: { studio: ConceptStudio }) {
+export function SectorPanel({ studio }: { studio: ConceptStudio }) {
   const { state, panelProps } = studio;
-  const [search, setSearch] = useState("");
-  const q = search.trim().toLowerCase();
-  const matches = conceptPresets.filter(
-    (p) => !q || `${p.label} ${p.keywords}`.toLowerCase().includes(q) || p.id === CUSTOM_PRESET_ID
-  );
   return (
     <div className="space-y-4">
-      <div>
-        <p className={GROUP}>Tipe Website</p>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
-          {archetypes.map((a) => (
-            <Chip key={a.id} active={a.id === state.archetypeId} onClick={() => panelProps.onArchetypeChange(a.id)}>
-              {a.name}
-            </Chip>
-          ))}
-        </div>
-      </div>
-      <div>
-        <p className={GROUP}>Bidang Usaha / Organisasi</p>
-        <label className="flex items-center gap-2 min-h-[42px] rounded-xl bg-[#F8FAF9] border border-[#E2EAE6] px-3 mb-2.5">
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari bidang, mis. klinik, sekolah…"
-            aria-label="Cari bidang usaha"
-            className="bg-transparent outline-none text-[16px] w-full min-w-0"
-          />
-          {search && (
-            <button type="button" aria-label="Hapus pencarian" onClick={() => setSearch("")} className="cursor-pointer">
-              <X className="w-4 h-4 text-slate-400" />
-            </button>
-          )}
-        </label>
-        <div className="space-y-3">
-          {PRESET_GROUPS.map((group) => {
-            const items = matches.filter((p) => p.group === group.id);
-            if (!items.length) return null;
-            return (
-              <div key={group.id}>
-                <p className="text-[10px] font-semibold text-[#52645E] mb-1.5">{group.label}</p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {items.map((p) => {
-                    const Icon = PRESET_ICONS[p.icon] ?? FALLBACK_ICON;
-                    const active = p.id === state.presetId;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        aria-pressed={active}
-                        title={p.label}
-                        onClick={() => panelProps.onPresetChange(p.id)}
-                        className={`flex flex-col items-center justify-center gap-1 text-center min-h-[72px] px-1.5 py-2 rounded-xl border transition-all apple-press cursor-pointer ${
-                          active ? "border-[#0F4C3A] bg-[#0F4C3A]/[0.06] ring-1 ring-[#0F4C3A]/25" : "border-[#E2EAE6] bg-white"
-                        }`}
-                      >
-                        <span
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                            active ? "bg-[#0F4C3A] text-white" : "bg-[#0F4C3A]/[0.07] text-[#0F4C3A]"
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </span>
-                        <span className="text-[10.5px] font-semibold leading-tight text-[#1D1D1F] line-clamp-2">{p.short}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {panelProps.sectorNotice && <SectorNotice {...panelProps.sectorNotice} />}
+      <SectorPicker state={state} onPresetChange={panelProps.onPresetChange} />
       {state.presetId === CUSTOM_PRESET_ID && (
         <label className="block">
           <span className="block text-xs font-semibold text-[#1D1D1F] mb-1.5">Nama bidang usaha Anda</span>
@@ -176,67 +104,28 @@ export function TemplatePanel({ studio }: { studio: ConceptStudio }) {
           />
         </label>
       )}
+      <div>
+        <p className={GROUP}>Tipe Website</p>
+        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
+          {archetypes.map((a) => (
+            <Chip key={a.id} active={a.id === state.archetypeId} onClick={() => panelProps.onArchetypeChange(a.id)}>
+              {a.name}
+            </Chip>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-// ── Warna ───────────────────────────────────────────────────────────────────
+// ── Lapisan 2: Gaya Tampilan (+ warna kustom) ───────────────────────────────
 
-export function ColorPanel({ studio }: { studio: ConceptStudio }) {
+export function StylePanel({ studio }: { studio: ConceptStudio }) {
   const { state, panelProps } = studio;
-  const uid = useId();
-  const activeTheme = getTheme(state.themeId);
   return (
     <div className="space-y-3">
-      <p className={GROUP}>Tema & Palet Warna</p>
-      <div className="grid grid-cols-2 gap-1.5">
-        {visualThemes.map((th) => {
-          const active = th.id === state.themeId && !state.customColor;
-          return (
-            <button
-              key={th.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => panelProps.onThemeChange(th.id)}
-              className={`text-left rounded-xl border p-2 transition-all apple-press cursor-pointer ${
-                active ? "border-[#0F4C3A] ring-1 ring-[#0F4C3A]/25 bg-white" : "border-[#E2EAE6] bg-white"
-              }`}
-            >
-              <span className="flex h-6 rounded-md overflow-hidden border border-black/5" aria-hidden="true">
-                <span className="w-1/2" style={{ background: th.bg }} />
-                <span className="w-1/4" style={{ background: th.primary }} />
-                <span className="w-1/4" style={{ background: th.accent }} />
-              </span>
-              <span className="block text-[11px] font-semibold text-[#1D1D1F] mt-1.5 leading-snug line-clamp-1">{th.name}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-[#F8FAF9] border border-[#E2EAE6] px-3 py-2">
-        <label htmlFor={`${uid}-color`} className="flex items-center gap-2 min-w-0 cursor-pointer">
-          <Palette className="w-4 h-4 text-[#0F4C3A] shrink-0" />
-          <span className="text-xs font-semibold text-[#1D1D1F]">Warna utama kustom</span>
-        </label>
-        <span className="flex items-center gap-2 shrink-0">
-          {state.customColor && (
-            <button
-              type="button"
-              onClick={() => panelProps.onCustomColorChange(null)}
-              className="text-[11px] font-semibold text-[#52645E] cursor-pointer"
-            >
-              Pakai warna tema
-            </button>
-          )}
-          <input
-            id={`${uid}-color`}
-            type="color"
-            value={state.customColor ?? activeTheme.primary}
-            onChange={(e) => panelProps.onCustomColorChange(e.target.value)}
-            aria-label="Pilih warna utama kustom"
-            className="w-10 h-10 rounded-lg border border-[#E2EAE6] bg-white p-0.5 cursor-pointer"
-          />
-        </span>
-      </div>
+      <StylePicker state={state} onStyleChange={panelProps.onStyleChange} />
+      <CustomColorField state={state} onChange={panelProps.onCustomColorChange} />
     </div>
   );
 }
@@ -251,10 +140,9 @@ const FONT_FAMILY: Record<string, string> = {
 
 export function FontPanel({ studio }: { studio: ConceptStudio }) {
   const { state, onHeadingFontChange } = studio;
-  const themeFont = getTheme(state.themeId).font;
-  const themeFontLabel = headingFonts.find((f) => f.id === themeFont)!.label;
+  const styleFont = activeTokens(state).fontHeading;
   const options = [
-    { id: null, label: `Ikuti Tema`, hint: `Saat ini: ${themeFontLabel}`, family: FONT_FAMILY[themeFont] },
+    { id: null, label: "Ikuti Gaya", hint: styleFont, family: styleFont === "Inter" ? FONT_FAMILY.netral : `'${styleFont}', var(--font-display)` },
     ...headingFonts.map((f) => ({ id: f.id, label: f.label, hint: f.hint, family: FONT_FAMILY[f.id] })),
   ];
   return (
@@ -265,7 +153,7 @@ export function FontPanel({ studio }: { studio: ConceptStudio }) {
           const active = state.headingFont === o.id;
           return (
             <button
-              key={o.id ?? "tema"}
+              key={o.id ?? "gaya"}
               type="button"
               aria-pressed={active}
               onClick={() => onHeadingFontChange(o.id)}
@@ -415,7 +303,7 @@ export function LayoutPanel({ studio, selected }: { studio: ConceptStudio; selec
       {heroAvailable && (
         <div>
           <p className={GROUP}>Gaya Hero {selected !== "hero" && <span className="normal-case font-medium tracking-normal">· bagian paling atas</span>}</p>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {heroLayouts.map((h) => {
               const active = h.id === state.heroLayout;
               return (
@@ -484,6 +372,12 @@ function HeroThumb({ layout, active }: { layout: string; active: boolean }) {
         <span className="flex h-full flex-col items-center justify-center gap-1">
           <span className={`h-1.5 w-3/5 rounded ${bar}`} />
           <span className={`h-1 w-2/5 rounded ${soft}`} />
+          <span className={`h-1.5 w-1/4 rounded-full ${bar}`} />
+        </span>
+      )}
+      {layout === "photo" && (
+        <span className={`flex h-full flex-col justify-end gap-1 rounded p-1 ${soft}`}>
+          <span className={`h-1.5 w-3/5 rounded ${bar}`} />
           <span className={`h-1.5 w-1/4 rounded-full ${bar}`} />
         </span>
       )}
@@ -573,7 +467,7 @@ export function OrderPanel({
       {selected && (
         <div className="flex items-center gap-2">
           <p className="flex-1 min-w-0 text-xs text-[#52645E]">
-            <span className="font-semibold text-[#1D1D1F]">{sectionLabel(state.archetypeId, selected)}</span>
+            <span className="font-semibold text-[#1D1D1F]">{moduleLabel(state, selected)}</span>
             <span className="tabular-nums"> · posisi {index + 1} dari {sectionIds.length}</span>
           </p>
           <button
@@ -607,7 +501,7 @@ export function OrderPanel({
               }`}
             >
               <span className="w-5 text-center tabular-nums text-[#52645E]">{i + 1}</span>
-              <span className="truncate">{sectionLabel(state.archetypeId, id)}</span>
+              <span className="truncate">{moduleLabel(state, id)}</span>
             </button>
           </li>
         ))}

@@ -13,8 +13,6 @@ import {
   conceptAddons,
   getArchetype,
   getPreset,
-  getSectionModule,
-  getTheme,
   headingFonts,
   heroLayouts,
   type AddonId,
@@ -22,17 +20,19 @@ import {
   type HeadingFont,
   type HeroLayout,
   type SectionId,
-  type ThemeId,
 } from "@/data/webConceptPresets";
 import {
-  SHELL_MODULE_IDS,
   activeAppModules,
+  availableSectionIds,
   getAppModule,
-  shellSectionLabel,
+  moduleLabel,
   type AppModuleState,
 } from "@/data/webConceptShells";
+import type { StyleId } from "@/data/webConceptStyles";
+import { styleLabel } from "./previewTokens";
 
 export interface WebConceptState {
+  /** Lapisan 1: Bidang Usaha. */
   presetId: string;
   /** Nama bidang yang diketik klien untuk preset kustom. */
   customField: string;
@@ -41,10 +41,11 @@ export interface WebConceptState {
   city: string;
   waNumber: string;
   archetypeId: ArchetypeId;
-  themeId: ThemeId;
+  /** Lapisan 2: Gaya Tampilan. */
+  styleId: StyleId;
   customColor: string | null;
   heroLayout: HeroLayout;
-  /** Gaya huruf judul pilihan klien; null = ikuti tema. */
+  /** Gaya huruf judul pilihan klien; null = ikuti gaya tampilan. */
   headingFont: HeadingFont | null;
   /** Teks hero kustom; kosong = teks contoh sesuai bidang. */
   heroTitle: string;
@@ -103,7 +104,7 @@ export function filledReferences(state: WebConceptState): ConceptReference[] {
 
 /** Modul yang aktif untuk tipe website saat ini (sesuai urutan). */
 export function activeSectionIds(state: WebConceptState): SectionId[] {
-  const available = SHELL_MODULE_IDS[state.archetypeId];
+  const available = availableSectionIds(state);
   return state.sections.filter((s) => s.enabled && available.includes(s.id)).map((s) => s.id);
 }
 
@@ -251,7 +252,7 @@ export function conceptModuleList(state: WebConceptState): string[] {
   if (state.archetypeId === "webapp") {
     return activeAppModules(state.appModules).map((id) => getAppModule(id).label);
   }
-  return activeSectionIds(state).map((id) => shellSectionLabel(state.archetypeId, id, getSectionModule(id).label));
+  return activeSectionIds(state).map((id) => moduleLabel(state, id));
 }
 
 /** Batas aman ringkasan yang dikirim lewat tautan (WhatsApp & /kontak). */
@@ -267,7 +268,6 @@ export function buildConceptBrief(
   { maxLength }: { maxLength?: number } = {}
 ): string {
   const preset = getPreset(state.presetId);
-  const theme = getTheme(state.themeId);
   const hero = heroLayouts.find((h) => h.id === state.heroLayout)!;
   const sectionList = conceptModuleList(state);
   const isApp = state.archetypeId === "webapp";
@@ -282,11 +282,12 @@ export function buildConceptBrief(
 
   const lines = [
     `KONSEP WEBSITE: ${state.businessName.trim() || preset.sampleName}`,
-    `Bidang: ${conceptFieldLabel(state)}`,
+    `Bidang Usaha: ${conceptFieldLabel(state)}`,
+    `Gaya Tampilan: ${styleLabel(state)}`,
     `Kota/Wilayah: ${state.city.trim() || "-"}`,
     state.tagline.trim() ? `Tagline: ${state.tagline.trim()}` : null,
     `Tipe Website: ${getArchetype(state.archetypeId).name}`,
-    `Tema Warna: ${theme.name}${state.customColor ? ` (warna utama ${state.customColor.toUpperCase()})` : ""}`,
+    state.customColor ? `Warna Utama Kustom: ${state.customColor.toUpperCase()}` : null,
     state.headingFont ? `Gaya Huruf Judul: ${headingFonts.find((f) => f.id === state.headingFont)!.label}` : null,
     usesHero ? `Gaya Hero: ${hero.label}` : null,
     usesHero && state.heroTitle.trim() ? `Judul Hero: ${state.heroTitle.trim()}` : null,

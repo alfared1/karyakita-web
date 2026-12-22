@@ -8,7 +8,7 @@ export type ContextTool = "layout" | "color" | "font" | "text" | "order";
 
 export const CONTEXT_TOOLS: { id: ContextTool | "hide"; label: string; Icon: typeof Palette }[] = [
   { id: "layout", label: "Gaya Layout", Icon: LayoutTemplate },
-  { id: "color", label: "Warna", Icon: Palette },
+  { id: "color", label: "Gaya", Icon: Palette },
   { id: "font", label: "Font", Icon: Type },
   { id: "text", label: "Edit Teks", Icon: PenLine },
   { id: "order", label: "Urutan", Icon: ArrowUpDown },

@@ -4,7 +4,7 @@
 import type { jsPDF as JsPDF } from "jspdf";
 import { OFFICIAL_WA } from "@/config/contacts";
 import { OFFICIAL_BANK } from "@/config/official-payment";
-import { conceptAddons, getArchetype, getTheme, toDomainSlug } from "@/data/webConceptPresets";
+import { conceptAddons, getArchetype, getPreset, headingFonts, toDomainSlug } from "@/data/webConceptPresets";
 import {
   conceptFieldLabel,
   conceptModuleList,
@@ -13,7 +13,7 @@ import {
   type WebConceptState,
   type WebRecommendation,
 } from "@/lib/web-concept/recommendation";
-import { getPreset } from "@/data/webConceptPresets";
+import { activeTokens, previewLook, styleLabel } from "@/lib/web-concept/previewTokens";
 import { formatRupiah } from "@/data/pricing";
 
 export interface PreviewImage {
@@ -28,9 +28,12 @@ export interface ConceptPdfData {
   city: string;
   tagline: string;
   archetypeName: string;
-  themeName: string;
-  primaryHex: string;
-  accentHex: string;
+  /** Lapisan 2: nama gaya, warna dasar, dan font yang dipakai prototype. */
+  styleName: string;
+  swatches: [string, string][];
+  fontNames: string;
+  /** Warna latar prototype, untuk mengisi tepi gambar pratinjau. */
+  previewBg: string;
   packageName: string;
   priceLabel: string;
   priceNote: string | null;
@@ -88,7 +91,9 @@ export function buildConceptPdfData(
   createdAt = new Date()
 ): ConceptPdfData {
   const preset = getPreset(state.presetId);
-  const theme = getTheme(state.themeId);
+  const tokens = activeTokens(state);
+  const headingOverride = headingFonts.find((f) => f.id === state.headingFont);
+  const headName = headingOverride ? `Judul ${headingOverride.label}` : tokens.fontHeading;
   const businessName = state.businessName.trim() || preset.sampleName;
   const slug = toDomainSlug(businessName);
   const quote = rec.quote;
@@ -98,9 +103,14 @@ export function buildConceptPdfData(
     city: state.city.trim(),
     tagline: state.tagline.trim(),
     archetypeName: getArchetype(state.archetypeId).name,
-    themeName: theme.name,
-    primaryHex: (state.customColor ?? theme.primary).toUpperCase(),
-    accentHex: theme.accent.toUpperCase(),
+    styleName: styleLabel(state),
+    swatches: [
+      ["Latar", tokens.bg.toUpperCase()],
+      ["Teks", tokens.text.toUpperCase()],
+      ["Aksen", tokens.accent.toUpperCase()],
+    ],
+    fontNames: headName === tokens.fontBody ? headName : `${headName} + ${tokens.fontBody}`,
+    previewBg: previewLook(state, { print: true }).bg,
     packageName: rec.packageName,
     priceLabel: rec.priceLabel,
     priceNote:
@@ -155,10 +165,12 @@ function formatDateId(d: Date): string {
   return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(d);
 }
 
-/** Potong bagian atas gambar setinggi `maxRatio` × lebar (piksel asli), tanpa mengubah rasio aspek. */
-async function cropTop(img: PreviewImage, maxRatio: number): Promise<PreviewImage> {
-  const maxH = Math.floor(img.width * maxRatio);
-  if (img.height <= maxH) return img;
+/** Radius bingkai pratinjau (mm). */
+const FRAME_RADIUS = 3;
+
+/** Potong bagian atas gambar setinggi `maxRatio` × lebar (piksel asli), tanpa mengubah rasio aspek; sudut bawah dibulatkan. */
+async function cropTop(img: PreviewImage, maxRatio: number, fill: string): Promise<PreviewImage> {
+  const maxH = Math.min(img.height, Math.floor(img.width * maxRatio));
   const el = new Image();
   el.src = img.dataUrl;
   await el.decode();
@@ -167,7 +179,14 @@ async function cropTop(img: PreviewImage, maxRatio: number): Promise<PreviewImag
   canvas.height = maxH;
   const ctx = canvas.getContext("2d");
   if (!ctx) return img;
+  // Sudut bawah dibulatkan mengikuti bingkai agar latar gelap tidak menyembul.
   ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const r = (img.width * FRAME_RADIUS) / CW;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, canvas.width, canvas.height, [0, 0, r, r]);
+  ctx.clip();
+  ctx.fillStyle = fill;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(el, 0, 0, img.width, maxH, 0, 0, img.width, maxH);
   return { dataUrl: canvas.toDataURL("image/jpeg", 0.92), width: img.width, height: maxH };
@@ -286,22 +305,25 @@ export async function buildConceptPdf(JsPdfCtor: PdfCtor, data: ConceptPdfData):
     }
   };
 
-  card(0, 0, "Bidang Industri", (x, top) => cardValue(x, top, data.fieldLabel, data.city ? `Wilayah: ${data.city}` : undefined));
+  card(0, 0, "Bidang Usaha", (x, top) => cardValue(x, top, data.fieldLabel, data.city ? `Wilayah: ${data.city}` : undefined));
   card(1, 0, "Tipe Arsitektur Website", (x, top) => cardValue(x, top, data.archetypeName));
-  card(0, 1, "Tema & Palet Warna", (x, top) => {
-    font(11.5, "bold", C.ink);
-    doc.text(wrap(data.themeName, cardW - 10).slice(0, 1), x, top);
-    const sw = (sx: number, hex: string, label: string) => {
+  card(0, 1, "Gaya Tampilan", (x, top) => {
+    font(10.5, "bold", C.ink);
+    const lines = wrap(data.styleName, cardW - 10).slice(0, 2);
+    doc.text(lines, x, top);
+    const sy = top + (lines.length - 1) * lineH(10.5, 1.15) + 2.6;
+    data.swatches.forEach(([label, hex], i) => {
+      const sx = x + i * 25;
       doc.setFillColor(hex);
       doc.setDrawColor(C.line);
-      doc.roundedRect(sx, top + 4, 14, 7.5, 1.5, 1.5, "FD");
-      font(7, "normal", C.muted);
-      doc.text(label, sx + 16.5, top + 7.1);
-      font(8, "bold", C.ink);
-      doc.text(hex, sx + 16.5, top + 10.9);
-    };
-    sw(x, data.primaryHex, "Warna utama");
-    sw(x + 38, data.accentHex, "Warna aksen");
+      doc.roundedRect(sx, sy, 6, 6, 1.2, 1.2, "FD");
+      font(6.5, "normal", C.muted);
+      doc.text(label, sx + 7.4, sy + 2.3);
+      font(7, "bold", C.ink);
+      doc.text(hex, sx + 7.4, sy + 5.3);
+    });
+    font(7.5, "normal", C.muted);
+    doc.text(pdfSafe(`Font: ${data.fontNames}`), x, sy + 9.6);
   });
   card(1, 1, "Estimasi Paket WebTech Cocok", (x, top) => {
     font(10.5, "bold", C.ink);
@@ -358,7 +380,7 @@ export async function buildConceptPdf(JsPdfCtor: PdfCtor, data: ConceptPdfData):
   eyebrow("Gambaran Visual Desain (Simulasi Awal)");
   heading("Prototype hasil rakitan Anda", 16);
   paragraph(
-    "Pratinjau ini mencerminkan tema warna, struktur halaman, dan modul yang Anda pilih di Studio Konsep Web KaryaKita.",
+    `Bidang Usaha: ${data.fieldLabel}. Gaya Tampilan: ${data.styleName}. Struktur halaman dan modul mengikuti pilihan Anda di Studio Konsep Web KaryaKita.`,
     9.5
   );
   y += 4;
@@ -385,7 +407,7 @@ export async function buildConceptPdf(JsPdfCtor: PdfCtor, data: ConceptPdfData):
   let frameBottom: number;
   const imgTop = frameTop + barH;
   if (data.preview) {
-    const img = await cropTop(data.preview, maxImgH / CW);
+    const img = await cropTop(data.preview, maxImgH / CW, data.previewBg);
     const imgH = (CW * img.height) / img.width;
     const format = img.dataUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG";
     doc.addImage(img.dataUrl, format, M, imgTop, CW, imgH, undefined, "FAST");
@@ -407,7 +429,7 @@ export async function buildConceptPdf(JsPdfCtor: PdfCtor, data: ConceptPdfData):
   }
   doc.setDrawColor(C.line);
   doc.setLineWidth(0.35);
-  doc.roundedRect(M, frameTop, CW, frameBottom - frameTop, 3, 3, "S");
+  doc.roundedRect(M, frameTop, CW, frameBottom - frameTop, FRAME_RADIUS, FRAME_RADIUS, "S");
   doc.line(M, imgTop, M + CW, imgTop);
 
   y = frameBottom + 7;

@@ -97,7 +97,7 @@ export function LayananClient() {
 
       <RancangWebBanner
         title="Rancang Web: lihat gambaran website Anda dulu"
-        description="Pilih bidang usaha, tema, dan fitur, lalu lihat prototipe live beserta estimasi paket WebTech."
+        description="Pilih bidang usaha, gaya tampilan, dan fitur, lalu lihat prototipe live beserta estimasi paket WebTech."
       />
 
       {/* Detail GlassModal */}

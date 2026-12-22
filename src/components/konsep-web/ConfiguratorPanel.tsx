@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
+import React, { useId, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -8,34 +8,28 @@ import {
   ArrowRight,
   Check,
   ImagePlus,
-  Palette,
-  Search,
   ShieldCheck,
-  X,
 } from "lucide-react";
 import { formatRupiah } from "@/data/pricing";
 import {
   CUSTOM_PRESET_ID,
-  PRESET_GROUPS,
   archetypes,
   conceptAddons,
-  conceptPresets,
-  getSectionModule,
-  getTheme,
+  getPreset,
   heroLayouts,
-  visualThemes,
   type AddonId,
   type ArchetypeId,
   type HeroLayout,
   type SectionId,
-  type ThemeId,
 } from "@/data/webConceptPresets";
 import {
-  SHELL_MODULE_IDS,
+  availableSectionIds,
   getAppModule,
-  shellSectionLabel,
+  moduleLabel,
   type AppModuleId,
 } from "@/data/webConceptShells";
+import type { StyleId } from "@/data/webConceptStyles";
+import { styleLabel } from "@/lib/web-concept/previewTokens";
 import {
   conceptFieldLabel,
   conceptModuleList,
@@ -45,13 +39,13 @@ import {
 } from "@/lib/web-concept/recommendation";
 import { ConceptActions } from "./ConceptActions";
 import { ConceptExtrasRecap, ConceptNotesField, ReferencesField } from "./ConceptExtras";
-import { FALLBACK_ICON, PRESET_ICONS } from "./shared";
+import { CustomColorField, SectorNotice, SectorPicker, StylePicker } from "./PresetPickers";
 
 export type ConfigStep = 1 | 2 | 3 | 4;
 
 export const CONFIG_STEPS: { id: ConfigStep; label: string; short: string }[] = [
-  { id: 1, label: "1. Identitas & Bidang", short: "Identitas" },
-  { id: 2, label: "2. Tipe & Tampilan", short: "Tampilan" },
+  { id: 1, label: "1. Bidang, Gaya & Identitas", short: "Bidang & Gaya" },
+  { id: 2, label: "2. Tipe & Tata Letak", short: "Tata Letak" },
   { id: 3, label: "3. Seksi & Fitur", short: "Seksi" },
   { id: 4, label: "4. Ringkasan & Estimasi", short: "Estimasi" },
 ];
@@ -66,7 +60,7 @@ export interface ConfiguratorPanelProps {
   onPresetChange: (id: string) => void;
   onFieldChange: (field: TextField, value: string) => void;
   onArchetypeChange: (id: ArchetypeId) => void;
-  onThemeChange: (id: ThemeId) => void;
+  onStyleChange: (id: StyleId) => void;
   onCustomColorChange: (hex: string | null) => void;
   onHeroChange: (layout: HeroLayout) => void;
   onToggleSection: (id: SectionId) => void;
@@ -80,6 +74,8 @@ export interface ConfiguratorPanelProps {
   onNotesChange: (text: string) => void;
   logoUrl: string | null;
   onLogoChange: (file: File | null) => void;
+  /** Konfirmasi ringan setelah bidang diganti; null = tidak tampil. */
+  sectorNotice: { onUseSample: () => void; onUndo: () => void; onDismiss: () => void } | null;
 }
 
 const inputClass =
@@ -165,87 +161,17 @@ export function ConfiguratorPanel(props: ConfiguratorPanelProps) {
 
 // ── Langkah 1 ────────────────────────────────────────────────────────────────
 
-function StepIdentity({ state, onPresetChange, onFieldChange }: ConfiguratorPanelProps) {
-  const [search, setSearch] = useState("");
+function StepIdentity({ state, onPresetChange, onStyleChange, onFieldChange, sectorNotice }: ConfiguratorPanelProps) {
   const uid = useId();
-  const q = search.trim().toLowerCase();
-  const matches = conceptPresets.filter(
-    (p) => !q || `${p.label} ${p.keywords}`.toLowerCase().includes(q) || p.id === CUSTOM_PRESET_ID
-  );
   const isCustom = state.presetId === CUSTOM_PRESET_ID;
-  const selected = conceptPresets.find((p) => p.id === state.presetId)!;
+  const selected = getPreset(state.presetId);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="space-y-2.5">
-        <GroupTitle>Bidang Usaha / Organisasi</GroupTitle>
-        <label className="flex items-center gap-2 min-h-[42px] rounded-xl bg-white border border-slate-200 px-3">
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari bidang, mis. klinik, sekolah, baja…"
-            aria-label="Cari bidang usaha"
-            className="bg-transparent outline-none text-sm w-full min-w-0"
-          />
-          {search && (
-            <button type="button" aria-label="Hapus pencarian" onClick={() => setSearch("")} className="cursor-pointer">
-              <X className="w-4 h-4 text-slate-400" />
-            </button>
-          )}
-        </label>
-
-        <div className="space-y-3 max-h-[340px] overflow-y-auto soft-scroll pr-1 -mr-1">
-          {PRESET_GROUPS.map((group) => {
-            const items = matches.filter((p) => p.group === group.id);
-            if (!items.length) return null;
-            return (
-              <div key={group.id} className="space-y-1.5">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5F6662]">{group.label}</p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {items.map((p) => {
-                    const Icon = PRESET_ICONS[p.icon] ?? FALLBACK_ICON;
-                    const active = p.id === state.presetId;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        aria-pressed={active}
-                        title={p.label}
-                        onClick={() => onPresetChange(p.id)}
-                        className={`flex items-center gap-2 text-left min-h-[48px] px-2.5 py-2 rounded-xl border transition-all apple-press cursor-pointer ${
-                          active
-                            ? "border-[#0F4C3A] bg-[#0F4C3A]/[0.06] ring-1 ring-[#0F4C3A]/25"
-                            : "border-slate-200/80 bg-white hover:border-[#0F4C3A]/30"
-                        }`}
-                      >
-                        <span
-                          className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center ${
-                            active ? "bg-[#0F4C3A] text-white" : "bg-[#0F4C3A]/[0.07] text-[#0F4C3A]"
-                          }`}
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                        </span>
-                        <span className="text-[11px] font-semibold leading-snug text-[#1D1D1F] line-clamp-2">
-                          {p.short}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-          {matches.length === 1 && q && (
-            <p className="text-xs text-[#5F6662]">
-              Bidang tidak ditemukan. Pilih <strong>Bidang Lainnya</strong> lalu ketik bidang Anda sendiri.
-            </p>
-          )}
-        </div>
-        <p className="text-[11px] text-[#5F6662] leading-relaxed">
-          Terpilih: <span className="font-semibold text-[#1D1D1F]">{selected.label}</span>. Tema & tipe website
-          disesuaikan otomatis dan bisa diubah di langkah 2.
-        </p>
+        <GroupTitle>Pilih Bidang Usaha</GroupTitle>
+        <SectorPicker state={state} onPresetChange={onPresetChange} />
+        {sectorNotice && <SectorNotice {...sectorNotice} />}
       </div>
 
       {isCustom && (
@@ -261,6 +187,11 @@ function StepIdentity({ state, onPresetChange, onFieldChange }: ConfiguratorPane
           />
         </div>
       )}
+
+      <div className="space-y-2.5">
+        <GroupTitle>Pilih Gaya Tampilan</GroupTitle>
+        <StylePicker state={state} onStyleChange={onStyleChange} />
+      </div>
 
       <div className="space-y-3">
         <GroupTitle>Identitas</GroupTitle>
@@ -323,7 +254,6 @@ function StepIdentity({ state, onPresetChange, onFieldChange }: ConfiguratorPane
 function StepAppearance({
   state,
   onArchetypeChange,
-  onThemeChange,
   onCustomColorChange,
   onHeroChange,
   onReferencesChange,
@@ -331,8 +261,6 @@ function StepAppearance({
   onLogoChange,
 }: ConfiguratorPanelProps) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const uid = useId();
-  const activeTheme = getTheme(state.themeId);
 
   return (
     <div className="space-y-6">
@@ -379,70 +307,12 @@ function StepAppearance({
         </div>
       </div>
 
-      <div className="space-y-2">
-        <GroupTitle>Tema Visual & Warna</GroupTitle>
-        <div className="grid grid-cols-2 gap-1.5">
-          {visualThemes.map((th) => {
-            const active = th.id === state.themeId;
-            return (
-              <button
-                key={th.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onThemeChange(th.id)}
-                className={`text-left rounded-xl border p-2.5 transition-all apple-press cursor-pointer ${
-                  active
-                    ? "border-[#0F4C3A] ring-1 ring-[#0F4C3A]/25 bg-white"
-                    : "border-slate-200/80 bg-white hover:border-[#0F4C3A]/30"
-                }`}
-              >
-                <span
-                  className="flex h-7 rounded-lg overflow-hidden border border-black/5"
-                  style={{ background: th.bg }}
-                  aria-hidden="true"
-                >
-                  <span className="w-1/2" style={{ background: th.bg }} />
-                  <span className="w-1/4" style={{ background: th.primary }} />
-                  <span className="w-1/4" style={{ background: th.accent }} />
-                </span>
-                <span className="block text-[11px] font-semibold text-[#1D1D1F] mt-1.5 leading-snug">{th.name}</span>
-                <span className="block text-[10px] text-[#5F6662] leading-snug line-clamp-2">{th.hint}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-white border border-slate-200/80 px-3 py-2.5">
-          <label htmlFor={`${uid}-color`} className="flex items-center gap-2 min-w-0 cursor-pointer">
-            <Palette className="w-4 h-4 text-[#0F4C3A] shrink-0" />
-            <span className="text-xs font-semibold text-[#1D1D1F]">Warna utama kustom</span>
-          </label>
-          <span className="flex items-center gap-2 shrink-0">
-            {state.customColor && (
-              <button
-                type="button"
-                onClick={() => onCustomColorChange(null)}
-                className="text-[11px] font-semibold text-[#5F6662] hover:text-[#1D1D1F] cursor-pointer"
-              >
-                Pakai warna tema
-              </button>
-            )}
-            <input
-              id={`${uid}-color`}
-              type="color"
-              value={state.customColor ?? activeTheme.primary}
-              onChange={(e) => onCustomColorChange(e.target.value)}
-              aria-label="Pilih warna utama kustom"
-              className="w-9 h-9 rounded-lg border border-slate-200 bg-white p-0.5 cursor-pointer"
-            />
-          </span>
-        </div>
-      </div>
+      <CustomColorField state={state} onChange={onCustomColorChange} />
 
       {["landing", "company", "portal"].includes(state.archetypeId) ? (
       <div className="space-y-2">
         <GroupTitle>Gaya Hero</GroupTitle>
-        <div role="radiogroup" aria-label="Gaya hero" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#0F4C3A]/[0.06]">
+        <div role="radiogroup" aria-label="Gaya hero" className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#0F4C3A]/[0.06]">
           {heroLayouts.map((h) => {
             const active = h.id === state.heroLayout;
             return (
@@ -636,7 +506,7 @@ function ModuleRow({
 }
 
 export function WebsiteModulesList({ state, onToggleSection, onMoveSection, onModulesAction }: ConfiguratorPanelProps) {
-  const available = SHELL_MODULE_IDS[state.archetypeId];
+  const available = availableSectionIds(state);
   const rows = state.sections.filter((s) => available.includes(s.id));
   const count = rows.filter((s) => s.enabled).length;
 
@@ -655,7 +525,7 @@ export function WebsiteModulesList({ state, onToggleSection, onMoveSection, onMo
         {rows.map((s, i) => (
           <ModuleRow
             key={s.id}
-            label={shellSectionLabel(state.archetypeId, s.id, getSectionModule(s.id).label)}
+            label={moduleLabel(state, s.id)}
             enabled={s.enabled}
             first={i === 0}
             last={i === rows.length - 1}
@@ -799,12 +669,12 @@ function StepSummary({ state, rec, logoUrl }: { state: WebConceptState; rec: Web
       )}
 
       <dl className="rounded-2xl bg-white border border-slate-200/80 p-3.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-        <dt className="text-[#5F6662]">Bidang</dt>
+        <dt className="text-[#5F6662]">Bidang Usaha</dt>
         <dd className="text-[#1D1D1F] font-medium text-right">{conceptFieldLabel(state)}</dd>
         <dt className="text-[#5F6662]">Tipe</dt>
         <dd className="text-[#1D1D1F] font-medium text-right">{archetypes.find((a) => a.id === state.archetypeId)?.short}</dd>
-        <dt className="text-[#5F6662]">Tema</dt>
-        <dd className="text-[#1D1D1F] font-medium text-right">{getTheme(state.themeId).name}</dd>
+        <dt className="text-[#5F6662]">Gaya Tampilan</dt>
+        <dd className="text-[#1D1D1F] font-medium text-right">{styleLabel(state)}</dd>
         <dt className="text-[#5F6662]">{state.archetypeId === "webapp" ? "Modul" : "Seksi"}</dt>
         <dd className="text-[#1D1D1F] font-medium text-right tabular-nums">{enabledCount} modul aktif</dd>
         <dt className="text-[#5F6662]">Fitur</dt>

@@ -136,7 +136,7 @@ export function MobileHeaderBar({
               </button>
               {helpOpen && (
                 <ol className="mx-2 mb-2 mt-0.5 space-y-1.5 rounded-xl bg-[#F8FAF9] border border-[#E2EAE6] p-3 text-[11.5px] leading-relaxed text-[#3A403D] list-decimal list-inside">
-                  <li>Ketuk tombol <strong>+</strong> untuk memilih template, warna, font, section, dan info bisnis.</li>
+                  <li>Ketuk tombol <strong>+</strong> untuk memilih bidang usaha, gaya tampilan, font, section, dan info bisnis.</li>
                   <li>Ketuk bagian website di kanvas untuk mengeditnya langsung.</li>
                   <li>Pakai <strong>Laptop / HP</strong> untuk melihat tampilan di tiap perangkat, dan ▶ untuk pratinjau penuh.</li>
                   <li>Selesai? Unduh Blueprint PDF atau kirim konsep ke WhatsApp kami.</li>
