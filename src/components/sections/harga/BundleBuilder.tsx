@@ -156,11 +156,28 @@ export function BundleBuilder({
 
   return (
     <div ref={sectionRef} className="space-y-6">
-      <SectionHeading
-        eyebrow="Rakit Paket Sendiri"
-        title="Bundle Builder: Mix & Match Real-Time"
-        description="Aktifkan 2 hingga 5 layanan dan centang satu atau beberapa sub-paket di tiap layanan. Diskon dihitung dari jumlah layanan yang Anda gabungkan; setiap sub-paket tambahan ikut mendapat potongan yang sama."
-      />
+      <div className="space-y-2">
+        <SectionHeading
+          eyebrow="Rakit Paket Sendiri"
+          title="Bundle Builder: Mix & Match Real-Time"
+          description="Aktifkan 2 hingga 5 layanan dan centang satu atau beberapa sub-paket di tiap layanan. Diskon dihitung dari jumlah layanan yang Anda gabungkan; setiap sub-paket tambahan ikut mendapat potongan yang sama."
+        />
+        <p className="text-xs text-[#5F6662] leading-relaxed max-w-2xl" data-bundle-rental-note="">
+          Diskon bundling berlaku untuk paket Kepemilikan Penuh. Kombinasi paket Sewa Terkelola dengan
+          layanan Design atau Video dapat dikonsultasikan langsung via{" "}
+          <a
+            href={whatsappHref(
+              "Halo KaryaKita, saya ingin konsultasi kombinasi paket Sewa Terkelola (Akad Ijarah) dengan layanan Design atau Video."
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#0F4C3A] underline underline-offset-2 decoration-[#0F4C3A]/30 hover:decoration-[#0F4C3A]"
+          >
+            WhatsApp
+          </a>
+          .
+        </p>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5 lg:gap-6 items-start">
         {/* Panel Kiri: 5 kategori */}

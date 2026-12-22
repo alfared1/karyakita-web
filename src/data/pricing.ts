@@ -738,3 +738,95 @@ export function getFixedPriceCatalog(): Record<string, { price: number; label: s
   }
   return catalog;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sewa Terkelola (Akad Ijarah) — skema alternatif khusus KaryaKita WebTech.
+// Sengaja TIDAK masuk allPricingPackages: tidak ikut hitungan "17 paket satuan",
+// Bundle Builder, matriks bundling, maupun katalog harga pembayaran Mayar.
+// Pemesanan lewat konsultasi WhatsApp resmi.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type RentalPeriod = "bulanan" | "tahunan";
+
+export interface ManagedRentalPackage {
+  id: string;
+  name: string;
+  badge?: string;
+  /** Biaya setup awal, dibayar sekali di awal. */
+  setupIdr: number;
+  monthlyIdr: number;
+  /** Tarif tahunan = 10× tarif bulanan (hemat 2 bulan). */
+  yearlyIdr: number;
+  /** Estimasi website tayang. */
+  sla: string;
+  features: string[];
+}
+
+export const RENTAL_YEARLY_BADGE = "Hemat 2 Bulan";
+
+export const managedRentalPackages: ManagedRentalPackage[] = [
+  {
+    id: "sewa-landing",
+    name: "Landing Page Terkelola",
+    setupIdr: 400_000,
+    monthlyIdr: 199_000,
+    yearlyIdr: 1_990_000,
+    sla: "5–7 Hari Kerja",
+    features: [
+      "1 halaman konversi (CRO) berbasis template modular KaryaKita",
+      "Hosting cepat, SSL aktif, tombol WA & form prospek",
+      "Maintenance & perbaikan bug selama masa sewa aktif",
+      "Kuota 1x update teks/foto ringan per bulan",
+      "Opsi alih ke Kepemilikan Penuh (Buyout) kapan saja",
+    ],
+  },
+  {
+    id: "sewa-corporate",
+    name: "Corporate Website Terkelola",
+    badge: "PALING DIMINATI",
+    setupIdr: 750_000,
+    monthlyIdr: 349_000,
+    yearlyIdr: 3_490_000,
+    sla: "7–10 Hari Kerja",
+    features: [
+      "5–7 halaman profil usaha & katalog + halaman admin (CMS)",
+      "Domain .id / .com, hosting & SSL termasuk dalam sewa",
+      "Maintenance, backup & perbaikan bug selama masa sewa aktif",
+      "Kuota 2x update konten ringan per bulan",
+      "Opsi alih ke Kepemilikan Penuh (Buyout) kapan saja",
+    ],
+  },
+  {
+    id: "sewa-katalog-app",
+    name: "Katalog / Web App Standar Terkelola",
+    setupIdr: 1_500_000,
+    monthlyIdr: 599_000,
+    yearlyIdr: 5_990_000,
+    sla: "10–14 Hari Kerja",
+    features: [
+      "Modul katalog atau dashboard standar KaryaKita (bukan custom berat dari nol)",
+      "Hosting, Cloud Database, SSL & monitoring uptime aktif",
+      "Maintenance & perbaikan bug selama masa sewa aktif",
+      "Kuota 2x update ringan per bulan",
+      "Opsi alih ke Kepemilikan Penuh (Buyout) kapan saja",
+    ],
+  },
+];
+
+/** Selisih 12× tarif bulanan dengan tarif tahunan. */
+export function rentalYearlySavingsIdr(pkg: ManagedRentalPackage): number {
+  return pkg.monthlyIdr * 12 - pkg.yearlyIdr;
+}
+
+/** Tarif aktif sesuai periode, mis. "Rp199.000/bulan". */
+export function rentalPriceLabel(pkg: ManagedRentalPackage, period: RentalPeriod): string {
+  return period === "bulanan"
+    ? `${formatRupiah(pkg.monthlyIdr)}/bulan`
+    : `${formatRupiah(pkg.yearlyIdr)}/tahun`;
+}
+
+/** Pesan WhatsApp otomatis untuk CTA kartu Sewa Terkelola. */
+export function rentalWhatsAppMessage(pkg: ManagedRentalPackage, period: RentalPeriod): string {
+  const periodLabel = period === "bulanan" ? "Bulanan" : "Tahunan";
+  return `Halo KaryaKita, saya tertarik dengan skema Sewa Terkelola (Akad Ijarah) untuk paket ${pkg.name} (${periodLabel}: ${rentalPriceLabel(pkg, period)} + Setup ${formatRupiah(pkg.setupIdr)}). Boleh dibantu info alur mulainya?`;
+}

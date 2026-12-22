@@ -16,6 +16,7 @@ import {
   pricingGroups,
   type BundleSelection,
   type PricingPackage,
+  type RentalPeriod,
   type ServiceCategoryId,
 } from "@/data/pricing";
 import { HorizontalRail } from "@/components/ui/HorizontalRail";
@@ -27,6 +28,12 @@ import { RancangWebBanner } from "@/components/konsep-web/RancangWebBanner";
 import { WarrantyBlock } from "./harga/WarrantyBlock";
 import { OrderStepsStrip } from "./OrderStepsStrip";
 import { EnterpriseCard } from "./harga/EnterpriseCard";
+import {
+  ManagedRentalSection,
+  RentalPeriodToggle,
+  WebtechSchemeToggle,
+  type WebtechScheme,
+} from "./harga/ManagedRental";
 import {
   PriceText,
   SectionHeading,
@@ -128,7 +135,12 @@ export function HargaClient() {
     webtech: ["web-landing"],
   });
 
+  // Skema paket WebTech: Kepemilikan Penuh (default) atau Sewa Terkelola (Akad Ijarah).
+  const [scheme, setScheme] = useState<WebtechScheme>("milik");
+  const [rentalPeriod, setRentalPeriod] = useState<RentalPeriod>("bulanan");
+
   const catalogRef = useRef<HTMLElement | null>(null);
+  const schemeRef = useRef<HTMLDivElement | null>(null);
 
   const scrollToMode = useCallback((mode: Mode) => {
     document
@@ -185,6 +197,23 @@ export function HargaClient() {
   const canCollapse = filter === "all" && filtered.length > INITIAL_VISIBLE;
   const visiblePackages =
     canCollapse && !expanded ? filtered.slice(0, INITIAL_VISIBLE) : filtered;
+
+  const showWebtechToggle = filter === "all" || filter === "webtech";
+  const renting = showWebtechToggle && scheme === "sewa";
+
+  const changeScheme = (next: WebtechScheme) => {
+    setScheme(next);
+    // Sewa Terkelola khusus WebTech: fokuskan katalog ke kategori WebTech.
+    if (next === "sewa") {
+      setFilter("webtech");
+      setExpanded(false);
+    }
+  };
+
+  const backToOwnership = () => {
+    setScheme("milik");
+    schemeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const loadIntoBuilder = (next: BundleSelection) => {
     setSelection({ ...next });
@@ -324,6 +353,7 @@ export function HargaClient() {
                   onClick={() => {
                     setFilter(opt.value);
                     setExpanded(false);
+                    if (opt.value !== "all" && opt.value !== "webtech") setScheme("milik");
                   }}
                   className={`shrink-0 min-h-[38px] px-4 rounded-full text-xs font-semibold transition-all apple-press cursor-pointer ${
                     active
@@ -340,7 +370,7 @@ export function HargaClient() {
           <SegmentedControl<ViewMode>
             ariaLabel="Ubah tampilan katalog"
             size="sm"
-            className="self-end sm:self-auto shrink-0"
+            className={`self-end sm:self-auto shrink-0 ${renting ? "invisible pointer-events-none" : ""}`}
             value={view}
             onChange={setView}
             options={[
@@ -373,7 +403,19 @@ export function HargaClient() {
           />
         )}
 
-        {view === "grid" ? (
+        {showWebtechToggle && (
+          <div ref={schemeRef} className="space-y-3 scroll-mt-[90px]" data-webtech-toggle="">
+            <p className="text-xs font-semibold text-[#5F6662]">
+              Skema paket <span className="text-[#0F4C3A]">KaryaKita WebTech</span>
+            </p>
+            <WebtechSchemeToggle value={scheme} onChange={changeScheme} />
+            {renting && <RentalPeriodToggle value={rentalPeriod} onChange={setRentalPeriod} />}
+          </div>
+        )}
+
+        {renting ? (
+          <ManagedRentalSection period={rentalPeriod} onShowOwnership={backToOwnership} />
+        ) : view === "grid" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-5 lg:gap-6">
             {visiblePackages.map((pkg) => (
               <PackageCard key={pkg.id} pkg={pkg} />
@@ -387,7 +429,7 @@ export function HargaClient() {
           </div>
         )}
 
-        {canCollapse && (
+        {canCollapse && !renting && (
           <ShowMoreButton
             expanded={expanded}
             total={filtered.length}

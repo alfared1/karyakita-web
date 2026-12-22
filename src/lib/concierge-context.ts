@@ -4,7 +4,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { OFFICIAL_WA } from "@/config/contacts";
-import { allPricingPackages, BUNDLE_DISCOUNT_TIERS } from "@/data/pricing";
+import {
+  allPricingPackages,
+  BUNDLE_DISCOUNT_TIERS,
+  formatRupiah,
+  managedRentalPackages,
+  rentalYearlySavingsIdr,
+} from "@/data/pricing";
 
 export const CONCIERGE_MAX_MESSAGE_LENGTH = 400;
 export const CONCIERGE_MAX_HISTORY = 10;
@@ -147,6 +153,16 @@ function buildIncludedThirdPartyLines(): string {
     .join("\n");
 }
 
+/** Paket Sewa Terkelola WebTech (Akad Ijarah) — diturunkan dari data resmi /harga. */
+function buildManagedRentalLines(): string {
+  return managedRentalPackages
+    .map(
+      (p) =>
+        `  - ${p.name}: setup ${formatRupiah(p.setupIdr)} sekali bayar + ${formatRupiah(p.monthlyIdr)}/bulan atau ${formatRupiah(p.yearlyIdr)}/tahun (hemat ${formatRupiah(rentalYearlySavingsIdr(p))}); estimasi tayang ${p.sla}\n    Termasuk: ${p.features.join("; ")}`
+    )
+    .join("\n");
+}
+
 function buildBundleTierLines(): string {
   return Object.entries(BUNDLE_DISCOUNT_TIERS)
     .sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -210,6 +226,10 @@ ${buildBundleTierLines()}
 
 ### KATALOG PAKET RESMI (sumber: mesin hitung /harga)
 ${buildOfficialPriceCatalog()}
+
+### SKEMA SEWA TERKELOLA KHUSUS WEBTECH (Akad Ijarah, toggle "Sewa Terkelola" di /harga)
+Alternatif dari Kepemilikan Penuh: klien menyewa hak pakai website, infrastruktur, dan perawatan rutin tanpa biaya pengembangan besar di muka. Merek, logo, dan data bisnis 100% milik klien; source code dikelola KaryaKita selama masa sewa dan bisa dialihkan ke Kepemilikan Penuh (buyout) kapan saja. Pengingat H-7 & H-3 sebelum jatuh tempo; lewat H+7 website ditangguhkan sementara dengan data disimpan aman 30 hari. Diskon bundling hanya untuk paket Kepemilikan Penuh. Pemesanan sewa lewat WhatsApp resmi.
+${buildManagedRentalLines()}
 
 ## ATURAN WAJIB (GUARDRAILS)
 1. **Jangan mengarang harga pasti** di luar katalog resmi di atas. Untuk kebutuhan di luar paket, penawaran custom, atau diskon khusus, arahkan ke simulasi [Lihat Harga & Kalkulator](/harga) atau ke WhatsApp resmi ${waNumber}.
