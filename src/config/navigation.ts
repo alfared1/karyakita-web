@@ -49,6 +49,7 @@ export const NAV_ENTRIES: NavEntry[] = [
         title: "Alat Interaktif",
         links: [
           { label: "Simulasi & Konsep Web", href: "/konsep-web", desc: "Rancang tampilan website Anda sendiri", badge: "BARU" },
+          { label: "Demo Dashboard Real-Time", href: "/demo-dashboard", desc: "Coba dashboard monitoring yayasan & usaha", badge: "BARU" },
           { label: "Kalkulator Bundling 2–5 Layanan", href: "/harga#bundle-builder", desc: "Gabungkan layanan, hemat hingga 25%" },
         ],
       },
