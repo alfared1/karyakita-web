@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+type Shape = "capsule" | "dot" | "ring";
+
 type Particle = {
   x: number;
   y: number;
@@ -13,31 +15,51 @@ type Particle = {
   iy: number;
   phase: number;
   freq: number;
-  r: number;
-  color: string;
+  shape: Shape;
+  /** Panjang kapsul, atau jari-jari titik/cincin. */
+  size: number;
+  thick: number;
+  /** Indeks ke COLORS. */
+  color: number;
   alpha: number;
-  ring: boolean;
+  peakAlpha: number;
+  peakScale: number;
+  /** 0–1: seberapa dekat dengan kursor (dihaluskan). */
+  boost: number;
+  angle: number;
+  stretch: number;
+  /** Skala gambar frame ini (dihitung saat pengelompokan). */
+  scale: number;
 };
 
 type Shockwave = { x: number; y: number; start: number };
 
-const EMERALD = ["#0F4C3A", "#15634D"];
-const AMBER = "#B45309";
-const DAMPING = 0.94;
-const CURSOR_LERP = 0.08;
-const MAGNET_RADIUS = 150;
-const ORBIT_RADIUS = 68;
-const LINK_DISTANCE = 90;
+/** Dua zamrud + amber; indeks 2 = amber. */
+const COLORS = ["#0F4C3A", "#15634D", "#B45309"];
+const SHAPES: Shape[] = ["capsule", "dot", "ring"];
+const DAMPING = 0.92;
+const CURSOR_LERP = 0.16;
+const MAGNET_RADIUS = 220;
+const ORBIT_INNER = 64;
+const ORBIT_OUTER = 92;
+const LINK_CURSOR = 180;
+const LINK_DISTANCE = 105;
+const LINK_MAX = 3;
+const LINK_LEVELS = 4;
+const LINK_STYLES = Array.from({ length: LINK_LEVELS + 1 }, (_, i) => `rgba(15, 76, 58, ${((0.22 * i) / LINK_LEVELS).toFixed(3)})`);
+const HALO_RADIUS = 180;
 const FAST_SPEED = 14;
-const REPEL_RADIUS = 120;
-const BURST_RADIUS = 220;
-const WAVE_MS = 550;
+const REPEL_RADIUS = 150;
+const BURST_RADIUS = 260;
+const WAVE_MAIN = { delay: 0, ms: 520, from: 10, to: 230, alpha: 0.45, lw: [2.2, 0.5], rgb: "15, 76, 58" };
+const WAVE_ECHO = { delay: 90, ms: 480, from: 8, to: 175, alpha: 0.32, lw: [1.6, 0.4], rgb: "180, 83, 9" };
+const WAVE_TOTAL = Math.max(WAVE_MAIN.delay + WAVE_MAIN.ms, WAVE_ECHO.delay + WAVE_ECHO.ms);
 const INTERACTIVE = "a, button, input, select, textarea, label, summary, [role='button'], [role='tab'], [tabindex]";
 
 function particleCount(width: number) {
-  if (width >= 1024) return 110;
-  if (width >= 768) return 70;
-  return 38;
+  if (width >= 1024) return 210;
+  if (width >= 768) return 110;
+  return 55;
 }
 
 function rand(min: number, max: number) {
@@ -45,10 +67,10 @@ function rand(min: number, max: number) {
 }
 
 function makeParticle(w: number, h: number): Particle {
-  const amber = Math.random() < 0.15;
-  const ring = !amber && Math.random() < 0.22;
+  const roll = Math.random();
+  const shape: Shape = roll < 0.65 ? "capsule" : roll < 0.9 ? "dot" : "ring";
   const angle = Math.random() * Math.PI * 2;
-  const speed = rand(0.05, 0.16);
+  const speed = rand(0.06, 0.18);
   return {
     x: Math.random() * w,
     y: Math.random() * h,
@@ -58,16 +80,36 @@ function makeParticle(w: number, h: number): Particle {
     iy: 0,
     phase: Math.random() * Math.PI * 2,
     freq: rand(0.0004, 0.0009),
-    r: amber ? rand(1.5, 2.5) : ring ? rand(2.2, 3.0) : rand(1.3, 2.6),
-    color: amber ? AMBER : EMERALD[Math.random() < 0.6 ? 0 : 1],
-    alpha: amber ? rand(0.2, 0.4) : rand(0.16, 0.44),
-    ring,
+    shape,
+    size: shape === "capsule" ? rand(5, 11) : shape === "dot" ? rand(1.8, 3.2) : rand(2.8, 4.2),
+    thick: shape === "capsule" ? rand(2, 2.5) : 1.2,
+    color: Math.random() < 0.18 ? 2 : Math.random() < 0.6 ? 0 : 1,
+    alpha: rand(0.24, 0.48),
+    peakAlpha: rand(0.85, 1),
+    peakScale: rand(1.35, 1.45),
+    boost: 0,
+    angle,
+    stretch: 1,
+    scale: 1,
   };
 }
 
+function smoothstep(t: number) {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+/** Selisih sudut terpendek (-π..π) agar rotasi kapsul tidak berputar balik. */
+function angleDelta(from: number, to: number) {
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
 /**
- * Medan partikel "antigravity" di latar hero Beranda. Kanvas tidak menerima event;
- * kursor, sentuhan, dan klik didengarkan pada <section> induknya.
+ * Medan partikel "antigravity" (kapsul berarah, titik, cincin) di latar hero Beranda.
+ * Kursor dilacak lewat window agar tetap terbaca saat melintas di atas teks/CTA.
  */
 export function AntigravityHeroCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -82,22 +124,35 @@ export function AntigravityHeroCanvas() {
     let reduced = reducedMq.matches;
     let w = 0;
     let h = 0;
-    let dpr = 1;
     let particles: Particle[] = [];
     const waves: Shockwave[] = [];
 
-    // Kursor: posisi mentah, posisi halus (lerp), dan kecepatan (px/frame).
+    // Struktur yang dipakai ulang tiap frame supaya tidak memicu garbage collection.
+    const buckets = new Map<number, Particle[]>();
+    const near: Particle[] = [];
+    const links: number[] = [];
+    const lineBuf: number[][] = Array.from({ length: LINK_LEVELS + 1 }, () => []);
+    const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, HALO_RADIUS);
+    halo.addColorStop(0, "rgba(15, 76, 58, 0.045)");
+    halo.addColorStop(1, "rgba(15, 76, 58, 0)");
+
+    // Posisi kursor di layar (client) + turunan lokal kanvas yang dihaluskan.
+    const pointer = { has: false, clientX: 0, clientY: 0 };
     const cursor = { active: false, rawX: 0, rawY: 0, x: 0, y: 0, prevX: 0, prevY: 0, speed: 0, ux: 1, uy: 0 };
 
     let raf = 0;
     let last = 0;
     let inView = true;
 
+    function running() {
+      return !reduced && inView && !document.hidden;
+    }
+
     const resize = () => {
       const rect = section.getBoundingClientRect();
       const nextW = Math.max(1, Math.round(rect.width));
       const nextH = Math.max(1, Math.round(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(nextW * dpr);
       canvas.height = Math.round(nextH * dpr);
       canvas.style.width = `${nextW}px`;
@@ -118,128 +173,222 @@ export function AntigravityHeroCanvas() {
       w = nextW;
       h = nextH;
       canvas.dataset.particles = String(particles.length);
-      if (reduced || !running()) draw(performance.now());
+      if (!running()) draw(performance.now());
+    };
+
+    const readCursor = (dt: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const lx = pointer.clientX - rect.left;
+      const ly = pointer.clientY - rect.top;
+      const inside = pointer.has && lx >= 0 && ly >= 0 && lx <= rect.width && ly <= rect.height;
+      if (inside && !cursor.active) {
+        cursor.x = cursor.prevX = lx;
+        cursor.y = cursor.prevY = ly;
+        cursor.speed = 0;
+      }
+      cursor.active = inside;
+      if (!inside) {
+        cursor.speed *= 0.8;
+        return;
+      }
+      cursor.rawX = lx;
+      cursor.rawY = ly;
+      cursor.x += (lx - cursor.x) * Math.min(CURSOR_LERP * dt, 1);
+      cursor.y += (ly - cursor.y) * Math.min(CURSOR_LERP * dt, 1);
+      const mx = lx - cursor.prevX;
+      const my = ly - cursor.prevY;
+      const moved = Math.hypot(mx, my) / dt;
+      cursor.speed += (moved - cursor.speed) * 0.35;
+      if (moved > 0.5) {
+        cursor.ux = mx / (moved * dt);
+        cursor.uy = my / (moved * dt);
+      }
+      cursor.prevX = lx;
+      cursor.prevY = ly;
     };
 
     const step = (dt: number, now: number) => {
-      if (cursor.active) {
-        cursor.x += (cursor.rawX - cursor.x) * CURSOR_LERP * dt;
-        cursor.y += (cursor.rawY - cursor.y) * CURSOR_LERP * dt;
-        const mx = cursor.rawX - cursor.prevX;
-        const my = cursor.rawY - cursor.prevY;
-        const moved = Math.hypot(mx, my) / dt;
-        cursor.speed += (moved - cursor.speed) * 0.35;
-        if (moved > 0.5) {
-          cursor.ux = mx / (moved * dt);
-          cursor.uy = my / (moved * dt);
-        }
-        cursor.prevX = cursor.rawX;
-        cursor.prevY = cursor.rawY;
-      } else {
-        cursor.speed *= 0.8;
-      }
+      readCursor(dt);
       const fast = cursor.active && cursor.speed > FAST_SPEED;
       const damp = Math.pow(DAMPING, dt);
+      const ease = Math.min(0.16 * dt, 1);
 
       for (const p of particles) {
+        let targetBoost = 0;
+        let tangent: number | null = null;
+
         if (cursor.active) {
-          if (fast) {
-            // Sapuan cepat: dorong menyamping menjauhi lintasan kursor, sebanding kecepatan.
-            const ex = p.x - cursor.rawX;
-            const ey = p.y - cursor.rawY;
-            const d = Math.hypot(ex, ey);
-            if (d < REPEL_RADIUS && d > 0.01) {
-              const along = ex * cursor.ux + ey * cursor.uy;
-              let sx = ex - along * cursor.ux;
-              let sy = ey - along * cursor.uy;
-              const side = Math.hypot(sx, sy);
-              if (side < 0.5) {
-                sx = -cursor.uy;
-                sy = cursor.ux;
-              } else {
-                sx /= side;
-                sy /= side;
+          const ex = p.x - cursor.x;
+          const ey = p.y - cursor.y;
+          const d = Math.hypot(ex, ey);
+          if (d < MAGNET_RADIUS && d > 0.01) {
+            const nx = ex / d;
+            const ny = ey / d;
+            const falloff = 1 - d / MAGNET_RADIUS;
+            targetBoost = smoothstep(falloff * 1.15);
+            if (fast) {
+              // Sapuan cepat: dorong menyamping menjauhi lintasan kursor, sebanding kecepatan.
+              const rx = p.x - cursor.rawX;
+              const ry = p.y - cursor.rawY;
+              const rd = Math.hypot(rx, ry);
+              if (rd < REPEL_RADIUS && rd > 0.01) {
+                const along = rx * cursor.ux + ry * cursor.uy;
+                let sx = rx - along * cursor.ux;
+                let sy = ry - along * cursor.uy;
+                const side = Math.hypot(sx, sy);
+                if (side < 0.5) {
+                  sx = -cursor.uy;
+                  sy = cursor.ux;
+                } else {
+                  sx /= side;
+                  sy /= side;
+                }
+                const push = Math.min((cursor.speed - FAST_SPEED) * 0.07 + 0.9, 4) * (1 - rd / REPEL_RADIUS);
+                p.ix += (sx * 0.8 + (rx / rd) * 0.2) * push * dt;
+                p.iy += (sy * 0.8 + (ry / rd) * 0.2) * push * dt;
               }
-              const push = Math.min((cursor.speed - FAST_SPEED) * 0.05 + 0.6, 3) * (1 - d / REPEL_RADIUS);
-              p.ix += (sx * 0.8 + (ex / d) * 0.2) * push * dt;
-              p.iy += (sy * 0.8 + (ey / d) * 0.2) * push * dt;
-            }
-          } else {
-            // Gerak pelan: cincin orbit magnetis di sekitar kursor.
-            const ex = p.x - cursor.x;
-            const ey = p.y - cursor.y;
-            const d = Math.hypot(ex, ey);
-            if (d < MAGNET_RADIUS && d > 0.01) {
-              const nx = ex / d;
-              const ny = ey / d;
-              const falloff = 1 - d / MAGNET_RADIUS;
-              const radial = (ORBIT_RADIUS - d) * 0.0022 * (0.4 + falloff);
-              p.ix += (nx * radial - ny * 0.03 * falloff) * dt;
-              p.iy += (ny * radial + nx * 0.03 * falloff) * dt;
+            } else {
+              // Gerak pelan/normal: tarik ke pita cincin orbit ±14px di sekitar 78px, plus dorongan tangensial.
+              const band = d < ORBIT_INNER ? ORBIT_INNER - d : d > ORBIT_OUTER ? ORBIT_OUTER - d : 0;
+              const radial = band * 0.0045 * (0.5 + falloff);
+              const swirl = 0.05 * falloff;
+              p.ix += (nx * radial - ny * swirl) * dt;
+              p.iy += (ny * radial + nx * swirl) * dt;
+              tangent = Math.atan2(nx, -ny);
             }
           }
         }
 
         p.ix *= damp;
         p.iy *= damp;
-        const drift = Math.sin(now * p.freq + p.phase) * 0.12;
-        p.x += (p.dx + p.ix + drift * p.dy * 3) * dt;
-        p.y += (p.dy + p.iy - drift * p.dx * 3) * dt;
+        const wobble = Math.sin(now * p.freq + p.phase) * 0.12;
+        const vx = p.dx + p.ix + wobble * p.dy * 3;
+        const vy = p.dy + p.iy - wobble * p.dx * 3;
+        p.x += vx * dt;
+        p.y += vy * dt;
 
-        const m = 12;
+        p.boost += (targetBoost - p.boost) * ease;
+        if (p.shape === "capsule") {
+          const heading = tangent !== null && p.boost > 0.25 ? tangent : Math.atan2(vy, vx);
+          p.angle += angleDelta(p.angle, heading) * ease;
+          const impulse = Math.hypot(p.ix, p.iy);
+          const stretchTarget = 1 + Math.min(Math.max((impulse - 1.2) / 3, 0), 0.8);
+          p.stretch += (stretchTarget - p.stretch) * Math.min(0.22 * dt, 1);
+        }
+
+        const m = 16;
         if (p.x < -m) p.x = w + m;
         else if (p.x > w + m) p.x = -m;
         if (p.y < -m) p.y = h + m;
         else if (p.y > h + m) p.y = -m;
       }
 
-      while (waves.length && now - waves[0].start > WAVE_MS) waves.shift();
+      while (waves.length && now - waves[0].start > WAVE_TOTAL) waves.shift();
+    };
+
+    const drawWave = (wave: Shockwave, spec: typeof WAVE_MAIN, now: number) => {
+      const t = (now - wave.start - spec.delay) / spec.ms;
+      if (t < 0 || t > 1) return;
+      const eased = 1 - Math.pow(1 - t, 3);
+      ctx.strokeStyle = `rgba(${spec.rgb}, ${(spec.alpha * (1 - t)).toFixed(3)})`;
+      ctx.lineWidth = spec.lw[0] + (spec.lw[1] - spec.lw[0]) * t;
+      ctx.beginPath();
+      ctx.arc(wave.x, wave.y, spec.from + (spec.to - spec.from) * eased, 0, Math.PI * 2);
+      ctx.stroke();
     };
 
     const draw = (now: number) => {
       ctx.clearRect(0, 0, w, h);
+      const live = cursor.active && !reduced;
 
-      // Garis mikro hanya di antara partikel dalam radius interaksi kursor.
-      if (cursor.active && !reduced) {
-        const near = particles.filter((p) => Math.hypot(p.x - cursor.x, p.y - cursor.y) < MAGNET_RADIUS);
-        ctx.strokeStyle = "rgba(15, 76, 58, 0.08)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
+      if (live) {
+        ctx.save();
+        ctx.translate(cursor.x, cursor.y);
+        ctx.fillStyle = halo;
+        ctx.fillRect(-HALO_RADIUS, -HALO_RADIUS, HALO_RADIUS * 2, HALO_RADIUS * 2);
+        ctx.restore();
+
+        // Garis mikro antarpartikel dekat kursor, maksimal 3 koneksi per partikel (dikelompokkan per tingkat alpha).
+        near.length = 0;
+        for (const p of particles) {
+          if (Math.hypot(p.x - cursor.x, p.y - cursor.y) < LINK_CURSOR) near.push(p);
+        }
+        links.length = near.length;
+        links.fill(0);
+        for (const buf of lineBuf) buf.length = 0;
         for (let i = 0; i < near.length; i++) {
-          for (let j = i + 1; j < near.length; j++) {
-            if (Math.hypot(near[i].x - near[j].x, near[i].y - near[j].y) < LINK_DISTANCE) {
-              ctx.moveTo(near[i].x, near[i].y);
-              ctx.lineTo(near[j].x, near[j].y);
-            }
+          for (let j = i + 1; j < near.length && links[i] < LINK_MAX; j++) {
+            if (links[j] >= LINK_MAX) continue;
+            const d = Math.hypot(near[i].x - near[j].x, near[i].y - near[j].y);
+            if (d >= LINK_DISTANCE) continue;
+            links[i]++;
+            links[j]++;
+            lineBuf[Math.max(1, Math.round((1 - d / LINK_DISTANCE) * LINK_LEVELS))].push(near[i].x, near[i].y, near[j].x, near[j].y);
           }
         }
-        ctx.stroke();
+        ctx.lineWidth = 1;
+        for (let level = 1; level <= LINK_LEVELS; level++) {
+          const buf = lineBuf[level];
+          if (!buf.length) continue;
+          ctx.strokeStyle = LINK_STYLES[level];
+          ctx.beginPath();
+          for (let k = 0; k < buf.length; k += 4) {
+            ctx.moveTo(buf[k], buf[k + 1]);
+            ctx.lineTo(buf[k + 2], buf[k + 3]);
+          }
+          ctx.stroke();
+        }
       }
 
+      // Partikel dikelompokkan per bentuk, warna, alpha (12 tingkat), dan tebal (0,5px) → sedikit panggilan gambar.
+      for (const list of buckets.values()) list.length = 0;
       for (const p of particles) {
-        ctx.globalAlpha = p.alpha;
+        p.scale = 1 + (p.peakScale - 1) * p.boost;
+        const alphaQ = Math.round((p.alpha + (p.peakAlpha - p.alpha) * p.boost) * 12);
+        const lwQ = p.shape === "capsule" ? Math.round(p.thick * p.scale * 2) : 0;
+        const key = ((SHAPES.indexOf(p.shape) * 3 + p.color) * 13 + alphaQ) * 16 + lwQ;
+        let list = buckets.get(key);
+        if (!list) buckets.set(key, (list = []));
+        list.push(p);
+      }
+      ctx.lineCap = "round";
+      for (const [key, list] of buckets) {
+        if (!list.length) continue;
+        const first = list[0];
+        ctx.globalAlpha = Math.floor(key / 16) % 13 / 12;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        if (p.ring) {
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = 1;
+        if (first.shape === "capsule") {
+          for (const p of list) {
+            const half = (p.size * p.scale * p.stretch) / 2;
+            const cx = Math.cos(p.angle) * half;
+            const cy = Math.sin(p.angle) * half;
+            ctx.moveTo(p.x - cx, p.y - cy);
+            ctx.lineTo(p.x + cx, p.y + cy);
+          }
+          ctx.strokeStyle = COLORS[first.color];
+          ctx.lineWidth = (key % 16) / 2;
           ctx.stroke();
         } else {
-          ctx.fillStyle = p.color;
-          ctx.fill();
+          for (const p of list) {
+            const r = p.size * p.scale;
+            ctx.moveTo(p.x + r, p.y);
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          }
+          if (first.shape === "dot") {
+            ctx.fillStyle = COLORS[first.color];
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = COLORS[first.color];
+            ctx.lineWidth = first.thick;
+            ctx.stroke();
+          }
         }
       }
       ctx.globalAlpha = 1;
 
       for (const wave of waves) {
-        // Timestamp rAF bisa sedikit lebih awal dari waktu klik, jadi progres dijepit ke 0–1.
-        const t = Math.max(0, Math.min((now - wave.start) / WAVE_MS, 1));
-        const eased = 1 - Math.pow(1 - t, 3);
-        ctx.strokeStyle = `rgba(15, 76, 58, ${(0.2 * (1 - t)).toFixed(3)})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(wave.x, wave.y, 8 + (180 - 8) * eased, 0, Math.PI * 2);
-        ctx.stroke();
+        drawWave(wave, WAVE_MAIN, now);
+        drawWave(wave, WAVE_ECHO, now);
       }
     };
 
@@ -250,10 +399,6 @@ export function AntigravityHeroCanvas() {
       draw(now);
       raf = requestAnimationFrame(frame);
     };
-
-    function running() {
-      return !reduced && inView && !document.hidden;
-    }
 
     const sync = () => {
       canvas.dataset.motion = reduced ? "static" : running() ? "live" : "paused";
@@ -268,43 +413,35 @@ export function AntigravityHeroCanvas() {
       }
     };
 
-    const localPoint = (e: PointerEvent | MouseEvent) => {
-      const rect = section.getBoundingClientRect();
-      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    const onPointer = (e: PointerEvent) => {
+      pointer.has = true;
+      pointer.clientX = e.clientX;
+      pointer.clientY = e.clientY;
     };
-
-    const onMove = (e: PointerEvent) => {
-      const pt = localPoint(e);
-      if (!cursor.active) {
-        cursor.x = cursor.prevX = pt.x;
-        cursor.y = cursor.prevY = pt.y;
-        cursor.speed = 0;
-      }
-      cursor.rawX = pt.x;
-      cursor.rawY = pt.y;
-      cursor.active = true;
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") pointer.has = false;
     };
-
-    const onLeave = () => {
-      cursor.active = false;
+    const onPointerOut = (e: PointerEvent) => {
+      if (!e.relatedTarget) pointer.has = false;
     };
-
-    const onUp = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") cursor.active = false;
+    const onBlur = () => {
+      pointer.has = false;
     };
 
     const onClick = (e: MouseEvent) => {
       if (reduced) return;
       const target = e.target as Element | null;
-      if (target?.closest(INTERACTIVE)) return;
-      const pt = localPoint(e);
-      waves.push({ x: pt.x, y: pt.y, start: performance.now() });
+      if (!target || !section.contains(target) || target.closest(INTERACTIVE)) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      waves.push({ x, y, start: performance.now() });
       for (const p of particles) {
-        const ex = p.x - pt.x;
-        const ey = p.y - pt.y;
+        const ex = p.x - x;
+        const ey = p.y - y;
         const d = Math.hypot(ex, ey);
         if (d < BURST_RADIUS && d > 0.01) {
-          const force = 7 * (1 - d / BURST_RADIUS);
+          const force = 10 * (1 - d / BURST_RADIUS);
           p.ix += (ex / d) * force;
           p.iy += (ey / d) * force;
         }
@@ -318,6 +455,8 @@ export function AntigravityHeroCanvas() {
         for (const p of particles) {
           p.ix = 0;
           p.iy = 0;
+          p.boost = 0;
+          p.stretch = 1;
         }
       }
       sync();
@@ -332,12 +471,13 @@ export function AntigravityHeroCanvas() {
     });
     io.observe(section);
 
-    section.addEventListener("pointermove", onMove, { passive: true });
-    section.addEventListener("pointerdown", onMove, { passive: true });
-    section.addEventListener("pointerleave", onLeave, { passive: true });
-    section.addEventListener("pointerup", onUp, { passive: true });
-    section.addEventListener("pointercancel", onLeave, { passive: true });
-    section.addEventListener("click", onClick);
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onBlur, { passive: true });
+    window.addEventListener("pointerout", onPointerOut, { passive: true });
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("click", onClick);
     document.addEventListener("visibilitychange", sync);
     reducedMq.addEventListener("change", onReducedChange);
 
@@ -349,12 +489,13 @@ export function AntigravityHeroCanvas() {
       raf = 0;
       ro.disconnect();
       io.disconnect();
-      section.removeEventListener("pointermove", onMove);
-      section.removeEventListener("pointerdown", onMove);
-      section.removeEventListener("pointerleave", onLeave);
-      section.removeEventListener("pointerup", onUp);
-      section.removeEventListener("pointercancel", onLeave);
-      section.removeEventListener("click", onClick);
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onBlur);
+      window.removeEventListener("pointerout", onPointerOut);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("click", onClick);
       document.removeEventListener("visibilitychange", sync);
       reducedMq.removeEventListener("change", onReducedChange);
     };

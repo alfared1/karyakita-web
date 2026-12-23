@@ -7,14 +7,15 @@ import { HOME_BUTTON_OUTLINE, HOME_BUTTON_PRIMARY, HOME_CONTAINER } from "@/comp
 
 export function HomeHero() {
   return (
-    <section aria-labelledby="home-hero-title" className="kk-hero-surface relative overflow-hidden pb-20 pt-14 md:pb-28 md:pt-20">
+    <section aria-labelledby="home-hero-title" className="kk-hero-surface relative min-h-[600px] overflow-hidden bg-transparent pb-20 pt-14 md:pb-28 md:pt-20">
       <AntigravityHeroCanvas />
       <div className={`${HOME_CONTAINER} relative z-10`}>
         <div className="relative">
-          {/* Vignette putih tipis di belakang teks agar headline tetap kontras saat partikel melintas. */}
+          {/* Halo putih lembut yang terfokus di area teks tengah agar headline tetap kontras. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[130%] w-[min(100%,920px)] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(255,255,255,0.82),rgba(255,255,255,0.5)_55%,rgba(255,255,255,0))]"
+            data-hero-halo=""
+            className="pointer-events-none absolute -inset-y-10 inset-x-0 -z-10 bg-[radial-gradient(ellipse_46%_38%_at_50%_48%,rgba(255,255,255,0.72)_0%,rgba(255,255,255,0)_100%)]"
           />
           <AntigravityFloatingBadges />
           <div className="relative z-10 mx-auto max-w-3xl text-center">
