@@ -84,7 +84,7 @@ function AcademyArt() {
 
 export function ServicesBento() {
   return (
-    <section aria-labelledby="home-services-title" className={`bg-white ${HOME_SECTION_Y}`}>
+    <section aria-labelledby="home-services-title" className={`kk-section-mint ${HOME_SECTION_Y}`}>
       <div className={HOME_CONTAINER}>
         <h2 id="home-services-title" className={`${HOME_HEADING} max-w-2xl`}>
           Satu studio, lima keahlian terintegrasi.

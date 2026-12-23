@@ -127,38 +127,63 @@ body {
 }
 
 /* ===== Gradient Zamrud KaryaKita × Apple (Beranda) =====
-   Hijau hanya dipakai strategis; >= 80% kanvas tetap putih / Soft Mint White. */
+   Hijau dipakai strategis & tanpa neon; kanvas tetap dominan putih / mint sangat terang. */
 .kk-hero-surface {
   background-image:
-    radial-gradient(circle at 80% 10%, rgba(15, 76, 58, 0.07) 0%, rgba(255, 255, 255, 0) 52%),
-    linear-gradient(180deg, #F8FAF9 0%, #FFFFFF 100%);
+    radial-gradient(ellipse 60% 70% at 85% 0%, rgba(15, 76, 58, 0.16) 0%, rgba(15, 76, 58, 0) 70%),
+    radial-gradient(ellipse 45% 50% at 0% 100%, rgba(15, 76, 58, 0.08) 0%, rgba(15, 76, 58, 0) 70%),
+    linear-gradient(180deg, #EAF3EE 0%, #F8FAF9 45%, #FFFFFF 100%);
+}
+.kk-text-gradient {
+  background-image: linear-gradient(120deg, #0F4C3A 0%, #1B7A5C 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .kk-cta-primary {
-  background-image: linear-gradient(135deg, #0F4C3A 0%, #15634D 100%);
+  background-image: linear-gradient(135deg, #0B3D2E 0%, #1B7A5C 100%);
 }
 .kk-cta-primary:hover {
-  background-image: linear-gradient(135deg, #0A3629 0%, #0F4C3A 100%);
+  background-image: linear-gradient(135deg, #082E23 0%, #13654C 100%);
 }
 .kk-badge-surface {
-  background-image: linear-gradient(90deg, #EEF5F2 0%, #DCECE5 100%);
-  border: 1px solid rgba(15, 76, 58, 0.14);
+  background-image: linear-gradient(90deg, #E6F1EC 0%, #CDE4D9 100%);
+  border: 1px solid rgba(15, 76, 58, 0.22);
+}
+.kk-section-mint {
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F0F7F3 100%);
+}
+.kk-studio-surface {
+  background-image:
+    radial-gradient(ellipse 55% 80% at 90% 50%, rgba(15, 76, 58, 0.12) 0%, rgba(15, 76, 58, 0) 70%),
+    linear-gradient(180deg, #F0F7F3 0%, #F8FAF9 100%);
 }
 .kk-card-surface {
-  background-image: linear-gradient(180deg, #FFFFFF 0%, #F8FAF9 100%);
-  border: 1px solid rgba(15, 76, 58, 0.10);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #EAF3EE 100%);
+  border: 1px solid rgba(15, 76, 58, 0.14);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 .kk-card-surface:hover {
-  border-color: rgba(15, 76, 58, 0.22);
-  box-shadow: 0 12px 32px -12px rgba(15, 76, 58, 0.12);
+  border-color: rgba(15, 76, 58, 0.30);
+  box-shadow: 0 18px 40px -18px rgba(15, 76, 58, 0.28);
+  transform: translateY(-2px);
 }
 .kk-banner-surface {
   background-image:
-    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.07) 0%, transparent 45%),
-    linear-gradient(135deg, #072A20 0%, #0F4C3A 100%);
+    radial-gradient(ellipse 50% 70% at 88% 0%, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(ellipse 45% 60% at 0% 100%, rgba(27, 122, 92, 0.35) 0%, rgba(27, 122, 92, 0) 70%),
+    linear-gradient(135deg, #041A13 0%, #0F4C3A 55%, #165F49 100%);
+}
+@media (max-width: 639px) {
+  .kk-hero-surface {
+    background-image:
+      radial-gradient(ellipse 80% 40% at 90% 0%, rgba(15, 76, 58, 0.14) 0%, rgba(15, 76, 58, 0) 70%),
+      linear-gradient(180deg, #EAF3EE 0%, #F8FAF9 40%, #FFFFFF 100%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .kk-card-surface { transition: none; }
+  .kk-card-surface:hover { transform: none; }
 }
 
 .card-rail {

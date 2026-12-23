@@ -16,7 +16,7 @@ export function HomeHero() {
             id="home-hero-title"
             className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-[#0F172A] text-balance md:text-6xl md:leading-[1.05]"
           >
-            Bangun aset digital yang rapi, cepat, dan siap tumbuh.
+            Bangun aset digital yang rapi, cepat, dan <span className="kk-text-gradient">siap tumbuh.</span>
           </h1>
           <p className="mx-auto mt-6 text-base leading-relaxed text-[#475569] text-pretty md:text-lg">
             KaryaKita membantu bisnis dan institusi merancang website, sistem internal, identitas merek, hingga

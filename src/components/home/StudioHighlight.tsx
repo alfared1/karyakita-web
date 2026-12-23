@@ -11,7 +11,7 @@ const POINTS = [
 
 export function StudioHighlight() {
   return (
-    <section aria-labelledby="home-studio-title" className={`relative overflow-hidden bg-[#F8FAF9] ${HOME_SECTION_Y}`}>
+    <section aria-labelledby="home-studio-title" className={`kk-studio-surface relative overflow-hidden ${HOME_SECTION_Y}`}>
       <div className={`${HOME_CONTAINER} relative grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16`}>
         <div className="lg:col-span-7">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B45309]">Coba Gratis · 2 Menit</p>
