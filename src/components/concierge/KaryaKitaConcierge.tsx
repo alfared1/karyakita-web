@@ -93,7 +93,7 @@ function usePricingBarVisible(enabled: boolean) {
 const MAX_STORED_MESSAGES = 40;
 
 /** Rute mandiri (checkout / status / monitor) — samakan dengan Navbar. */
-const STANDALONE_PREFIXES = ["/order", "/daftar", "/pay", "/status", "/monitor"];
+const STANDALONE_PREFIXES = ["/order", "/daftar", "/pay", "/status", "/monitor", "/demo-dashboard"];
 
 function isStandalone(pathname: string | null): boolean {
   if (!pathname) return false;

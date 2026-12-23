@@ -1,0 +1,35 @@
+/* Demo Dashboard — animasi halus & aturan cetak. Semua kelas berawalan dd- agar tidak bentrok. */
+
+@keyframes dd-flash {
+  0% { background-color: rgba(15, 76, 58, 0.14); }
+  60% { background-color: rgba(15, 76, 58, 0.07); }
+  100% { background-color: transparent; }
+}
+.dd-flash { animation: dd-flash 2.6s ease-out; }
+
+@keyframes dd-fade { from { opacity: 0; } }
+@keyframes dd-slide { from { transform: translateX(100%); } }
+.dd-slide { animation: dd-slide 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes dd-pop { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+.dd-fade { animation: dd-fade 0.2s ease-out; }
+.dd-pop { animation: dd-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-flash, .dd-fade, .dd-pop, .dd-slide { animation: none; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { background: #fff !important; }
+  body > div[aria-live] { display: none !important; }
+  .dd-shell { background: #fff !important; min-height: 0 !important; }
+  .dd-main { padding: 0 !important; }
+  .dd-print-doc {
+    max-width: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

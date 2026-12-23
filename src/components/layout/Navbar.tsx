@@ -13,7 +13,7 @@ import {
   type NavLinkItem,
 } from "@/config/navigation";
 
-const STANDALONE_PREFIXES = ["/order", "/daftar", "/pay", "/status", "/monitor"];
+const STANDALONE_PREFIXES = ["/order", "/daftar", "/pay", "/status", "/monitor", "/demo-dashboard"];
 
 export function isStandaloneRoute(pathname: string | null): boolean {
   if (!pathname) return false;
