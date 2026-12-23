@@ -54,14 +54,14 @@ function NewsCard({ article, wide }: { article: ArticleSummary; wide: boolean })
       <div className={wide ? "md:col-span-5" : ""}>
         <NewsBadge category={article.category} />
         <h3
-          className={`mt-3 font-display font-bold leading-snug text-[#1D1D1F] group-hover:text-[#0F4C3A] ${
+          className={`mt-3 font-display font-bold leading-snug text-[#0F172A] group-hover:text-[#0F4C3A] ${
             wide ? "line-clamp-4 text-[21px] lg:text-[28px]" : "line-clamp-2 text-[19px]"
           }`}
         >
           {article.title}
         </h3>
-        {wide && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-[#4B5563]">{article.excerpt}</p>}
-        <p className="mt-3 text-[13px] text-[#5F6662] tabular-nums">{formatArticleDate(article.publishedAt)}</p>
+        {wide && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-[#475569]">{article.excerpt}</p>}
+        <p className="mt-3 text-[13px] text-[#475569] tabular-nums">{formatArticleDate(article.publishedAt)}</p>
       </div>
     </Link>
   );
@@ -99,13 +99,13 @@ export async function NewsroomSection() {
         ) : (
           <div
             data-home-news-empty=""
-            className="flex flex-col gap-7 rounded-3xl border border-[#0F4C3A]/[0.08] bg-white p-7 sm:p-10 md:flex-row md:items-center md:justify-between md:gap-12"
+            className="kk-card-surface flex flex-col gap-7 rounded-3xl p-7 sm:p-10 md:flex-row md:items-center md:justify-between md:gap-12"
           >
             <div>
-              <h2 id="home-news-title" className="font-display text-[24px] font-bold leading-tight text-[#1D1D1F] md:text-[30px]">
+              <h2 id="home-news-title" className="font-display text-[24px] font-bold leading-tight text-[#0F172A] md:text-[30px]">
                 Kabar dan panduan dari KaryaKita
               </h2>
-              <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[#4B5563]">
+              <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[#475569]">
                 Rilis resmi, liputan media, dan panduan digital untuk bisnis dan lembaga ada di halaman artikel.
               </p>
             </div>

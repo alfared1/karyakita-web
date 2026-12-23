@@ -24,7 +24,7 @@ export function StudioPanel() {
   return (
     <div className="grid flex-1 text-left md:grid-cols-[328px_1fr]" data-home-studio={swatch.id}>
       <div className="flex flex-col p-4 sm:p-6">
-        <p className="text-[13px] font-semibold text-[#1D1D1F]">Warna brand</p>
+        <p className="text-[13px] font-semibold text-[#0F172A]">Warna brand</p>
         <div role="group" aria-label="Pilih warna brand contoh" className="mt-2.5 flex gap-2">
           {HOME_SWATCHES.map((s) => (
             <button
@@ -33,7 +33,7 @@ export function StudioPanel() {
               aria-pressed={swatch.id === s.id}
               onClick={() => setSwatch(s)}
               className={`flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/50 ${
-                swatch.id === s.id ? "border-[#0F4C3A] text-[#1D1D1F]" : "border-[#0F4C3A]/[0.12] text-[#5F6662] hover:border-[#0F4C3A]/30"
+                swatch.id === s.id ? "border-[#0F4C3A] text-[#0F172A]" : "border-[#0F4C3A]/[0.12] text-[#475569] hover:border-[#0F4C3A]/30"
               }`}
             >
               <span className="h-4 w-4 rounded-full" style={{ backgroundColor: s.main }} />
@@ -42,7 +42,7 @@ export function StudioPanel() {
           ))}
         </div>
 
-        <p className="mt-6 text-[13px] font-semibold text-[#1D1D1F]">Fitur website</p>
+        <p className="mt-6 text-[13px] font-semibold text-[#0F172A]">Fitur website</p>
         <div role="group" aria-label="Pilih fitur website contoh" className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-1">
           {MODULES.map((m) => (
             <button
@@ -51,7 +51,7 @@ export function StudioPanel() {
               aria-pressed={has(m.id)}
               onClick={() => toggle(m.id)}
               className={`flex min-h-[44px] cursor-pointer items-center justify-between gap-1.5 rounded-xl px-3 text-left text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/50 sm:text-[13px] ${
-                has(m.id) ? "bg-[#EEF5F2] text-[#0F4C3A]" : "bg-[#F8FAF9] text-[#5F6662] hover:bg-[#EEF5F2]/70"
+                has(m.id) ? "bg-[#EEF5F2] text-[#0F4C3A]" : "bg-[#F8FAF9] text-[#475569] hover:bg-[#EEF5F2]/70"
               }`}
             >
               {m.label}
@@ -104,7 +104,7 @@ export function StudioPanel() {
                     <div className="flex h-12 items-end justify-center rounded-lg transition-colors duration-300 sm:h-14" style={{ backgroundColor: swatch.soft }}>
                       <span className="h-6 w-10 rounded-t-full opacity-80 transition-colors duration-300" style={{ backgroundColor: swatch.main }} />
                     </div>
-                    <p className="mt-1.5 text-[11px] font-medium text-[#1D1D1F] sm:text-[12px]">{name}</p>
+                    <p className="mt-1.5 text-[11px] font-medium text-[#0F172A] sm:text-[12px]">{name}</p>
                   </div>
                 ))}
               </div>
@@ -113,7 +113,7 @@ export function StudioPanel() {
               <div className="grid grid-cols-2 gap-2.5">
                 {has("form") && (
                   <div className="kk-fade-in rounded-lg border border-[#1D1D1F]/10 p-2.5">
-                    <p className="text-[11px] font-semibold text-[#1D1D1F]">Pesan kue</p>
+                    <p className="text-[11px] font-semibold text-[#0F172A]">Pesan kue</p>
                     <span className="mt-2 block h-3 rounded bg-[#1D1D1F]/[0.06]" />
                     <span className="mt-1.5 block h-3 rounded transition-colors duration-300" style={{ backgroundColor: swatch.main }} />
                   </div>

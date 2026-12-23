@@ -39,13 +39,13 @@ export function DashboardPanel() {
   return (
     <div className="flex flex-1 text-left">
       <aside aria-hidden="true" className="hidden w-48 shrink-0 border-r border-[#0F4C3A]/[0.08] p-4 md:block">
-        <p className="px-3 pb-4 pt-1 font-display text-[15px] font-bold text-[#1D1D1F]">Usaha Anda</p>
+        <p className="px-3 pb-4 pt-1 font-display text-[15px] font-bold text-[#0F172A]">Usaha Anda</p>
         <ul className="space-y-1">
           {MENU.map(({ label, icon: Icon, active }) => (
             <li
               key={label}
               className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] ${
-                active ? "bg-[#EEF5F2] font-semibold text-[#0F4C3A]" : "font-medium text-[#5F6662]"
+                active ? "bg-[#EEF5F2] font-semibold text-[#0F4C3A]" : "font-medium text-[#475569]"
               }`}
             >
               <Icon className="h-4 w-4" strokeWidth={1.8} />
@@ -58,24 +58,24 @@ export function DashboardPanel() {
       <div className="flex min-w-0 flex-1 flex-col gap-3 bg-[#F8FAF9] p-3 sm:gap-4 sm:p-5">
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div className={CARD}>
-            <p className="text-[12px] font-medium text-[#5F6662] sm:text-[13px]">Omzet Bulan Ini</p>
+            <p className="text-[12px] font-medium text-[#475569] sm:text-[13px]">Omzet Bulan Ini</p>
             <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <p className="font-display text-[21px] font-bold text-[#1D1D1F] tabular-nums sm:text-[30px]">Rp148,5 Jt</p>
+              <p className="font-display text-[21px] font-bold text-[#0F172A] tabular-nums sm:text-[30px]">Rp148,5 Jt</p>
               <p className="text-[12px] font-semibold text-[#0F4C3A] tabular-nums sm:text-[13px]">+18,4%</p>
             </div>
           </div>
           <div className={CARD}>
-            <p className="text-[12px] font-medium text-[#5F6662] sm:text-[13px]">Pesanan Aktif</p>
+            <p className="text-[12px] font-medium text-[#475569] sm:text-[13px]">Pesanan Aktif</p>
             <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <p className="font-display text-[21px] font-bold text-[#1D1D1F] tabular-nums sm:text-[30px]">24</p>
-              <p className="text-[12px] text-[#5F6662] sm:text-[13px]">6 perlu dikirim</p>
+              <p className="font-display text-[21px] font-bold text-[#0F172A] tabular-nums sm:text-[30px]">24</p>
+              <p className="text-[12px] text-[#475569] sm:text-[13px]">6 perlu dikirim</p>
             </div>
           </div>
         </div>
 
         <div className="grid flex-1 gap-3 sm:gap-4 lg:grid-cols-5">
           <div className={`${CARD} flex flex-col lg:col-span-3`}>
-            <p className="text-[13px] font-semibold text-[#1D1D1F]">Tren omzet</p>
+            <p className="text-[13px] font-semibold text-[#0F172A]">Tren omzet</p>
             <div className="relative mt-4 min-h-[120px] flex-1 sm:min-h-[180px]">
               <svg
                 viewBox={`0 0 ${W} ${H}`}
@@ -96,7 +96,7 @@ export function DashboardPanel() {
                 style={{ top: `${(POINTS[POINTS.length - 1][1] / H) * 100}%` }}
               />
             </div>
-            <div aria-hidden="true" className="mt-2.5 flex justify-between text-[11px] text-[#5F6662]">
+            <div aria-hidden="true" className="mt-2.5 flex justify-between text-[11px] text-[#475569]">
               <span>Minggu 1</span>
               <span>Minggu 2</span>
               <span>Minggu 3</span>
@@ -105,13 +105,13 @@ export function DashboardPanel() {
           </div>
 
           <div className={`${CARD} lg:col-span-2`}>
-            <p className="text-[13px] font-semibold text-[#1D1D1F]">Pesanan terbaru</p>
+            <p className="text-[13px] font-semibold text-[#0F172A]">Pesanan terbaru</p>
             <ul className="mt-1.5 divide-y divide-[#0F4C3A]/[0.08]">
               {ORDERS.map((o) => (
                 <li key={o.name} className="flex items-center justify-between gap-3 py-3 last:pb-0 sm:py-4">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-medium leading-snug text-[#1D1D1F]">{o.name}</p>
-                    <p className="mt-0.5 text-[12px] text-[#5F6662] tabular-nums">{o.total}</p>
+                    <p className="text-[13px] font-medium leading-snug text-[#0F172A]">{o.name}</p>
+                    <p className="mt-0.5 text-[12px] text-[#475569] tabular-nums">{o.total}</p>
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${o.tone}`}>{o.status}</span>
                 </li>

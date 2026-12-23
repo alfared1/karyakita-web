@@ -63,14 +63,14 @@ export function HeroShowcase() {
               className={`min-h-[44px] cursor-pointer rounded-lg px-1.5 text-[12px] font-semibold leading-tight sm:whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/50 sm:text-[13px] md:min-h-[36px] md:px-5 ${
                 active === i
                   ? "bg-white text-[#0F4C3A] shadow-[0_1px_3px_rgba(15,76,58,0.12)]"
-                  : "text-[#4B5563] hover:text-[#0F4C3A]"
+                  : "text-[#475569] hover:text-[#0F4C3A]"
               }`}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <p className="ml-auto pr-1 text-[11px] text-[#5F6662]">Data contoh</p>
+        <p className="ml-auto pr-1 text-[11px] text-[#475569]">Data contoh</p>
       </div>
 
       <div className="grid">

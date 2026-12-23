@@ -59,8 +59,8 @@ export function CorporatePanel() {
     <div className="flex flex-1 flex-col text-left">
       <div className="flex items-center justify-between border-b border-[#0F4C3A]/[0.08] px-4 py-3.5 sm:px-8">
         <p className="font-display text-[15px] font-bold text-[#0F4C3A]">Perusahaan Anda</p>
-        <p aria-hidden="true" className="hidden gap-6 text-[13px] font-medium text-[#5F6662] sm:flex">
-          <span className="text-[#1D1D1F]">Beranda</span>
+        <p aria-hidden="true" className="hidden gap-6 text-[13px] font-medium text-[#475569] sm:flex">
+          <span className="text-[#0F172A]">Beranda</span>
           <span>Profil</span>
           <span>Katalog</span>
           <span>Proyek</span>
@@ -70,15 +70,15 @@ export function CorporatePanel() {
 
       <div className="grid items-stretch sm:grid-cols-2">
         <div className="flex flex-col justify-center px-4 py-6 sm:px-8 sm:py-8">
-          <p className="font-display text-[22px] font-bold leading-tight text-[#1D1D1F] text-balance sm:text-[28px]">
+          <p className="font-display text-[22px] font-bold leading-tight text-[#0F172A] text-balance sm:text-[28px]">
             Furnitur kantor yang siap pakai sejak hari pertama.
           </p>
-          <p className="mt-2.5 text-[13px] leading-relaxed text-[#5F6662] sm:text-[14px]">
+          <p className="mt-2.5 text-[13px] leading-relaxed text-[#475569] sm:text-[14px]">
             Produksi sendiri, bisa ukuran khusus, dan dipasang oleh tim kami.
           </p>
           <p aria-hidden="true" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-semibold text-[#0F4C3A]">
             <span className="underline underline-offset-4">Lihat katalog</span>
-            <span className="text-[#5F6662]">Profil perusahaan</span>
+            <span className="text-[#475569]">Profil perusahaan</span>
           </p>
         </div>
         <svg
@@ -105,7 +105,7 @@ export function CorporatePanel() {
       </div>
 
       <div className="flex-1 border-t border-[#0F4C3A]/[0.08] px-4 py-5 sm:px-8 sm:py-6">
-        <p className="text-[13px] font-semibold text-[#1D1D1F]">Katalog produk</p>
+        <p className="text-[13px] font-semibold text-[#0F172A]">Katalog produk</p>
         <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           {PRODUCTS.map((p) => (
             <li key={p.name}>
@@ -114,8 +114,8 @@ export function CorporatePanel() {
                   {p.art}
                 </svg>
               </div>
-              <p className="mt-2 text-[13px] font-medium text-[#1D1D1F]">{p.name}</p>
-              <p className="text-[12px] text-[#5F6662] tabular-nums">{p.price}</p>
+              <p className="mt-2 text-[13px] font-medium text-[#0F172A]">{p.name}</p>
+              <p className="text-[12px] text-[#475569] tabular-nums">{p.price}</p>
             </li>
           ))}
         </ul>

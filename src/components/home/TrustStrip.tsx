@@ -14,7 +14,7 @@ export function TrustStrip() {
         {PILLARS.map((p) => (
           <li key={p.title}>
             <h2 className="font-display text-[15px] font-bold leading-snug text-[#0F4C3A] text-balance sm:text-[17px]">{p.title}</h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#4B5563] text-balance sm:text-[14px]">{p.text}</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#475569] text-balance sm:text-[14px]">{p.text}</p>
           </li>
         ))}
       </ul>

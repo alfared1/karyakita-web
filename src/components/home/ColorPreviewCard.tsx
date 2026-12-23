@@ -10,9 +10,9 @@ export function ColorPreviewCard() {
   return (
     <div
       data-home-color={swatch.id}
-      className="rounded-3xl border border-white/20 bg-white/10 p-4 backdrop-blur-xl sm:p-6"
+      className="kk-badge-surface rounded-3xl p-4 sm:p-6"
     >
-      <div className="overflow-hidden rounded-2xl bg-white">
+      <div className="overflow-hidden rounded-2xl bg-white shadow-[0_12px_32px_-16px_rgba(15,76,58,0.18)]">
         <div className="flex items-center justify-between px-5 py-3.5">
           <span className="font-display text-[14px] font-bold transition-colors duration-300" style={{ color: swatch.main }}>
             Klinik Anda
@@ -24,7 +24,7 @@ export function ColorPreviewCard() {
           </span>
         </div>
         <div className="px-5 py-7 transition-colors duration-300" style={{ backgroundColor: swatch.soft }}>
-          <p className="max-w-[17ch] font-display text-[22px] font-bold leading-tight text-[#1D1D1F]">
+          <p className="max-w-[17ch] font-display text-[22px] font-bold leading-tight text-[#0F172A]">
             Periksa tanpa antre, daftar dari rumah.
           </p>
           <span
@@ -36,7 +36,7 @@ export function ColorPreviewCard() {
         </div>
         <div className="grid grid-cols-3 divide-x divide-[#1D1D1F]/[0.08] px-2 py-4 text-center">
           {["Dokter umum", "Gigi", "Laboratorium"].map((label) => (
-            <span key={label} className="px-1 text-[12px] font-medium text-[#4B5563]">
+            <span key={label} className="px-1 text-[12px] font-medium text-[#475569]">
               <span
                 aria-hidden="true"
                 className="mx-auto mb-2 block h-1.5 w-6 rounded-full transition-colors duration-300"
@@ -57,11 +57,11 @@ export function ColorPreviewCard() {
               type="button"
               aria-pressed={active}
               onClick={() => setSwatch(s)}
-              className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-                active ? "bg-white text-[#1D1D1F]" : "bg-white/10 text-white hover:bg-white/20"
+              className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F4C3A]/50 ${
+                active ? "bg-white text-[#0F172A] shadow-sm ring-1 ring-[#0F4C3A]/30" : "bg-white/55 text-[#475569] hover:bg-white/80"
               }`}
             >
-              <span className="h-4 w-4 rounded-full border border-white/70" style={{ backgroundColor: s.main }} />
+              <span className="h-4 w-4 rounded-full border border-white shadow-[0_0_0_1px_rgba(15,23,42,0.08)]" style={{ backgroundColor: s.main }} />
               {s.name}
             </button>
           );

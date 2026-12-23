@@ -46,8 +46,8 @@ export function WorkflowSummary() {
               <p aria-hidden="true" className="font-display text-[15px] font-bold text-[#B45309] tabular-nums">
                 {String(i + 1).padStart(2, "0")}
               </p>
-              <h3 className="mt-3 font-display text-[19px] font-bold leading-snug text-[#1D1D1F]">{s.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#4B5563] text-pretty">{s.text}</p>
+              <h3 className="mt-3 font-display text-[19px] font-bold leading-snug text-[#0F172A]">{s.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-[#475569] text-pretty">{s.text}</p>
             </li>
           ))}
         </ol>

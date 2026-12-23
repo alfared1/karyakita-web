@@ -5,19 +5,20 @@ import { HOME_BUTTON_OUTLINE, HOME_BUTTON_PRIMARY, HOME_CONTAINER } from "@/comp
 
 export function HomeHero() {
   return (
-    <section aria-labelledby="home-hero-title" className="bg-[#F8FAF9] pb-20 pt-14 md:pb-28 md:pt-20">
+    <section aria-labelledby="home-hero-title" className="kk-hero-surface relative overflow-hidden pb-20 pt-14 md:pb-28 md:pt-20">
       <div className={HOME_CONTAINER}>
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#B45309] sm:text-xs sm:tracking-[0.2em]">
+          <p className="kk-badge-surface inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-semibold text-[#0F4C3A] sm:text-sm">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B45309]" />
             AI-Powered Syariah Venture Studio
           </p>
           <h1
             id="home-hero-title"
-            className="mt-5 font-display text-4xl font-extrabold leading-[1.08] text-[#1D1D1F] text-balance md:text-6xl md:leading-[1.05]"
+            className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-[#0F172A] text-balance md:text-6xl md:leading-[1.05]"
           >
             Bangun aset digital yang rapi, cepat, dan siap tumbuh.
           </h1>
-          <p className="mx-auto mt-6 text-base leading-relaxed text-[#4B5563] text-pretty md:text-lg">
+          <p className="mx-auto mt-6 text-base leading-relaxed text-[#475569] text-pretty md:text-lg">
             KaryaKita membantu bisnis dan institusi merancang website, sistem internal, identitas merek, hingga
             pelatihan AI dengan desain bersih dan akad transparan.
           </p>

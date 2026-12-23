@@ -3,13 +3,15 @@ export const HOME_CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 export const HOME_SECTION_Y = "py-20 md:py-28";
 
 export const HOME_HEADING =
-  "font-display text-[30px] font-bold leading-[1.14] text-[#1D1D1F] text-balance md:text-[44px] md:leading-[1.1]";
+  "font-display text-[30px] font-bold leading-[1.14] tracking-tight text-[#0F172A] text-balance md:text-[44px] md:leading-[1.1]";
 
 const BUTTON =
   "inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full px-7 text-[15px] font-semibold apple-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
 
-export const HOME_BUTTON_PRIMARY = `${BUTTON} bg-[#0F4C3A] text-white hover:bg-[#0C3F30] focus-visible:ring-[#0F4C3A]/50`;
-export const HOME_BUTTON_OUTLINE = `${BUTTON} border border-[#0F4C3A]/25 bg-white text-[#0F4C3A] hover:border-[#0F4C3A]/45 focus-visible:ring-[#0F4C3A]/50`;
+export const HOME_BUTTON_PRIMARY = `${BUTTON} kk-cta-primary bg-[#0F4C3A] text-white shadow-sm hover:shadow-md focus-visible:ring-[#0F4C3A]/50`;
+export const HOME_BUTTON_OUTLINE = `${BUTTON} border border-slate-200 bg-white text-[#0F172A] hover:border-[#0F4C3A]/25 hover:bg-[#F8FAF9] focus-visible:ring-[#0F4C3A]/50`;
+/** Tombol sekunder di atas banner zamrud gelap. */
+export const HOME_BUTTON_GHOST_ON_DARK = `${BUTTON} border border-white/30 bg-transparent text-white hover:border-white/60 hover:bg-white/[0.06] focus-visible:ring-white focus-visible:ring-offset-[#0F4C3A]`;
 export const HOME_BUTTON_ON_DARK = `${BUTTON} bg-white text-[#0F4C3A] hover:bg-[#EEF5F2] focus-visible:ring-white focus-visible:ring-offset-[#0F4C3A]`;
 
 export const HOME_TEXT_LINK =
