@@ -4,7 +4,7 @@
  */
 
 export type Ctx = "lembaga" | "usaha";
-export type Role = "pimpinan" | "staf";
+export type Role = "pimpinan" | "kepala" | "staf";
 export type Period = "hari" | "minggu" | "bulan";
 export type ModuleId = "ringkasan" | "keuangan" | "program" | "unit" | "laporan";
 export type TxnType = "masuk" | "keluar";
@@ -61,11 +61,29 @@ export interface Activity {
   category?: string;
 }
 
+/** Usaha: kehadiran tim per divisi (Lembaga memakai data kehadiran unit). */
+export interface TeamGroup {
+  id: string;
+  name: string;
+  division: string;
+  staff: number;
+  present: number;
+}
+
+/** Absensi persona staf yang disimulasikan pada peran Staf / Operasional. */
+export interface CheckInState {
+  inAt: number | null;
+  outAt: number | null;
+  reports: number;
+}
+
 export interface Dataset {
   txns: Txn[];
   programs: Program[];
   units: UnitItem[];
   activities: Activity[];
+  teams: TeamGroup[];
+  checkIn: CheckInState;
 }
 
 /* ------------------------------------------------------------------ */
@@ -152,6 +170,10 @@ export interface CtxConfig {
   donutTitle: Record<TxnType, string>;
   program: { noun: string; ownerLabel: string };
   unit: { metricLabel: string; okHint: string; target: number };
+  /** Unit yang dipimpin Kepala Unit sekaligus unit kerja persona staf (Row-Level Security). */
+  rlsUnit: string;
+  staff: { name: string; title: string; groupId: string };
+  attendanceLabel: string;
 }
 
 export const CONFIG: Record<Ctx, CtxConfig> = {
@@ -174,7 +196,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         title: "Program & Persetujuan",
         desc: "Pantau pengajuan anggaran program dan setujui langsung dari dashboard.",
       },
-      unit: { label: "Unit & SDM", title: "Unit & SDM", desc: "Kehadiran personel dan status laporan harian setiap unit." },
+      unit: { label: "Unit, SDM & Absensi", title: "Unit, SDM & Absensi", desc: "Rekap absensi harian, kehadiran personel, dan status laporan setiap unit." },
       laporan: {
         label: "Pusat Laporan & Ekspor",
         title: "Pusat Laporan & Ekspor",
@@ -188,7 +210,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 1_250_000,
         step: 25_000,
         weight: 5,
-        divisions: ["Pendidikan"],
+        divisions: ["Unit Pendidikan"],
         descs: [
           "Pembayaran SPP siswa kelas 4A",
           "Pembayaran SPP santri putri",
@@ -203,7 +225,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 2_500_000,
         step: 5_000,
         weight: 4,
-        divisions: ["Zakat & Sosial", "Pendidikan", "Sarpras"],
+        divisions: ["Zakat & Sosial", "Unit Pendidikan", "Sarana & Fasilitas"],
         descs: ["Infak Jumat jamaah", "Donasi program beasiswa", "Infak kotak amal masjid", "Donasi renovasi kelas", "Donasi transfer Hamba Allah"],
       },
       {
@@ -221,7 +243,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 5_000_000,
         step: 100_000,
         weight: 0.6,
-        divisions: ["Sarpras"],
+        divisions: ["Sarana & Fasilitas"],
         descs: ["Wakaf pembangunan masjid", "Wakaf Al-Qur'an santri"],
       },
       {
@@ -230,7 +252,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 12_000_000,
         step: 500_000,
         weight: 0.25,
-        divisions: ["Pendidikan", "Zakat & Sosial"],
+        divisions: ["Unit Pendidikan", "Zakat & Sosial"],
         descs: ["Hibah program literasi", "Hibah CSR sarana belajar"],
       },
     ],
@@ -241,7 +263,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 6_000_000,
         step: 250_000,
         weight: 1.2,
-        divisions: ["Pendidikan", "Operasional"],
+        divisions: ["Unit Pendidikan", "Sekretariat & Umum"],
         descs: ["Honor guru tahfidz", "Gaji staf administrasi", "Honor pengajar ekstrakurikuler"],
       },
       {
@@ -250,7 +272,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 1_500_000,
         step: 25_000,
         weight: 3,
-        divisions: ["Operasional"],
+        divisions: ["Sekretariat & Umum"],
         descs: ["Tagihan listrik & air", "Internet & langganan aplikasi", "Bahan bakar kendaraan operasional"],
       },
       {
@@ -268,7 +290,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 2_500_000,
         step: 50_000,
         weight: 1,
-        divisions: ["Sarpras"],
+        divisions: ["Sarana & Fasilitas"],
         descs: ["Perbaikan atap kelas", "Servis AC ruang guru", "Pengecatan pagar sekolah"],
       },
       {
@@ -277,11 +299,11 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 600_000,
         step: 5_000,
         weight: 2,
-        divisions: ["Operasional", "Pendidikan"],
+        divisions: ["Sekretariat & Umum", "Unit Pendidikan"],
         descs: ["ATK kantor", "Konsumsi rapat pengurus", "Fotokopi soal ujian"],
       },
     ],
-    divisions: ["Pendidikan", "Zakat & Sosial", "Operasional", "Sarpras"],
+    divisions: ["Unit Pendidikan", "Zakat & Sosial", "Sarana & Fasilitas", "Sekretariat & Umum"],
     divisionLabel: "Unit / Divisi",
     perDay: { masuk: [3, 6], keluar: [1, 3] },
     kpi: { masuk: "Total Pemasukan", keluar: "Total Pengeluaran", net: "Saldo Bersih", count: "Transaksi Masuk", countSuffix: "transaksi" },
@@ -290,6 +312,9 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
     donutTitle: { masuk: "Komposisi Pemasukan", keluar: "Komposisi Pengeluaran" },
     program: { noun: "Program", ownerLabel: "Penanggung Jawab" },
     unit: { metricLabel: "Kehadiran", okHint: "Kehadiran ≥ 90% & laporan terkirim", target: 95 },
+    rlsUnit: "Unit Pendidikan",
+    staff: { name: "Rahmat Hidayat", title: "Staf Tata Usaha Unit SD", groupId: "lembaga-u1" },
+    attendanceLabel: "Tingkat Kehadiran",
   },
   usaha: {
     switchLabel: "Usaha / Bisnis",
@@ -310,7 +335,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         title: "Pesanan & Persetujuan",
         desc: "Pantau pesanan mitra dan setujui diskon atau tempo pembayaran dalam 1 klik.",
       },
-      unit: { label: "Stok Gudang", title: "Stok Gudang", desc: "Jumlah stok setiap barang dibandingkan batas minimumnya." },
+      unit: { label: "Stok Gudang & Tim", title: "Stok Gudang & Tim", desc: "Stok setiap barang terhadap batas minimum, serta kehadiran tim harian." },
       laporan: {
         label: "Pusat Laporan & Ekspor",
         title: "Pusat Laporan & Ekspor",
@@ -344,7 +369,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 6_000_000,
         step: 100_000,
         weight: 0.8,
-        divisions: ["B2B Grosir"],
+        divisions: ["B2B & Grosir"],
         descs: ["Pesanan grosir mitra warung", "Pembayaran invoice reseller", "Order rutin kantin mitra"],
       },
       {
@@ -364,7 +389,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 3_500_000,
         step: 50_000,
         weight: 2,
-        divisions: ["Gudang"],
+        divisions: ["Gudang & Logistik"],
         descs: ["Belanja bahan baku pemasok", "Restok kemasan", "Pembelian stok gudang"],
       },
       {
@@ -373,7 +398,7 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 4_000_000,
         step: 250_000,
         weight: 0.6,
-        divisions: ["Outlet Utama", "Gudang"],
+        divisions: ["Outlet Utama", "Gudang & Logistik"],
         descs: ["Gaji kasir & pramuniaga", "Upah harian gudang", "Bonus target tim penjualan"],
       },
       {
@@ -400,11 +425,11 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
         max: 600_000,
         step: 5_000,
         weight: 1.2,
-        divisions: ["Gudang", "B2B Grosir"],
+        divisions: ["Gudang & Logistik", "B2B & Grosir"],
         descs: ["Ongkos kirim kurir", "Bensin armada antar", "Kardus & bubble wrap"],
       },
     ],
-    divisions: ["Penjualan Online", "Outlet Utama", "B2B Grosir", "Gudang"],
+    divisions: ["B2B & Grosir", "Penjualan Online", "Outlet Utama", "Gudang & Logistik"],
     divisionLabel: "Unit / Divisi",
     perDay: { masuk: [6, 10], keluar: [2, 3] },
     kpi: { masuk: "Omzet", keluar: "Biaya Operasional", net: "Laba Operasional", count: "Pesanan Masuk", countSuffix: "pesanan" },
@@ -413,8 +438,20 @@ export const CONFIG: Record<Ctx, CtxConfig> = {
     donutTitle: { masuk: "Komposisi Omzet", keluar: "Komposisi Biaya" },
     program: { noun: "Pesanan", ownerLabel: "Sales" },
     unit: { metricLabel: "Stok", okHint: "Stok di atas 120% batas minimum", target: 0 },
+    rlsUnit: "B2B & Grosir",
+    staff: { name: "Dimas Saputra", title: "Staf Admin B2B & Grosir", groupId: "usaha-t0" },
+    attendanceLabel: "Kehadiran Tim",
   },
 };
+
+export const ROLE_ORDER: Role[] = ["pimpinan", "kepala", "staf"];
+export const ROLE_LABEL: Record<Role, string> = { pimpinan: "Pimpinan / Owner", kepala: "Kepala Unit (RLS)", staf: "Staf / Operasional" };
+export const ROLE_SHORT: Record<Role, string> = { pimpinan: "Pimpinan", kepala: "Kepala Unit", staf: "Staf" };
+
+/** Peran selain Pimpinan dikunci ke satu unit (Row-Level Security). */
+export function rlsUnitOf(ctx: Ctx, role: Role): string | null {
+  return role === "pimpinan" ? null : CONFIG[ctx].rlsUnit;
+}
 
 export const MODULE_ORDER: ModuleId[] = ["ringkasan", "keuangan", "program", "unit", "laporan"];
 export const PROGRAM_STATUS_LABEL: Record<ProgramStatus, string> = {
@@ -534,24 +571,24 @@ function seedPrograms(ctx: Ctx, now: number): Program[] {
   const rows: Row[] =
     ctx === "lembaga"
       ? [
-          { code: "PRG-031", name: "Renovasi Ruang Kelas SD", owner: "Ibu Siti Rahmawati", amount: 18_500_000, due: day(9), status: "menunggu", category: "Pemeliharaan Gedung", division: "Sarpras", progress: 0 },
+          { code: "PRG-031", name: "Renovasi Ruang Kelas SD", owner: "Ibu Siti Rahmawati", amount: 18_500_000, due: day(9), status: "menunggu", category: "Pemeliharaan Gedung", division: "Sarana & Fasilitas", progress: 0 },
           { code: "PRG-032", name: "Beasiswa Santri Yatim Semester Genap", owner: "Ust. Ahmad Fauzi", amount: 12_000_000, due: day(14), status: "menunggu", category: "Program Sosial", division: "Zakat & Sosial", progress: 0 },
-          { code: "PRG-033", name: "Pengadaan Laptop Lab Komputer", owner: "Bpk. Hendra Wijaya", amount: 24_750_000, due: day(21), status: "menunggu", category: "Operasional", division: "Pendidikan", progress: 0 },
+          { code: "PRG-033", name: "Pengadaan Laptop Lab Komputer", owner: "Bpk. Hendra Wijaya", amount: 24_750_000, due: day(21), status: "menunggu", category: "Operasional", division: "Unit Pendidikan", progress: 0 },
           { code: "PRG-028", name: "Santunan Akhir Tahun 300 Paket", owner: "Ibu Nur Aini", amount: 9_000_000, due: day(4), status: "berjalan", category: "Program Sosial", division: "Zakat & Sosial", progress: 80 },
-          { code: "PRG-029", name: "Pelatihan Guru Kurikulum Merdeka", owner: "Bpk. Rudi Hartono", amount: 6_500_000, due: day(6), status: "berjalan", category: "Operasional", division: "Pendidikan", progress: 55 },
+          { code: "PRG-029", name: "Pelatihan Guru Kurikulum Merdeka", owner: "Bpk. Rudi Hartono", amount: 6_500_000, due: day(6), status: "berjalan", category: "Operasional", division: "Unit Pendidikan", progress: 55 },
           { code: "PRG-030", name: "Penyaluran Zakat Maal Triwulan IV", owner: "Ust. Yusuf Hidayat", amount: 15_200_000, due: day(3), status: "berjalan", category: "Program Sosial", division: "Zakat & Sosial", progress: 35 },
-          { code: "PRG-026", name: "Pengecatan Gedung Asrama", owner: "Bpk. Agus Priyanto", amount: 7_800_000, due: day(-5), status: "selesai", category: "Pemeliharaan Gedung", division: "Sarpras", progress: 100 },
-          { code: "PRG-027", name: "Wisuda Tahfidz Angkatan 5", owner: "Ibu Dewi Lestari", amount: 5_250_000, due: day(-2), status: "selesai", category: "Operasional", division: "Pendidikan", progress: 100 },
+          { code: "PRG-026", name: "Pengecatan Gedung Asrama", owner: "Bpk. Agus Priyanto", amount: 7_800_000, due: day(-5), status: "selesai", category: "Pemeliharaan Gedung", division: "Sarana & Fasilitas", progress: 100 },
+          { code: "PRG-027", name: "Wisuda Tahfidz Angkatan 5", owner: "Ibu Dewi Lestari", amount: 5_250_000, due: day(-2), status: "selesai", category: "Operasional", division: "Unit Pendidikan", progress: 100 },
         ]
       : [
-          { code: "PO-2412-041", name: "Grosir 40 dus · Toko Makmur Jaya", owner: "Rina Marlina", amount: 8_750_000, due: day(2), status: "menunggu", category: "Grosir / B2B", division: "B2B Grosir", progress: 0 },
-          { code: "PO-2412-042", name: "Tempo 14 hari · Koperasi Karyawan Sejahtera", owner: "Fajar Nugroho", amount: 12_400_000, due: day(5), status: "menunggu", category: "Grosir / B2B", division: "B2B Grosir", progress: 0 },
+          { code: "PO-2412-041", name: "Grosir 40 dus · Toko Makmur Jaya", owner: "Rina Marlina", amount: 8_750_000, due: day(2), status: "menunggu", category: "Grosir / B2B", division: "B2B & Grosir", progress: 0 },
+          { code: "PO-2412-042", name: "Tempo 14 hari · Koperasi Karyawan Sejahtera", owner: "Fajar Nugroho", amount: 12_400_000, due: day(5), status: "menunggu", category: "Grosir / B2B", division: "B2B & Grosir", progress: 0 },
           { code: "PO-2412-043", name: "Diskon 7% · Katering Berkah Rasa", owner: "Sinta Ayu", amount: 4_150_000, due: day(1), status: "menunggu", category: "Jasa & Layanan", division: "Outlet Utama", progress: 0 },
-          { code: "PO-2412-037", name: "Restok bulanan · Minimarket Harapan", owner: "Bayu Pratama", amount: 6_300_000, due: day(1), status: "berjalan", category: "Grosir / B2B", division: "B2B Grosir", progress: 70 },
+          { code: "PO-2412-037", name: "Restok bulanan · Minimarket Harapan", owner: "Bayu Pratama", amount: 6_300_000, due: day(1), status: "berjalan", category: "Grosir / B2B", division: "B2B & Grosir", progress: 70 },
           { code: "PO-2412-038", name: "Hampers akhir tahun · Kantor Mitra Sentosa", owner: "Rina Marlina", amount: 5_600_000, due: day(3), status: "berjalan", category: "Jasa & Layanan", division: "Penjualan Online", progress: 45 },
-          { code: "PO-2412-039", name: "Order rutin · Kantin Sehat Mitra", owner: "Fajar Nugroho", amount: 2_850_000, due: day(2), status: "berjalan", category: "Grosir / B2B", division: "B2B Grosir", progress: 60 },
-          { code: "PO-2412-035", name: "Grosir 25 dus · Warung Sumber Rezeki", owner: "Sinta Ayu", amount: 5_200_000, due: day(-3), status: "selesai", category: "Grosir / B2B", division: "B2B Grosir", progress: 100 },
-          { code: "PO-2412-036", name: "Pesanan kopi · Kafe Senja", owner: "Bayu Pratama", amount: 3_450_000, due: day(-1), status: "selesai", category: "Grosir / B2B", division: "B2B Grosir", progress: 100 },
+          { code: "PO-2412-039", name: "Order rutin · Kantin Sehat Mitra", owner: "Fajar Nugroho", amount: 2_850_000, due: day(2), status: "berjalan", category: "Grosir / B2B", division: "B2B & Grosir", progress: 60 },
+          { code: "PO-2412-035", name: "Grosir 25 dus · Warung Sumber Rezeki", owner: "Sinta Ayu", amount: 5_200_000, due: day(-3), status: "selesai", category: "Grosir / B2B", division: "B2B & Grosir", progress: 100 },
+          { code: "PO-2412-036", name: "Pesanan kopi · Kafe Senja", owner: "Bayu Pratama", amount: 3_450_000, due: day(-1), status: "selesai", category: "Grosir / B2B", division: "B2B & Grosir", progress: 100 },
         ];
   return rows.map((r, i) => ({ ...r, id: `${ctx}-p${i}` }));
 }
@@ -562,24 +599,24 @@ function seedUnits(ctx: Ctx, now: number): UnitItem[] {
   const rows: Row[] =
     ctx === "lembaga"
       ? [
-          { name: "Unit TK", division: "Pendidikan", staff: 14, value: 96, min: 90, reported: true, updatedAt: ago(38) },
-          { name: "Unit SD", division: "Pendidikan", staff: 32, value: 93, min: 90, reported: true, updatedAt: ago(6) },
-          { name: "Unit SMP", division: "Pendidikan", staff: 27, value: 88, min: 90, reported: true, updatedAt: ago(52) },
-          { name: "Unit SMA", division: "Pendidikan", staff: 24, value: 94, min: 90, reported: false, updatedAt: ago(26 * 60) },
-          { name: "Pesantren Tahfidz", division: "Pendidikan", staff: 18, value: 97, min: 90, reported: true, updatedAt: ago(75) },
+          { name: "Unit TK", division: "Unit Pendidikan", staff: 14, value: 96, min: 90, reported: true, updatedAt: ago(38) },
+          { name: "Unit SD", division: "Unit Pendidikan", staff: 32, value: 93, min: 90, reported: true, updatedAt: ago(6) },
+          { name: "Unit SMP", division: "Unit Pendidikan", staff: 27, value: 88, min: 90, reported: true, updatedAt: ago(52) },
+          { name: "Unit SMA", division: "Unit Pendidikan", staff: 24, value: 94, min: 90, reported: false, updatedAt: ago(26 * 60) },
+          { name: "Pesantren Tahfidz", division: "Unit Pendidikan", staff: 18, value: 97, min: 90, reported: true, updatedAt: ago(75) },
           { name: "Lembaga Amil Zakat", division: "Zakat & Sosial", staff: 9, value: 91, min: 90, reported: false, updatedAt: ago(28 * 60) },
-          { name: "Bagian Keuangan", division: "Operasional", staff: 6, value: 100, min: 90, reported: true, updatedAt: ago(19) },
-          { name: "Bagian Umum & Sarpras", division: "Sarpras", staff: 12, value: 92, min: 90, reported: true, updatedAt: ago(64) },
+          { name: "Bagian Keuangan", division: "Sekretariat & Umum", staff: 6, value: 100, min: 90, reported: true, updatedAt: ago(19) },
+          { name: "Bagian Umum & Sarpras", division: "Sarana & Fasilitas", staff: 12, value: 92, min: 90, reported: true, updatedAt: ago(64) },
         ]
       : [
-          { name: "Beras Premium 5 kg", sub: "SKU BRS-05 · karung", division: "Gudang", staff: 0, value: 42, min: 20, reported: true, updatedAt: ago(48) },
+          { name: "Beras Premium 5 kg", sub: "SKU BRS-05 · karung", division: "Gudang & Logistik", staff: 0, value: 42, min: 20, reported: true, updatedAt: ago(48) },
           { name: "Minyak Goreng 2 L", sub: "SKU MYK-02 · pouch", division: "Outlet Utama", staff: 0, value: 18, min: 16, reported: true, updatedAt: ago(95) },
-          { name: "Gula Pasir 1 kg", sub: "SKU GLA-01 · pak", division: "Gudang", staff: 0, value: 64, min: 25, reported: true, updatedAt: ago(130) },
+          { name: "Gula Pasir 1 kg", sub: "SKU GLA-01 · pak", division: "Gudang & Logistik", staff: 0, value: 64, min: 25, reported: true, updatedAt: ago(130) },
           { name: "Kopi Bubuk 250 g", sub: "SKU KPI-25 · pak", division: "Penjualan Online", staff: 0, value: 11, min: 12, reported: true, updatedAt: ago(22) },
           { name: "Teh Celup 25 s", sub: "SKU TEH-25 · kotak", division: "Outlet Utama", staff: 0, value: 38, min: 15, reported: true, updatedAt: ago(210) },
-          { name: "Tepung Terigu 1 kg", sub: "SKU TPG-01 · pak", division: "B2B Grosir", staff: 0, value: 19, min: 18, reported: true, updatedAt: ago(70) },
+          { name: "Tepung Terigu 1 kg", sub: "SKU TPG-01 · pak", division: "B2B & Grosir", staff: 0, value: 19, min: 18, reported: true, updatedAt: ago(70) },
           { name: "Susu UHT 1 L", sub: "SKU SSU-01 · kotak", division: "Outlet Utama", staff: 0, value: 23, min: 20, reported: true, updatedAt: ago(41) },
-          { name: "Mi Instan (dus)", sub: "SKU MIE-40 · dus", division: "B2B Grosir", staff: 0, value: 55, min: 15, reported: true, updatedAt: ago(160) },
+          { name: "Mi Instan (dus)", sub: "SKU MIE-40 · dus", division: "B2B & Grosir", staff: 0, value: 55, min: 15, reported: true, updatedAt: ago(160) },
         ];
   return rows.map((r, i) => ({ ...r, sub: r.sub ?? `${r.staff} personel`, id: `${ctx}-u${i}` }));
 }
@@ -589,27 +626,48 @@ function seedActivities(ctx: Ctx, now: number): Activity[] {
   const rows: Omit<Activity, "id">[] =
     ctx === "lembaga"
       ? [
-          { at: ago(6), text: "Unit SD mengirim laporan harian", tone: "emerald", division: "Pendidikan" },
-          { at: ago(14), text: "Donasi program beasiswa Rp1.500.000 diterima", tone: "emerald", division: "Pendidikan", category: "Donasi & Infak" },
-          { at: ago(32), text: "Program Renovasi Ruang Kelas SD diajukan ke Pimpinan", tone: "amber", division: "Sarpras", category: "Pemeliharaan Gedung" },
-          { at: ago(51), text: "Tagihan listrik & air Rp845.000 dicatat", tone: "neutral", division: "Operasional", category: "Operasional" },
-          { at: ago(75), text: "Pesantren Tahfidz memperbarui data kehadiran", tone: "neutral", division: "Pendidikan" },
+          { at: ago(6), text: "Unit SD mengirim laporan harian", tone: "emerald", division: "Unit Pendidikan" },
+          { at: ago(14), text: "Donasi program beasiswa Rp1.500.000 diterima", tone: "emerald", division: "Unit Pendidikan", category: "Donasi & Infak" },
+          { at: ago(32), text: "Program Renovasi Ruang Kelas SD diajukan ke Pimpinan", tone: "amber", division: "Sarana & Fasilitas", category: "Pemeliharaan Gedung" },
+          { at: ago(51), text: "Tagihan listrik & air Rp845.000 dicatat", tone: "neutral", division: "Sekretariat & Umum", category: "Operasional" },
+          { at: ago(75), text: "Pesantren Tahfidz memperbarui data kehadiran", tone: "neutral", division: "Unit Pendidikan" },
           { at: ago(96), text: "Zakat maal donatur Rp2.250.000 diterima", tone: "emerald", division: "Zakat & Sosial", category: "Zakat" },
         ]
       : [
           { at: ago(4), text: "Pesanan marketplace Rp285.000 masuk", tone: "emerald", division: "Penjualan Online", category: "Pesanan Online" },
           { at: ago(22), text: "Stok Kopi Bubuk 250 g di bawah batas minimum", tone: "amber", division: "Penjualan Online" },
-          { at: ago(37), text: "PO Koperasi Karyawan Sejahtera menunggu persetujuan tempo", tone: "amber", division: "B2B Grosir", category: "Grosir / B2B" },
-          { at: ago(58), text: "Restok Gula Pasir 1 kg diterima gudang", tone: "neutral", division: "Gudang", category: "Bahan Baku" },
-          { at: ago(84), text: "Pelunasan pesanan Kafe Senja Rp3.450.000", tone: "emerald", division: "B2B Grosir", category: "Grosir / B2B" },
+          { at: ago(37), text: "PO Koperasi Karyawan Sejahtera menunggu persetujuan tempo", tone: "amber", division: "B2B & Grosir", category: "Grosir / B2B" },
+          { at: ago(58), text: "Restok Gula Pasir 1 kg diterima gudang", tone: "neutral", division: "Gudang & Logistik", category: "Bahan Baku" },
+          { at: ago(84), text: "Pelunasan pesanan Kafe Senja Rp3.450.000", tone: "emerald", division: "B2B & Grosir", category: "Grosir / B2B" },
           { at: ago(102), text: "Penjualan kasir toko Rp640.000 masuk", tone: "emerald", division: "Outlet Utama", category: "Penjualan Toko" },
+          { at: ago(15), text: "Tim B2B & Grosir menyelesaikan packing 18 dus pesanan mitra", tone: "neutral", division: "B2B & Grosir" },
+          { at: ago(48), text: "Tim Gudang & Logistik memperbarui laporan stok harian", tone: "neutral", division: "Gudang & Logistik" },
+          { at: ago(118), text: "Laporan harian Tim B2B & Grosir terkirim", tone: "emerald", division: "B2B & Grosir" },
         ];
-  return rows.map((r, i) => ({ ...r, id: `${ctx}-a${i}` }));
+  return rows.map((r, i) => ({ ...r, id: `${ctx}-a${i}` })).sort((a, b) => b.at - a.at);
+}
+
+function seedTeams(ctx: Ctx): TeamGroup[] {
+  if (ctx === "lembaga") return [];
+  const rows: Omit<TeamGroup, "id">[] = [
+    { name: "Tim B2B & Grosir", division: "B2B & Grosir", staff: 8, present: 7 },
+    { name: "Tim Penjualan Online", division: "Penjualan Online", staff: 6, present: 6 },
+    { name: "Tim Outlet Utama", division: "Outlet Utama", staff: 10, present: 9 },
+    { name: "Tim Gudang & Logistik", division: "Gudang & Logistik", staff: 7, present: 6 },
+  ];
+  return rows.map((r, i) => ({ ...r, id: `${ctx}-t${i}` }));
 }
 
 export function seedDataset(ctx: Ctx, now: number): Dataset {
   const rnd = mulberry32(ctx === "lembaga" ? 20261 : 20262);
-  return { txns: seedTxns(ctx, now, rnd), programs: seedPrograms(ctx, now), units: seedUnits(ctx, now), activities: seedActivities(ctx, now) };
+  return {
+    txns: seedTxns(ctx, now, rnd),
+    programs: seedPrograms(ctx, now),
+    units: seedUnits(ctx, now),
+    activities: seedActivities(ctx, now),
+    teams: seedTeams(ctx),
+    checkIn: { inAt: null, outAt: null, reports: 0 },
+  };
 }
 
 export function seedAll(now: number): Record<Ctx, Dataset> {
@@ -708,8 +766,11 @@ export function periodWindow(period: Period, now: number): PeriodWindow {
   };
 }
 
-/** Perubahan relatif; null bila periode pembanding kosong. */
+/**
+ * Perubahan relatif; null bila periode pembanding kosong atau terlalu kecil
+ * (di bawah 10% nilai sekarang) sehingga persentasenya tidak bermakna.
+ */
 export function change(current: number, previous: number): number | null {
-  if (!previous) return null;
+  if (!previous || Math.abs(previous) < Math.abs(current) * 0.1) return null;
   return (current - previous) / Math.abs(previous);
 }

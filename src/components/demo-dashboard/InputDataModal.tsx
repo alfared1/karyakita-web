@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { CONFIG, type Ctx, type TxnType, categoriesOf, formatNumber } from "./data";
+import { CONFIG, type Ctx, type TxnType, categoriesOf, formatNumber, rlsUnitOf } from "./data";
 import { useDemo, useDemoActions } from "./store";
 import { GHOST_BTN, ICON_BTN, PRIMARY_BTN, Segmented } from "./ui";
 
@@ -18,7 +18,8 @@ function InputForm({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   const [category, setCategory] = useState(categoriesOf(ctx, "masuk")[0]);
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
-  const [unit, setUnit] = useState(state.filters.division ?? cfg.divisions[0]);
+  const rls = rlsUnitOf(ctx, state.role);
+  const [unit, setUnit] = useState(rls ?? state.filters.division ?? cfg.divisions[0]);
   const [error, setError] = useState<string | null>(null);
   const descRef = useRef<HTMLInputElement>(null);
 
@@ -93,8 +94,8 @@ function InputForm({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
         </label>
         <label className="block space-y-1.5">
           <span className="text-xs font-semibold text-neutral-600">{cfg.divisionLabel}</span>
-          <select value={unit} onChange={(e) => setUnit(e.target.value)} className={FIELD}>
-            {cfg.divisions.map((u) => (
+          <select value={unit} onChange={(e) => setUnit(e.target.value)} className={`${FIELD} disabled:bg-[#F8FAF9] disabled:text-neutral-500`} disabled={Boolean(rls)} title={rls ? "Dikunci Row-Level Security" : undefined}>
+            {(rls ? [rls] : cfg.divisions).map((u) => (
               <option key={u}>{u}</option>
             ))}
           </select>
@@ -136,6 +137,68 @@ function InputForm({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   );
 }
 
+const REPORT_KINDS = ["Laporan harian", "Absensi", "Kendala lapangan"] as const;
+type ReportKind = (typeof REPORT_KINDS)[number];
+
+/** Staf / Operasional: input laporan non-keuangan saja. */
+function ReportForm({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
+  const { submitReport } = useDemoActions();
+  const [kind, setKind] = useState<ReportKind>("Laporan harian");
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const uid = useId();
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (text.trim().length < 5) {
+      setError("Tulis isi laporan minimal 5 karakter.");
+      ref.current?.focus();
+      return;
+    }
+    submitReport(text.trim(), kind);
+    onClose();
+  };
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4 px-5 pb-5 pt-4 sm:px-6">
+      <div className="space-y-1.5">
+        <span className="text-xs font-semibold text-neutral-600">Jenis laporan</span>
+        <Segmented<ReportKind> ariaLabel="Jenis laporan" value={kind} onChange={setKind} className="w-full" options={REPORT_KINDS.map((k) => ({ value: k, label: k }))} />
+      </div>
+      <label className="block space-y-1.5">
+        <span className="text-xs font-semibold text-neutral-600">Isi laporan</span>
+        <textarea
+          ref={ref}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+          rows={3}
+          maxLength={160}
+          placeholder={ctx === "usaha" ? "Contoh: 12 pesanan grosir sudah dikemas dan siap kirim" : "Contoh: Rekap kehadiran siswa kelas 4 sudah diinput"}
+          className="w-full resize-none rounded-xl border border-[rgba(15,76,58,0.14)] bg-white px-3 py-2.5 text-[13.5px] text-[#1D1D1F] outline-none focus:border-[#0F4C3A]/40 focus:ring-2 focus:ring-[#0F4C3A]/15"
+          aria-describedby={error ? `${uid}-err` : undefined}
+        />
+      </label>
+      <p className="text-xs text-neutral-500">Unit: {CONFIG[ctx].rlsUnit} · tanpa data keuangan</p>
+      <p id={`${uid}-err`} role="alert" className={`min-h-[18px] text-xs font-medium text-[#B45309] ${error ? "" : "invisible"}`}>
+        {error ?? "-"}
+      </p>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onClose} className={`${GHOST_BTN} h-10 px-4 text-[13px]`}>
+          Batal
+        </button>
+        <button type="submit" className={`${PRIMARY_BTN} h-10 px-5 text-[13px]`}>
+          Kirim Laporan
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function InputDataModal() {
   const { state, dispatch } = useDemo();
   const open = state.inputOpen;
@@ -171,7 +234,7 @@ export function InputDataModal() {
         <div className="flex items-start justify-between gap-3 border-b border-neutral-100 px-5 pb-4 pt-5 sm:px-6">
           <div>
             <h2 id={titleId} className="font-display text-lg font-bold tracking-tight text-[#1D1D1F]">
-              Input Data Baru
+              {state.role === "staf" ? "Input Laporan Harian" : "Input Data Baru"}
             </h2>
             <p className="mt-0.5 text-xs text-neutral-500">
               {cfg.switchLabel} · langsung tersinkron ke seluruh modul
@@ -181,7 +244,11 @@ export function InputDataModal() {
             <X className="h-5 w-5" />
           </button>
         </div>
-        <InputForm key={state.ctx} ctx={state.ctx} onClose={close} />
+        {state.role === "staf" ? (
+          <ReportForm key={state.ctx} ctx={state.ctx} onClose={close} />
+        ) : (
+          <InputForm key={`${state.ctx}-${state.role}`} ctx={state.ctx} onClose={close} />
+        )}
       </div>
     </div>
   );

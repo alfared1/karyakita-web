@@ -2,10 +2,12 @@
 
 import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowLeft, Building2, Crown, Maximize2, Menu, Minimize2, Plus, RotateCcw, Store, UserCog } from "lucide-react";
+import { ArrowLeft, Building2, Maximize2, Menu, Minimize2, Plus, RotateCcw, Store } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
-import { CONFIG, type Ctx, type Role, formatClock } from "./data";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import { CONFIG, type Ctx, formatClock } from "./data";
 import { useClock, useDemo, useDemoActions } from "./store";
+import { AccessInfoButton, RoleMenu } from "./RoleAccess";
 import { ICON_BTN, PRIMARY_BTN, Segmented, Switch } from "./ui";
 
 function Clock({ className = "" }: { className?: string }) {
@@ -45,21 +47,12 @@ export function ContextSwitcher({ className = "" }: { className?: string }) {
   );
 }
 
-export function RoleSwitcher({ className = "" }: { className?: string }) {
-  const { state, dispatch } = useDemo();
+/** Pemilih 3 peran + tombol Matriks Hak Akses di sampingnya. */
+export function RoleSwitcher({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <div className={`inline-flex shrink-0 items-center gap-2 ${className}`}>
-      <span className="hidden text-[11px] font-medium text-neutral-500 2xl:inline">Hak akses</span>
-      <Segmented<Role>
-        ariaLabel="Simulasi hak akses"
-        size="sm"
-        value={state.role}
-        onChange={(role) => dispatch({ type: "role", role })}
-        options={[
-          { value: "pimpinan", label: "Pimpinan", icon: <Crown className="hidden h-3.5 w-3.5 sm:block" /> },
-          { value: "staf", label: "Staf Admin", icon: <UserCog className="hidden h-3.5 w-3.5 sm:block" /> },
-        ]}
-      />
+    <div className={`inline-flex shrink-0 items-center gap-0.5 ${className}`}>
+      <RoleMenu />
+      <AccessInfoButton compact={compact} />
     </div>
   );
 }
@@ -141,12 +134,7 @@ export function TopBar({ headerRef }: { headerRef: React.Ref<HTMLElement> }) {
         </Link>
         <span aria-hidden="true" className="hidden h-5 w-px bg-neutral-200 sm:block" />
         <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#0F4C3A] font-display text-[15px] font-extrabold text-white"
-          >
-            K
-          </span>
+          <BrandLogo variant="icon" size={32} roundedClass="rounded-[10px]" className="shrink-0" />
           <div className="min-w-0 leading-tight md:flex md:items-center md:gap-3">
             <p className="truncate font-display text-[14.5px] font-bold tracking-tight text-[#1D1D1F]">Dashboard Monitoring</p>
             <div className="flex items-center gap-2">
@@ -196,7 +184,7 @@ export function TopBar({ headerRef }: { headerRef: React.Ref<HTMLElement> }) {
 export function MobileControls() {
   return (
     <div className="flex items-center gap-1.5 md:hidden print:hidden">
-      <RoleSwitcher />
+      <RoleSwitcher compact />
       <AutoLiveSwitch />
       <div className="ml-auto flex items-center">
         <div className="hidden min-[400px]:flex">

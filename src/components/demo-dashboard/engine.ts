@@ -15,6 +15,7 @@ import {
   type Dataset,
   type Period,
   type PeriodWindow,
+  type Role,
   type Program,
   type ProgramStatus,
   type Txn,
@@ -26,6 +27,7 @@ import {
   isoDateFmt,
   isoTimeFmt,
   periodWindow,
+  rlsUnitOf,
   unitNeedsAttention,
 } from "./data";
 
@@ -60,6 +62,17 @@ const BASELINE_DAYS = 28;
 
 export function hasActiveFilter(f: Filters): boolean {
   return Boolean(f.division || f.category || f.cross);
+}
+
+/**
+ * Row-Level Security: Kepala Unit & Staf selalu terkunci ke unitnya, apa pun filter yang dipilih.
+ * Semua perhitungan memakai filter efektif ini; filter mentah hanya untuk chip di Filter Bar.
+ */
+export function effectiveFilters(f: Filters, ctx: Ctx, role: Role): Filters {
+  const rls = rlsUnitOf(ctx, role);
+  if (!rls) return f;
+  const cross = f.cross?.dimension === "unit" && f.cross.value !== rls ? null : f.cross;
+  return { ...f, division: rls, cross };
 }
 
 /** Predikat transaksi. `skip` mengabaikan satu dimensi cross-filter (untuk grafik pemicunya). */
@@ -261,6 +274,74 @@ export function computeComposition(
   });
 }
 
+/* ------------------------------------------------------------------ */
+/* Absensi                                                              */
+/* ------------------------------------------------------------------ */
+
+export const ATTENDANCE_TARGET = 95;
+
+export interface AttendanceGroup {
+  id: string;
+  name: string;
+  division: string;
+  staff: number;
+  present: number;
+}
+
+export interface AttendanceView {
+  groups: AttendanceGroup[];
+  staff: number;
+  present: number;
+  izin: number;
+  sakit: number;
+  belum: number;
+  /** Persentase 0–100. */
+  rate: number;
+  prevRate: number;
+  /** Persentase per bucket periode (null = belum terjadi). */
+  series: (number | null)[];
+}
+
+/** Lembaga: dari kehadiran tiap unit. Usaha: dari kehadiran tim per divisi. */
+export function attendanceGroups(ctx: Ctx, data: Dataset): AttendanceGroup[] {
+  if (ctx === "lembaga") {
+    return data.units.map((u) => ({ id: u.id, name: u.name, division: u.division, staff: u.staff, present: Math.round((u.staff * u.value) / 100) }));
+  }
+  return data.teams.map((t) => ({ ...t }));
+}
+
+/** Kehadiran historis yang stabil (90–96%) agar grafik tidak berubah tiap render. */
+function historicalRate(seed: string, daysAgo: number): number {
+  let h = 2166136261;
+  for (const ch of `${seed}:${daysAgo}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return 90 + ((h >>> 0) % 61) / 10;
+}
+
+function computeAttendance(ctx: Ctx, data: Dataset, f: Filters, win: PeriodWindow, now: number): AttendanceView {
+  const groups = attendanceGroups(ctx, data).filter(
+    (g) => (!f.division || g.division === f.division) && !(f.cross?.dimension === "unit" && g.division !== f.cross.value),
+  );
+  const staff = groups.reduce((s, g) => s + g.staff, 0);
+  const present = groups.reduce((s, g) => s + g.present, 0);
+  const absent = Math.max(0, staff - present);
+  const izin = Math.round(absent * 0.35);
+  const sakit = Math.round(absent * 0.25);
+  const rate = staff ? (present / staff) * 100 : 0;
+  const seed = `${ctx}-${f.division ?? "all"}`;
+  const today = Math.floor(now / DAY);
+  const series = win.labels.map((_, i): number | null => {
+    if (i > win.lastIdx) return null;
+    if (win.hourly) {
+      // Kedatangan menumpuk sejak 06.00 dan penuh sekitar 08.30.
+      const hour = HOUR_FROM + i + 1;
+      return Math.round(rate * Math.min(1, Math.max(0, (hour - 6) / 2.5)) * 10) / 10;
+    }
+    if (i === win.lastIdx) return Math.round(rate * 10) / 10;
+    return historicalRate(seed, today - (Math.floor(win.bucketRange(i)[0] / DAY)));
+  });
+  return { groups, staff, present, izin, sakit, belum: absent - izin - sakit, rate, prevRate: historicalRate(seed, 1), series };
+}
+
 export interface DashboardView {
   win: PeriodWindow;
   profile: number[];
@@ -271,6 +352,7 @@ export interface DashboardView {
   activities: Activity[];
   programs: Program[];
   units: UnitItem[];
+  attendance: AttendanceView;
 }
 
 export function buildView(
@@ -295,6 +377,7 @@ export function buildView(
     activities: data.activities.filter(activityPredicate(f, win)),
     programs: data.programs.filter(programPredicate(f)),
     units: data.units.filter(unitPredicate(f)),
+    attendance: computeAttendance(ctx, data, f, win, now),
   };
 }
 
@@ -316,13 +399,14 @@ function asciiCell(value: string | number): string {
   return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-export function buildCsv(ctx: Ctx, view: DashboardView, f: Filters, period: Period, now: number): string {
+export function buildCsv(ctx: Ctx, view: DashboardView, f: Filters, period: Period, now: number, rls: string | null = null): string {
   const cfg = CONFIG[ctx];
   const m = view.metrics;
   const count = (st: ProgramStatus) => view.programs.filter((p) => p.status === st).length;
   const rows: (string | number)[][] = [
     ["Laporan Ringkas", cfg.orgName],
     ["Cakupan", scopeLabel(period, f)],
+    ...(rls ? [["Terkunci RLS", rls]] : []),
     ...(f.cross ? [["Tersaring", f.cross.label]] : []),
     ["Periode", `${formatLongDate(view.win.start)} - ${formatLongDate(now)}`],
     ["Dibuat", `${isoDateFmt.format(now)} ${isoTimeFmt.format(now)} WIB`],
@@ -337,6 +421,7 @@ export function buildCsv(ctx: Ctx, view: DashboardView, f: Filters, period: Peri
     [`${cfg.program.noun} berjalan`, count("berjalan")],
     [`${cfg.program.noun} selesai`, count("selesai")],
     [ctx === "lembaga" ? "Unit perlu dipantau" : "Stok perlu dipantau", view.units.filter((u) => unitNeedsAttention(ctx, u)).length],
+    [`${CONFIG[ctx].attendanceLabel} hari ini (%)`, view.attendance.rate.toFixed(1), ATTENDANCE_TARGET],
     [],
     ["TRANSAKSI"],
     ["Tanggal", "Waktu (WIB)", "Keterangan", "Kategori", "Unit/Divisi", "Jenis", "Nominal (Rp)"],

@@ -2,11 +2,16 @@
 
 import React from "react";
 import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, Minus } from "lucide-react";
-import { CONFIG, type ModuleId, type Tone, formatNumber, formatTime, percent, rupiah, unitNeedsAttention } from "./data";
-import { scopeLabel, type Measure, type Metric, type MetricKey } from "./engine";
-import { DonutChart, RealizationChart, Sparkline } from "./charts";
-import { type DrillNode, useDashboardEngine, useDemo } from "./store";
+import { CONFIG, type ModuleId, type Tone, formatTime, percent, rupiah, unitNeedsAttention } from "./data";
+import { ATTENDANCE_TARGET, scopeLabel, type Measure, type Metric, type MetricKey } from "./engine";
+import { DonutChart, RealizationChart, Sparkline, type DonutItem } from "./charts";
+import { type DrillNode, useDashboardEngine, useDemo, useScopeFilters } from "./store";
+import { CheckInPanel, LockedFinanceCard } from "./RoleAccess";
 import { Card, CardTitle, FilteredBadge, ModuleHeader, UnderlineTabs, useFresh } from "./ui";
+
+const pct = (v: number) => percent(v / 100);
+const pointDiff = (v: number) => `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(v)} poin`;
+const axisPct = (v: number) => `${Math.round(v)}%`;
 
 const EMERALD = "#0F4C3A";
 const AMBER = "#B45309";
@@ -51,7 +56,7 @@ function KpiCard({
   spark: number[];
   color: string;
   onOpen: () => void;
-  kpi: MetricKey;
+  kpi: MetricKey | "attendance";
 }) {
   const r = metric.ratio;
   const good = r === null || (inverse ? r <= 1 : r >= 1);
@@ -94,7 +99,18 @@ export function ModuleRingkasan() {
   const view = useDashboardEngine();
   const isFresh = useFresh();
   const { ctx, measure, donutMode, filters } = state;
+  const scope = useScopeFilters();
   const cfg = CONFIG[ctx];
+  const isStaff = state.role === "staf";
+  const att = view.attendance;
+  const attMetric: Metric = {
+    value: att.rate,
+    target: ATTENDANCE_TARGET,
+    prev: att.prevRate,
+    ratio: att.rate / ATTENDANCE_TARGET,
+    change: att.prevRate ? (att.rate - att.prevRate) / att.prevRate : null,
+  };
+  const attDrill: DrillNode = { kind: "attendance", label: cfg.attendanceLabel };
   const { win, metrics: m, series } = view;
   const past = (arr: number[]) => arr.slice(0, win.lastIdx + 1);
   const targetWord = win.period === "hari" ? "target harian" : win.period === "minggu" ? "target 7 hari" : "target 30 hari";
@@ -136,12 +152,39 @@ export function ModuleRingkasan() {
       : { tone: "emerald", text: `Tidak ada ${noun} yang tertunda`, drill: progDrill, module: "program" },
   );
   const rIn = m.masuk.ratio ?? 0;
-  alerts.push({
-    tone: rIn >= 1 ? "emerald" : "amber",
-    text: `${cfg.measureLabel.masuk} mencapai ${percent(rIn)} dari ${targetWord}`,
-    drill: { kind: "metric", metric: "masuk", label: cfg.kpi.masuk },
-    module: "keuangan",
-  });
+  if (isStaff) {
+    alerts.push({
+      tone: att.rate >= ATTENDANCE_TARGET ? "emerald" : "amber",
+      text: `${cfg.attendanceLabel} ${pct(att.rate)} · ${att.rate >= ATTENDANCE_TARGET ? "di atas" : "di bawah"} target ${ATTENDANCE_TARGET}%`,
+      drill: attDrill,
+      module: "unit",
+    });
+  } else {
+    alerts.push({
+      tone: rIn >= 1 ? "emerald" : "amber",
+      text: `${cfg.measureLabel.masuk} mencapai ${percent(rIn)} dari ${targetWord}`,
+      drill: { kind: "metric", metric: "masuk", label: cfg.kpi.masuk },
+      module: "keuangan",
+    });
+  }
+  const attItems: DonutItem[] = [
+    { key: "hadir", label: "Hadir", value: att.present, target: Math.ceil((att.staff * ATTENDANCE_TARGET) / 100), color: "#0F4C3A" },
+    { key: "izin", label: "Izin", value: att.izin, color: "#8DBBA6" },
+    { key: "sakit", label: "Sakit", value: att.sakit, color: "#E0A867" },
+    { key: "belum", label: "Belum absen", value: att.belum, color: "#D4D4D4" },
+  ];
+  const attKpi = (
+    <KpiCard
+      kpi="attendance"
+      label={cfg.attendanceLabel}
+      metric={attMetric}
+      display={pct(att.rate)}
+      targetWord={`target ${ATTENDANCE_TARGET}%`}
+      spark={att.series.filter((v): v is number => v !== null)}
+      color={att.rate >= ATTENDANCE_TARGET ? EMERALD : AMBER}
+      onOpen={() => drill(attDrill)}
+    />
+  );
 
   const feed = view.activities.slice(0, 5);
   const measureTabs = (["masuk", "keluar"] as Measure[]).map((v) => ({ value: v, label: cfg.measureLabel[v] }));
@@ -153,13 +196,15 @@ export function ModuleRingkasan() {
         desc={cfg.modules.ringkasan.desc}
         right={
           <p className="text-xs text-neutral-500 md:text-right">
-            Cakupan: {scopeLabel(state.period, filters)}
+            Cakupan: {scopeLabel(state.period, scope)}
             <br className="hidden md:block" />
             <span className="md:hidden"> · </span>
             Tren {win.compareCaption}
           </p>
         }
       />
+
+      {isStaff && <CheckInPanel />}
 
       {filters.cross && (
         <p className="dd-fade -mb-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500" data-cross-note="">
@@ -168,6 +213,12 @@ export function ModuleRingkasan() {
         </p>
       )}
 
+      {isStaff ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {attKpi}
+          <LockedFinanceCard className="xl:col-span-3" />
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           kpi="masuk"
@@ -200,20 +251,74 @@ export function ModuleRingkasan() {
           color={m.net.value >= 0 ? EMERALD : AMBER}
           onOpen={() => drill({ kind: "metric", metric: "net", label: cfg.kpi.net })}
         />
-        <KpiCard
-          kpi="count"
-          label={cfg.kpi.count}
-          metric={m.count}
-          display={formatNumber(m.count.value)}
-          unit={cfg.kpi.countSuffix}
-          targetWord={targetWord}
-          spark={past(series.count)}
-          color={EMERALD}
-          onOpen={() => drill({ kind: "metric", metric: "count", label: cfg.kpi.count })}
-        />
+        {attKpi}
       </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        {isStaff ? (
+          <Card className="min-w-0 p-5 xl:col-span-2">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-[15px] font-bold tracking-tight text-[#1D1D1F]">Kehadiran vs Target</h3>
+                  <FilteredBadge />
+                </div>
+                <p className="mt-0.5 text-xs text-neutral-500">{win.caption} · {cfg.rlsUnit}</p>
+              </div>
+              <button
+                type="button"
+                data-chart-detail=""
+                onClick={() => drill(attDrill)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-[#0F4C3A] transition-colors hover:bg-[#EEF5F2] cursor-pointer"
+              >
+                Rincian
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="mt-2 flex items-center gap-4 text-xs text-neutral-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[3px] bg-[#0F4C3A]" />
+                Kehadiran
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-[3px] w-4 rounded-full" style={{ background: `repeating-linear-gradient(90deg, ${AMBER} 0 4px, transparent 4px 7px)` }} />
+                Target {ATTENDANCE_TARGET}%
+              </span>
+            </div>
+            <div className="mt-3">
+              <RealizationChart
+                labels={win.labels}
+                fullLabels={win.fullLabels}
+                real={att.series}
+                target={win.labels.map(() => ATTENDANCE_TARGET)}
+                barColor={EMERALD}
+                targetColor={AMBER}
+                targetLabel="Target"
+                inverse={false}
+                selected={selectedBucket}
+                onSelect={(i) => dispatch({ type: "cross", cross: { dimension: "periodBucket", value: String(i), label: win.fullLabels[i] } })}
+                format={pct}
+                formatDiff={pointDiff}
+                axisFormat={axisPct}
+                maxValue={100}
+                ariaLabel={`Grafik kehadiran ${cfg.rlsUnit} dibanding target ${ATTENDANCE_TARGET}%, ${win.caption}.`}
+              />
+            </div>
+            <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-neutral-100 pt-4">
+              {[
+                { label: "Hadir hari ini", value: `${att.present} / ${att.staff}` },
+                { label: "Target", value: `${ATTENDANCE_TARGET}%` },
+                { label: "Capaian", value: percent(att.rate / ATTENDANCE_TARGET) },
+              ].map((x) => (
+                <div key={x.label} className="min-w-0">
+                  <dt className="truncate text-xs text-neutral-500">{x.label}</dt>
+                  <dd className="mt-0.5 truncate font-display text-[13px] font-bold tabular-nums text-[#1D1D1F] sm:text-base">{x.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        ) : (
         <Card className="min-w-0 p-5 xl:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
             <div className="min-w-0">
@@ -277,7 +382,27 @@ export function ModuleRingkasan() {
             ))}
           </dl>
         </Card>
+        )}
 
+        {isStaff ? (
+          <Card className="min-w-0 p-5">
+            <div className="min-w-0">
+              <h3 className="font-display text-[15px] font-bold tracking-tight text-[#1D1D1F]">Rekap Kehadiran Hari Ini</h3>
+              <p className="mt-0.5 text-xs text-neutral-500">{cfg.rlsUnit} · arahkan kursor untuk rincian</p>
+            </div>
+            <div className="mt-5">
+              <DonutChart
+                items={attItems}
+                totalLabel="Total personel"
+                selected={null}
+                targetLabel="Target"
+                inverse={false}
+                format={(n) => `${n} orang`}
+                formatTotal={(n) => `${n} orang`}
+              />
+            </div>
+          </Card>
+        ) : (
         <Card className="min-w-0 p-5">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
@@ -306,6 +431,7 @@ export function ModuleRingkasan() {
             />
           </div>
         </Card>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

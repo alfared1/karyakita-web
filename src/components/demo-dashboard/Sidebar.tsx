@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { Building2, ClipboardCheck, FileText, LayoutDashboard, MessageCircle, Package, Wallet, X } from "lucide-react";
+import { Building2, ClipboardCheck, FileText, LayoutDashboard, Lock, MessageCircle, Package, Wallet, X } from "lucide-react";
 import { OFFICIAL_WA } from "@/config/contacts";
 import { CONFIG, MODULE_ORDER, type ModuleId, unitNeedsAttention } from "./data";
-import { useDemo } from "./store";
+import { useDashboardEngine, useDemo } from "./store";
 import { ICON_BTN } from "./ui";
 
 const WA_MESSAGE =
@@ -23,11 +23,13 @@ function ModuleIcon({ id, isUsaha }: { id: ModuleId; isUsaha: boolean }) {
 function SidebarContent() {
   const { state, dispatch } = useDemo();
   const cfg = CONFIG[state.ctx];
-  const data = state.data[state.ctx];
+  // Badge mengikuti cakupan peran: Kepala Unit & Staf hanya melihat jumlah di unitnya.
+  const view = useDashboardEngine();
   const counts: Partial<Record<ModuleId, number>> = {
-    program: data.programs.filter((p) => p.status === "menunggu").length,
-    unit: data.units.filter((u) => unitNeedsAttention(state.ctx, u)).length,
+    program: view.programs.filter((p) => p.status === "menunggu").length,
+    unit: view.units.filter((u) => unitNeedsAttention(state.ctx, u)).length,
   };
+  const locked = (id: ModuleId) => state.role === "staf" && (id === "keuangan" || id === "laporan");
 
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto px-3 py-4">
@@ -48,7 +50,9 @@ function SidebarContent() {
             >
               <ModuleIcon id={id} isUsaha={state.ctx === "usaha"} />
               <span className="min-w-0 flex-1 truncate">{cfg.modules[id].label}</span>
-              {count ? (
+              {locked(id) ? (
+                <Lock className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-label="Akses terbatas" />
+              ) : count ? (
                 <span
                   className="min-w-5 rounded-full bg-[#B45309]/[0.12] px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums text-[#92400E]"
                   aria-label={`${count} perlu tindakan`}

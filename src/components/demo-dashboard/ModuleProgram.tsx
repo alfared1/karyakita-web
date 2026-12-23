@@ -147,7 +147,9 @@ export function ModuleProgram() {
                     <tr key={p.id} data-program-row={p.id} className={isFresh(p.id) ? "dd-flash" : ""}>
                       <td className="px-5 py-3.5">
                         <p className="font-medium text-[#1D1D1F]">{p.name}</p>
-                        <p className="text-xs tabular-nums text-neutral-500">{p.code}</p>
+                        <p className="text-xs tabular-nums text-neutral-500">
+                          {p.code} · {p.division}
+                        </p>
                       </td>
                       <td className="px-3 py-3.5 text-neutral-600">{p.owner}</td>
                       <td className="whitespace-nowrap px-3 py-3.5 text-right font-semibold tabular-nums text-[#1D1D1F]">
@@ -178,7 +180,7 @@ export function ModuleProgram() {
                     <div className="min-w-0">
                       <p className="text-[13.5px] font-semibold leading-snug text-[#1D1D1F]">{p.name}</p>
                       <p className="mt-0.5 text-xs tabular-nums text-neutral-500">
-                        {p.code} · {p.owner}
+                        {p.code} · {p.division} · {p.owner}
                       </p>
                     </div>
                     <StatusBadge status={p.status} />

@@ -5,6 +5,7 @@ import { ArrowRight, RefreshCw } from "lucide-react";
 import { CONFIG, DAY, formatShortDate, formatTime, unitNeedsAttention, unitProgress } from "./data";
 import { useDashboardEngine, useDemo, useDemoActions, useNow } from "./store";
 import { Badge, Card, FilteredBadge, GHOST_BTN, ModuleHeader, useFresh } from "./ui";
+import { AttendanceSummary, CheckInPanel } from "./RoleAccess";
 
 export function ModuleUnit() {
   const { state, dispatch } = useDemo();
@@ -39,6 +40,9 @@ export function ModuleUnit() {
           </div>
         }
       />
+
+      {state.role === "staf" && <CheckInPanel />}
+      <AttendanceSummary att={view.attendance} onOpen={() => dispatch({ type: "drillOpen", node: { kind: "attendance", label: cfg.attendanceLabel } })} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">
         {units.map((u) => {

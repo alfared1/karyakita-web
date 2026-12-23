@@ -57,26 +57,36 @@ export function Sparkline({ values, color, className }: { values: number[]; colo
 /* Executive tooltip                                                    */
 /* ------------------------------------------------------------------ */
 
+export type ValueFormat = (n: number) => string;
+const RUPIAH_DIFF: ValueFormat = (n) => `Rp${compact(n)}`;
+
 export function ExecutiveChartTooltip({
   title,
   realization,
   target,
   targetLabel = "Target",
   inverse = false,
+  format = rupiah,
+  formatDiff = RUPIAH_DIFF,
   className = "",
   style,
 }: {
   title: string;
   realization: number;
-  target: number;
+  /** Tanpa target (mis. rekap absen) hanya nilai realisasi yang ditampilkan. */
+  target?: number;
   targetLabel?: string;
   /** Untuk biaya: capaian di bawah anggaran dianggap baik. */
   inverse?: boolean;
+  format?: ValueFormat;
+  formatDiff?: ValueFormat;
   className?: string;
   style?: React.CSSProperties;
 }) {
-  const ratio = target > 0 ? realization / target : null;
-  const diff = realization - target;
+  const hasTarget = target !== undefined;
+  const tgt = target ?? 0;
+  const ratio = tgt > 0 ? realization / tgt : null;
+  const diff = realization - tgt;
   const good = ratio === null || (inverse ? ratio <= 1 : ratio >= 1);
   const sign = diff >= 0 ? "+" : "−";
   return (
@@ -90,16 +100,20 @@ export function ExecutiveChartTooltip({
       <dl className="mt-2 space-y-1 text-xs tabular-nums">
         <div className="flex items-center justify-between gap-4">
           <dt className="text-neutral-500">Realisasi</dt>
-          <dd className="font-semibold text-[#1D1D1F]">{rupiah(realization)}</dd>
+          <dd className="font-semibold text-[#1D1D1F]">{format(realization)}</dd>
         </div>
-        <div className="flex items-center justify-between gap-4">
-          <dt className="text-neutral-500">{targetLabel}</dt>
-          <dd className="font-medium text-neutral-700">{rupiah(target)}</dd>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <dt className="text-neutral-500">Capaian</dt>
-          <dd className={`font-semibold ${good ? "text-[#0F4C3A]" : "text-[#B45309]"}`}>{ratio === null ? "—" : percent(ratio)}</dd>
-        </div>
+        {hasTarget && (
+          <>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-neutral-500">{targetLabel}</dt>
+              <dd className="font-medium text-neutral-700">{format(tgt)}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-neutral-500">Capaian</dt>
+              <dd className={`font-semibold ${good ? "text-[#0F4C3A]" : "text-[#B45309]"}`}>{ratio === null ? "—" : percent(ratio)}</dd>
+            </div>
+          </>
+        )}
       </dl>
       {ratio !== null && (
         <p
@@ -107,7 +121,8 @@ export function ExecutiveChartTooltip({
             good ? "bg-[#0F4C3A]/[0.08] text-[#0F4C3A]" : "bg-[#B45309]/[0.10] text-[#92400E]"
           }`}
         >
-          {sign}Rp{compact(Math.abs(diff))} ({sign}
+          {sign}
+          {formatDiff(Math.abs(diff))} ({sign}
           {percent(Math.abs(ratio - 1))}) vs {targetLabel.toLowerCase()}
         </p>
       )}
@@ -152,6 +167,10 @@ export function RealizationChart({
   selected,
   onSelect,
   ariaLabel,
+  format,
+  formatDiff,
+  axisFormat = compact,
+  maxValue,
 }: {
   labels: string[];
   fullLabels: string[];
@@ -164,6 +183,11 @@ export function RealizationChart({
   selected: number | null;
   onSelect: (index: number) => void;
   ariaLabel: string;
+  format?: ValueFormat;
+  formatDiff?: ValueFormat;
+  axisFormat?: ValueFormat;
+  /** Batas atas sumbu tetap (mis. 100 untuk persentase). */
+  maxValue?: number;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>(640);
   const [active, setActive] = useState<number | null>(null);
@@ -174,7 +198,7 @@ export function RealizationChart({
   const n = labels.length;
   const step = innerW / n;
   const barW = Math.max(3, Math.min(28, step * 0.62));
-  const top = niceMax(Math.max(0, ...real.filter((v): v is number => v !== null), ...target) * 1.08);
+  const top = maxValue ?? niceMax(Math.max(0, ...real.filter((v): v is number => v !== null), ...target) * 1.08);
   const cx = (i: number) => pad.l + step * (i + 0.5);
   const y = (v: number) => pad.t + innerH - (v / top) * innerH;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top);
@@ -219,7 +243,7 @@ export function RealizationChart({
           <g key={t}>
             <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} stroke="#0F4C3A" strokeOpacity={t === 0 ? 0.16 : 0.07} />
             <text x={pad.l - 10} y={y(t)} dy="0.32em" textAnchor="end" className="fill-neutral-400 text-[11px] tabular-nums">
-              {compact(t)}
+              {axisFormat(t)}
             </text>
           </g>
         ))}
@@ -278,6 +302,8 @@ export function RealizationChart({
           target={target[active]}
           targetLabel={targetLabel}
           inverse={inverse}
+          format={format}
+          formatDiff={formatDiff}
         />
       )}
     </div>
@@ -292,7 +318,7 @@ export interface DonutItem {
   key: string;
   label: string;
   value: number;
-  target: number;
+  target?: number;
   color: string;
 }
 
@@ -303,13 +329,18 @@ export function DonutChart({
   onSelect,
   targetLabel,
   inverse,
+  format,
+  formatTotal = (n: number) => `Rp${compact(n)}`,
 }: {
   items: DonutItem[];
   totalLabel: string;
   selected: string | null;
-  onSelect: (item: DonutItem) => void;
+  /** Tanpa onSelect, donat hanya untuk dibaca (tidak menyaring). */
+  onSelect?: (item: DonutItem) => void;
   targetLabel: string;
   inverse: boolean;
+  format?: ValueFormat;
+  formatTotal?: ValueFormat;
 }) {
   const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
   const total = items.reduce((s, i) => s + i.value, 0);
@@ -353,7 +384,8 @@ export function DonutChart({
                   className="cursor-pointer transition-[stroke-dasharray,stroke-dashoffset,opacity,stroke-width] duration-500 ease-out"
                   onPointerMove={(e) => setHover({ i, x: e.clientX, y: e.clientY })}
                   onPointerLeave={() => setHover(null)}
-                  onClick={() => item.value > 0 && onSelect(item)}
+                  onClick={() => item.value > 0 && onSelect?.(item)}
+                  style={onSelect ? undefined : { cursor: "default" }}
                 />
               );
               offset += len;
@@ -363,7 +395,7 @@ export function DonutChart({
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-7 text-center">
           <span className="text-[11px] font-medium leading-tight text-neutral-500">{focusItem ? focusItem.label : totalLabel}</span>
           <span className="mt-0.5 font-display text-lg font-bold tabular-nums text-[#1D1D1F]">
-            {focusItem ? percent(total ? focusItem.value / total : 0) : `Rp${compact(total)}`}
+            {focusItem ? percent(total ? focusItem.value / total : 0) : formatTotal(total)}
           </span>
         </div>
       </div>
@@ -375,10 +407,11 @@ export function DonutChart({
               <button
                 type="button"
                 aria-pressed={isSel}
-                onClick={() => item.value > 0 && onSelect(item)}
+                disabled={!onSelect}
+                onClick={() => item.value > 0 && onSelect?.(item)}
                 onPointerEnter={() => setHover({ i, x: -1, y: -1 })}
                 onPointerLeave={() => setHover(null)}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-[background-color,opacity] cursor-pointer ${
+                className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-[background-color,opacity] enabled:cursor-pointer ${
                   isSel ? "bg-[#EEF5F2] ring-1 ring-[#0F4C3A]/20" : "hover:bg-[#EEF5F2]/60"
                 } ${selected !== null && !isSel ? "opacity-40" : ""}`}
               >
@@ -399,6 +432,7 @@ export function DonutChart({
           target={items[hover.i].target}
           targetLabel={targetLabel}
           inverse={inverse}
+          format={format}
         />
       )}
     </div>

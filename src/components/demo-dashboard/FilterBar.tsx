@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Lock, X } from "lucide-react";
 import { CONFIG } from "./data";
 import { hasActiveFilter } from "./engine";
-import { useDemo } from "./store";
+import { useDemo, useRlsUnit } from "./store";
 import { PeriodTabs } from "./ui";
 
 function FilterSelect({
@@ -84,6 +84,8 @@ export function FilterBar() {
   const cfg = CONFIG[state.ctx];
   const f = state.filters;
   const active = hasActiveFilter(f);
+  const rls = useRlsUnit();
+  const staff = state.role === "staf";
 
   return (
     <div
@@ -93,16 +95,27 @@ export function FilterBar() {
       <div className="mx-auto flex max-w-[1440px] flex-col gap-2.5 xl:flex-row xl:items-center xl:gap-5">
         <PeriodTabs className="shrink-0 border-b-0" />
         <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
-          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
-            <FilterSelect
-              name="unit"
-              label={cfg.divisionLabel}
-              allLabel="Semua Unit"
-              value={f.division}
-              groups={[{ options: cfg.divisions }]}
-              onChange={(value) => dispatch({ type: "division", value })}
-            />
-            <FilterSelect
+          <div className={`grid shrink-0 gap-2 sm:flex sm:items-center ${staff ? "grid-cols-1" : "grid-cols-2"}`}>
+            {rls ? (
+              <span
+                data-filter-lock=""
+                title="Dikunci oleh Row-Level Security peran aktif"
+                className="inline-flex h-9 min-w-0 items-center gap-1.5 rounded-lg border border-[#B45309]/20 bg-[#B45309]/[0.05] px-3 text-[13px] font-medium text-[#7C2D12]"
+              >
+                <Lock className="h-3.5 w-3.5 shrink-0 text-[#B45309]" />
+                <span className="truncate">{rls} · Akses Terbatas</span>
+              </span>
+            ) : (
+              <FilterSelect
+                name="unit"
+                label={cfg.divisionLabel}
+                allLabel="Semua Unit"
+                value={f.division}
+                groups={[{ options: cfg.divisions }]}
+                onChange={(value) => dispatch({ type: "division", value })}
+              />
+            )}
+            {!staff && <FilterSelect
               name="unsur"
               label="Unsur / Kategori"
               allLabel="Semua Unsur"
@@ -112,11 +125,11 @@ export function FilterBar() {
                 { label: cfg.measureLabel.keluar, options: cfg.keluar.map((c) => c.name) },
               ]}
               onChange={(value) => dispatch({ type: "category", value })}
-            />
+            />}
           </div>
           {active && (
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" aria-label="Filter aktif">
-              {f.division && <Chip kind="unit" label={`Unit: ${f.division}`} onClear={() => dispatch({ type: "division", value: null })} />}
+              {f.division && <Chip kind="unit" label={f.division} onClear={() => dispatch({ type: "division", value: null })} />}
               {f.category && <Chip kind="unsur" label={`Unsur: ${f.category}`} onClear={() => dispatch({ type: "category", value: null })} />}
               {f.cross && <Chip kind="cross" label={`Tersaring: ${f.cross.label}`} onClear={() => dispatch({ type: "cross", cross: null })} />}
               <button

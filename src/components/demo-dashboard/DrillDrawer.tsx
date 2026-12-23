@@ -16,8 +16,8 @@ import {
   rupiahCompact,
   unitNeedsAttention,
 } from "./data";
-import { computeMetrics, programPredicate, scopeLabel, txnPredicate, type Metric, type Segment } from "./engine";
-import { type DrillNode, useDashboardEngine, useDemo, useDemoActions } from "./store";
+import { ATTENDANCE_TARGET, computeMetrics, programPredicate, scopeLabel, txnPredicate, type Metric, type Segment } from "./engine";
+import { type DrillNode, useDashboardEngine, useDemo, useDemoActions, useScopeFilters } from "./store";
 import { Badge, GHOST_BTN, PRIMARY_BTN } from "./ui";
 
 /* ------------------------------------------------------------------ */
@@ -229,29 +229,30 @@ function groupBy(txns: Txn[], key: (t: Txn) => string, value: (t: Txn) => number
 
 function MetricBody({ node }: { node: Extract<DrillNode, { kind: "metric" }> }) {
   const { state, dispatch } = useDemo();
+  const scope = useScopeFilters();
   const view = useDashboardEngine();
   const ctx = state.ctx;
   const cfg = CONFIG[ctx];
   const data = state.data[ctx];
   const seg: Segment = useMemo(() => node.segment ?? {}, [node.segment]);
-  const m = useMemo(() => computeMetrics(data.txns, state.filters, view.win, view.profile, seg), [data.txns, state.filters, view.win, view.profile, seg]);
+  const m = useMemo(() => computeMetrics(data.txns, scope, view.win, view.profile, seg), [data.txns, scope, view.win, view.profile, seg]);
   const M = m[node.metric];
   const isCount = node.metric === "count";
   const inverse = node.metric === "keluar";
   const targetLabel = inverse ? "Anggaran" : "Target";
-  const pred = txnPredicate(state.filters, view.win, undefined, seg);
+  const pred = txnPredicate(scope, view.win, undefined, seg);
   const segTxns = data.txns.filter((t) => t.at >= view.win.start && t.at < view.win.end && pred(t));
   const typed = node.metric === "net" ? segTxns : segTxns.filter((t) => t.type === (node.metric === "keluar" ? "keluar" : "masuk"));
   const val = (t: Txn) => (isCount ? 1 : node.metric === "net" ? (t.type === "masuk" ? t.amount : -t.amount) : t.amount);
   const fmt = (n: number) => (isCount ? `${formatNumber(n)} ${cfg.kpi.countSuffix}` : rupiah(n));
-  const hasCat = Boolean(seg.category || state.filters.category || state.filters.cross?.dimension === "category");
-  const hasDiv = Boolean(seg.division || state.filters.division || state.filters.cross?.dimension === "unit");
+  const hasCat = Boolean(seg.category || scope.category || scope.cross?.dimension === "category");
+  const hasDiv = Boolean(seg.division || scope.division || scope.cross?.dimension === "unit");
   const dim: "category" | "unit" | "desc" = node.metric === "net" ? (hasDiv ? "desc" : "unit") : !hasCat ? "category" : !hasDiv ? "unit" : "desc";
   const rows = groupBy(typed, (t) => (dim === "category" ? t.category : dim === "unit" ? t.unit : t.desc), val);
   // Persetujuan menyangkut pencairan dana, jadi hanya relevan di rincian pengeluaran & saldo.
   const pending =
     node.metric === "keluar" || node.metric === "net"
-      ? data.programs.filter((p) => p.status === "menunggu" && programPredicate(state.filters, seg)(p))
+      ? data.programs.filter((p) => p.status === "menunggu" && programPredicate(scope, seg)(p))
       : [];
   const { vt, vp } = variance(M, targetLabel.toLowerCase(), isCount);
 
@@ -305,6 +306,7 @@ function MetricBody({ node }: { node: Extract<DrillNode, { kind: "metric" }> }) 
 
 function UnitBody({ node }: { node: Extract<DrillNode, { kind: "unit" }> }) {
   const { state, dispatch } = useDemo();
+  const scope = useScopeFilters();
   const view = useDashboardEngine();
   const { markUnitUpdated } = useDemoActions();
   const ctx: Ctx = state.ctx;
@@ -312,8 +314,8 @@ function UnitBody({ node }: { node: Extract<DrillNode, { kind: "unit" }> }) {
   const data = state.data[ctx];
   const unit = data.units.find((u) => u.id === node.id);
   const m = useMemo(
-    () => (unit ? computeMetrics(data.txns, state.filters, view.win, view.profile, { division: unit.division }) : null),
-    [unit, data.txns, state.filters, view.win, view.profile],
+    () => (unit ? computeMetrics(data.txns, scope, view.win, view.profile, { division: unit.division }) : null),
+    [unit, data.txns, scope, view.win, view.profile],
   );
   if (!unit || !m) return <p className="text-sm text-neutral-500">Data tidak ditemukan.</p>;
   const lembaga = ctx === "lembaga";
@@ -397,17 +399,18 @@ function UnitBody({ node }: { node: Extract<DrillNode, { kind: "unit" }> }) {
 
 function TxnBody({ node }: { node: Extract<DrillNode, { kind: "txn" }> }) {
   const { state, dispatch } = useDemo();
+  const scope = useScopeFilters();
   const view = useDashboardEngine();
   const cfg = CONFIG[state.ctx];
   const data = state.data[state.ctx];
   const t = data.txns.find((x) => x.id === node.id);
   const m = useMemo(
-    () => (t ? computeMetrics(data.txns, state.filters, view.win, view.profile, { category: t.category }) : null),
-    [t, data.txns, state.filters, view.win, view.profile],
+    () => (t ? computeMetrics(data.txns, scope, view.win, view.profile, { category: t.category }) : null),
+    [t, data.txns, scope, view.win, view.profile],
   );
   if (!t || !m) return <p className="text-sm text-neutral-500">Data tidak ditemukan.</p>;
   const M = t.type === "masuk" ? m.masuk : m.keluar;
-  const related = data.txns.filter((x) => x.category === t.category && x.id !== t.id && x.at >= view.win.start).slice(0, 6);
+  const related = data.txns.filter((x) => x.category === t.category && x.id !== t.id && x.at >= view.win.start && (!scope.division || x.unit === scope.division)).slice(0, 6);
   const rows: [string, string][] = [
     ["Tanggal", `${formatShortDate(t.at)} · ${formatTime(t.at)} WIB`],
     ["Unit / Divisi", t.unit],
@@ -538,12 +541,75 @@ function ListBody({ node }: { node: Extract<DrillNode, { kind: "list" }> }) {
   );
 }
 
+function AttendanceBody() {
+  const { state, dispatch } = useDemo();
+  const view = useDashboardEngine();
+  const att = view.attendance;
+  const cfg = CONFIG[state.ctx];
+  const related = view.activities.filter((a) => /absen|laporan|kehadiran/i.test(a.text)).slice(0, 6);
+  const diff = att.rate - ATTENDANCE_TARGET;
+  const fmt1 = (n: number) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(n);
+  return (
+    <div className="space-y-6">
+      <RealizationCard
+        title={`${cfg.attendanceLabel} hari ini`}
+        value={percent(att.rate / 100)}
+        target={`${ATTENDANCE_TARGET}%`}
+        ratio={att.rate / ATTENDANCE_TARGET}
+        varianceTarget={`${diff >= 0 ? "+" : "−"}${fmt1(Math.abs(diff))} poin vs target`}
+        variancePrev={`${att.rate >= att.prevRate ? "Naik" : "Turun"} ${fmt1(Math.abs(att.rate - att.prevRate))} poin vs kemarin`}
+      />
+      <Breakdown
+        title={state.ctx === "usaha" ? "Kehadiran per tim" : "Kehadiran per unit"}
+        rows={[...att.groups].sort((a, b) => b.present - a.present).slice(0, 4).map((g) => ({ key: `${g.name} (${g.present}/${g.staff})`, value: g.present }))}
+        format={(n) => `${n} hadir`}
+      />
+      <section>
+        <SectionTitle>Status personel</SectionTitle>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            ["Hadir", att.present],
+            ["Izin", att.izin],
+            ["Sakit", att.sakit],
+            ["Belum absen", att.belum],
+          ].map(([k, v]) => (
+            <div key={k as string} className="rounded-xl bg-[#F8FAF9] px-3 py-2.5">
+              <p className="text-xs text-neutral-500">{k}</p>
+              <p className="font-display text-lg font-bold tabular-nums text-[#1D1D1F]">{v}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section>
+        <SectionTitle>Aktivitas absensi & laporan</SectionTitle>
+        {related.length ? (
+          <ul className="space-y-1.5">
+            {related.map((a) => (
+              <li key={a.id} className="flex justify-between gap-3 rounded-lg bg-[#F8FAF9] px-3 py-2 text-[13px]">
+                <span className="text-neutral-700">{a.text}</span>
+                <span className="shrink-0 text-xs tabular-nums text-neutral-400">{formatTime(a.at)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] text-neutral-500">Belum ada aktivitas absensi pada cakupan ini.</p>
+        )}
+      </section>
+      <button type="button" onClick={() => dispatch({ type: "openModule", module: "unit" })} className={`${GHOST_BTN} h-9 px-4 text-[13px]`}>
+        Buka di Modul {cfg.modules.unit.label}
+        <ArrowRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Drawer                                                               */
 /* ------------------------------------------------------------------ */
 
 export function DrillDrawer() {
   const { state, dispatch } = useDemo();
+  const scope = useScopeFilters();
   const closeRef = useRef<HTMLButtonElement>(null);
   const open = state.drill.length > 0;
   const cfg = CONFIG[state.ctx];
@@ -561,7 +627,7 @@ export function DrillDrawer() {
   if (!open) return null;
   const node = state.drill[state.drill.length - 1];
   const close = () => dispatch({ type: "drillClose" });
-  const finalCrumb = node.kind === "txn" ? "Detail transaksi" : `Rincian ${PERIOD_LABEL[state.period]}`;
+  const finalCrumb = node.kind === "txn" ? "Detail transaksi" : node.kind === "attendance" ? "Rincian Hari Ini" : `Rincian ${PERIOD_LABEL[state.period]}`;
 
   return (
     <div className="fixed inset-0 z-[55] print:hidden">
@@ -612,8 +678,8 @@ export function DrillDrawer() {
           </div>
           <h2 className="mt-2 font-display text-xl font-bold tracking-tight text-[#1D1D1F]">{node.label}</h2>
           <p className="mt-0.5 text-xs text-neutral-500">
-            Cakupan: {scopeLabel(state.period, state.filters)}
-            {state.filters.cross ? ` · Tersaring: ${state.filters.cross.label}` : ""}
+            Cakupan: {scopeLabel(state.period, scope)}
+            {scope.cross ? ` · Tersaring: ${scope.cross.label}` : ""}
           </p>
         </header>
         <div key={state.drill.length} className="dd-fade min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
@@ -621,6 +687,7 @@ export function DrillDrawer() {
           {node.kind === "unit" && <UnitBody node={node} />}
           {node.kind === "txn" && <TxnBody node={node} />}
           {node.kind === "list" && <ListBody node={node} />}
+          {node.kind === "attendance" && <AttendanceBody />}
         </div>
       </aside>
     </div>

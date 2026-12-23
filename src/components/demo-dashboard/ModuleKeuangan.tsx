@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, Plus, Scale, Search } from "lucide-react";
 import { CONFIG, type Txn, type TxnType, formatShortDate, formatTime, rupiah } from "./data";
 import { scopeLabel } from "./engine";
-import { useDashboardEngine, useDemo } from "./store";
+import { useDashboardEngine, useDemo, useScopeFilters } from "./store";
+import { LockedState } from "./RoleAccess";
 import { Badge, Card, FilteredBadge, ModuleHeader, PRIMARY_BTN, UnderlineTabs, useFresh } from "./ui";
 
 type TypeFilter = "semua" | TxnType;
@@ -27,7 +28,25 @@ function SummaryCard({ label, value, icon, tone, sub }: { label: string; value: 
 }
 
 export function ModuleKeuangan() {
+  const { state } = useDemo();
+  const cfg = CONFIG[state.ctx];
+  if (state.role === "staf") {
+    return (
+      <div className="space-y-5">
+        <ModuleHeader title={cfg.modules.keuangan.title} desc={cfg.modules.keuangan.desc} />
+        <LockedState
+          title="Akses Keuangan Terbatas"
+          desc="Peran Staf / Operasional tidak menampilkan data keuangan. Modul ini terbuka untuk Pimpinan / Owner (semua unit) dan Kepala Unit (unitnya sendiri)."
+        />
+      </div>
+    );
+  }
+  return <KeuanganContent />;
+}
+
+function KeuanganContent() {
   const { state, dispatch } = useDemo();
+  const scope = useScopeFilters();
   const view = useDashboardEngine();
   const isFresh = useFresh();
   const cfg = CONFIG[state.ctx];
@@ -63,7 +82,7 @@ export function ModuleKeuangan() {
       <ModuleHeader
         title={cfg.modules.keuangan.title}
         desc={cfg.modules.keuangan.desc}
-        right={<p className="text-xs text-neutral-500 md:text-right">Cakupan: {scopeLabel(state.period, state.filters)}</p>}
+        right={<p className="text-xs text-neutral-500 md:text-right">Cakupan: {scopeLabel(state.period, scope)}</p>}
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

@@ -14,15 +14,19 @@ import {
   type Tone,
   type Txn,
   type TxnType,
+  ROLE_LABEL,
   categoryType,
+  formatTime,
   isSaleCategory,
   randomTxn,
+  rlsUnitOf,
   rupiah,
   seedAll,
 } from "./data";
 import {
   EMPTY_FILTERS,
   buildView,
+  effectiveFilters,
   type CrossFilter,
   type DashboardView,
   type DonutMode,
@@ -40,7 +44,8 @@ export type DrillNode =
   | { kind: "metric"; metric: MetricKey; label: string; segment?: Segment }
   | { kind: "unit"; id: string; label: string }
   | { kind: "txn"; id: string; label: string }
-  | { kind: "list"; list: "units" | "programs"; label: string };
+  | { kind: "list"; list: "units" | "programs"; label: string }
+  | { kind: "attendance"; label: string };
 
 export interface DemoState {
   ctx: Ctx;
@@ -50,6 +55,8 @@ export interface DemoState {
   autoLive: boolean;
   inputOpen: boolean;
   drawerOpen: boolean;
+  /** Modal Matriks Hak Akses. */
+  accessOpen: boolean;
   filters: Filters;
   measure: Measure;
   donutMode: DonutMode;
@@ -68,6 +75,8 @@ type Action =
   | { type: "autoLive"; on: boolean }
   | { type: "input"; open: boolean }
   | { type: "drawer"; open: boolean }
+  | { type: "access"; open: boolean }
+  | { type: "replaceData"; ctx: Ctx; data: Dataset; fresh: string[] }
   | { type: "division"; value: string | null }
   | { type: "category"; value: string | null }
   | { type: "cross"; cross: CrossFilter | null }
@@ -96,8 +105,15 @@ function reducer(state: DemoState, action: Action): DemoState {
     case "ctx":
       // Unit & unsur berbeda tiap konteks: filter & drill-down lama tidak relevan lagi.
       return { ...state, ctx: action.ctx, filters: EMPTY_FILTERS, drill: [], measure: "masuk" };
-    case "role":
-      return { ...state, role: action.role };
+    case "role": {
+      if (action.role === state.role) return state;
+      // Peran ber-RLS tidak boleh memakai filter unit lain; drawer lama bisa memuat data lintas unit.
+      const locked = action.role !== "pimpinan";
+      const filters = locked
+        ? { ...state.filters, division: null, cross: state.filters.cross?.dimension === "unit" ? null : state.filters.cross }
+        : state.filters;
+      return { ...state, role: action.role, filters, drill: [], measure: action.role === "staf" ? "masuk" : state.measure };
+    }
     case "period": {
       const cross = state.filters.cross?.dimension === "periodBucket" ? null : state.filters.cross;
       return { ...state, period: action.period, filters: { ...state.filters, cross } };
@@ -110,6 +126,10 @@ function reducer(state: DemoState, action: Action): DemoState {
       return { ...state, inputOpen: action.open };
     case "drawer":
       return { ...state, drawerOpen: action.open };
+    case "access":
+      return { ...state, accessOpen: action.open };
+    case "replaceData":
+      return { ...state, data: { ...state.data, [action.ctx]: action.data }, fresh: [...state.fresh, ...action.fresh] };
     case "division": {
       const cross = state.filters.cross?.dimension === "unit" ? null : state.filters.cross;
       return { ...state, filters: { ...state.filters, division: action.value, cross } };
@@ -192,6 +212,7 @@ function reducer(state: DemoState, action: Action): DemoState {
         data: action.data,
         autoLive: false,
         inputOpen: false,
+        accessOpen: false,
         period: "minggu",
         filters: EMPTY_FILTERS,
         measure: "masuk",
@@ -211,6 +232,7 @@ function createInitialState(): DemoState {
     autoLive: false,
     inputOpen: false,
     drawerOpen: false,
+    accessOpen: false,
     filters: EMPTY_FILTERS,
     measure: "masuk",
     donutMode: "unsur",
@@ -260,15 +282,30 @@ export function useNow(): number {
   return useSyncExternalStore(subscribeHalfMinute, halfMinuteSnapshot, serverSnapshot);
 }
 
+/** Filter yang benar-benar dipakai menghitung (filter global + kunci RLS peran aktif). */
+export function useScopeFilters(): Filters {
+  const { state } = useDemo();
+  return useMemo(() => effectiveFilters(state.filters, state.ctx, state.role), [state.filters, state.ctx, state.role]);
+}
+
+/** Unit yang dikunci RLS untuk peran aktif, atau null untuk Pimpinan. */
+export function useRlsUnit(): string | null {
+  const { state } = useDemo();
+  return rlsUnitOf(state.ctx, state.role);
+}
+
 /** Satu pintu angka dashboard: semua modul membaca KPI, seri, dan daftar dari sini. */
 export function useDashboardEngine(): DashboardView {
   const { state } = useDemo();
   const now = useNow();
+  const f = useScopeFilters();
   const data = state.data[state.ctx];
-  return useMemo(
-    () => buildView(state.ctx, data, state.period, state.filters, state.measure, state.donutMode, now),
-    [state.ctx, data, state.period, state.filters, state.measure, state.donutMode, now],
-  );
+  const staff = state.role === "staf";
+  return useMemo(() => {
+    const view = buildView(state.ctx, data, state.period, f, state.measure, state.donutMode, now);
+    // Staf tidak melihat angka keuangan: aktivitas bertransaksi (berkategori) disembunyikan dari feed.
+    return staff ? { ...view, activities: view.activities.filter((a) => !a.category) } : view;
+  }, [state.ctx, data, state.period, f, state.measure, state.donutMode, now, staff]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -331,7 +368,116 @@ export function useDemoActions() {
 
   const addTxn = useCallback((input: NewTxnInput) => pushTxn({ ...input, id: nextId("t"), at: Date.now() }, "manual"), [pushTxn]);
 
-  const liveTick = useCallback(() => pushTxn(randomTxn(ctx, Date.now(), nextId("t")), "live"), [ctx, pushTxn]);
+  const rls = rlsUnitOf(ctx, state.role);
+  const data = state.data[ctx];
+
+  /** Tambah satu orang hadir di grup absensi (unit di Lembaga, tim di Usaha). */
+  const withPresent = useCallback(
+    (d: Dataset, groupId: string, at: number): Dataset => {
+      if (ctx === "lembaga") {
+        return {
+          ...d,
+          units: d.units.map((u) => {
+            if (u.id !== groupId) return u;
+            const present = Math.min(u.staff, Math.round((u.staff * u.value) / 100) + 1);
+            return { ...u, value: Math.round((present / u.staff) * 100), updatedAt: at };
+          }),
+        };
+      }
+      return { ...d, teams: d.teams.map((t) => (t.id === groupId ? { ...t, present: Math.min(t.staff, t.present + 1) } : t)) };
+    },
+    [ctx],
+  );
+
+  const groupOf = useCallback(
+    (d: Dataset, id: string) => {
+      if (ctx === "lembaga") {
+        const u = d.units.find((x) => x.id === id);
+        return u ? { name: u.name, division: u.division, staff: u.staff, present: Math.round((u.staff * u.value) / 100) } : null;
+      }
+      const t = d.teams.find((x) => x.id === id);
+      return t ? { name: t.name, division: t.division, staff: t.staff, present: t.present } : null;
+    },
+    [ctx],
+  );
+
+  const commit = useCallback(
+    (next: Dataset, fresh: string[]) => {
+      dispatch({ type: "replaceData", ctx, data: next, fresh });
+      settle(fresh);
+    },
+    [ctx, dispatch, settle],
+  );
+
+  /** Staf: Auto-Live berisi kejadian operasional, tanpa angka keuangan. */
+  const liveOps = useCallback(() => {
+    const now = Date.now();
+    const cfg = CONFIG[ctx];
+    const scoped = ctx === "lembaga" ? data.units.filter((u) => u.division === cfg.rlsUnit).map((u) => u.id) : data.teams.filter((t) => t.division === cfg.rlsUnit).map((t) => t.id);
+    const open = scoped.map((id) => ({ id, g: groupOf(data, id) })).filter((x) => x.g && x.g.present < x.g.staff);
+    if (open.length) {
+      const pickG = open[Math.floor(Math.random() * open.length)];
+      const act = activity(`Rekan di ${pickG.g!.name} absen masuk`, "emerald", now, pickG.g!.division);
+      commit({ ...withPresent(data, pickG.id, now), activities: withActivity(data, act) }, [act.id, pickG.id]);
+      showToast(`Data baru: rekan di ${pickG.g!.name} absen masuk`);
+      return;
+    }
+    const act = activity(`Laporan kegiatan harian ${cfg.rlsUnit} diperbarui`, "neutral", now, cfg.rlsUnit);
+    commit({ ...data, activities: withActivity(data, act) }, [act.id]);
+    showToast(`Data baru: laporan kegiatan ${cfg.rlsUnit}`);
+  }, [commit, ctx, data, groupOf, showToast, withPresent]);
+
+  const liveTick = useCallback(() => {
+    if (state.role === "staf") return liveOps();
+    const txn = randomTxn(ctx, Date.now(), nextId("t"));
+    if (rls) {
+      // Kepala Unit hanya melihat transaksi unitnya sendiri.
+      const pool = (txn.type === "masuk" ? CONFIG[ctx].masuk : CONFIG[ctx].keluar.filter((c) => c.max <= 2_500_000)).filter((c) => c.divisions.includes(rls));
+      const cat = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+      if (cat) {
+        const amount = Math.max(cat.step, Math.round((cat.min + Math.random() * (cat.max - cat.min)) / cat.step) * cat.step);
+        return pushTxn({ ...txn, category: cat.name, desc: cat.descs[Math.floor(Math.random() * cat.descs.length)], unit: rls, amount }, "live");
+      }
+      return pushTxn({ ...txn, unit: rls }, "live");
+    }
+    return pushTxn(txn, "live");
+  }, [ctx, liveOps, pushTxn, rls, state.role]);
+
+  const checkIn = useCallback(() => {
+    if (data.checkIn.inAt) return;
+    const now = Date.now();
+    const cfg = CONFIG[ctx];
+    const g = groupOf(data, cfg.staff.groupId);
+    const act = activity(`${cfg.staff.name} absen masuk · ${g?.name ?? cfg.rlsUnit}`, "emerald", now, cfg.rlsUnit);
+    const next = withPresent(data, cfg.staff.groupId, now);
+    commit({ ...next, checkIn: { ...data.checkIn, inAt: now }, activities: withActivity(data, act) }, [act.id, cfg.staff.groupId]);
+    showToast(`Absen masuk tercatat pukul ${formatTime(now)} WIB`);
+  }, [commit, ctx, data, groupOf, showToast, withPresent]);
+
+  const checkOut = useCallback(() => {
+    if (!data.checkIn.inAt || data.checkIn.outAt) return;
+    const now = Date.now();
+    const cfg = CONFIG[ctx];
+    const act = activity(`${cfg.staff.name} absen pulang · ${cfg.rlsUnit}`, "neutral", now, cfg.rlsUnit);
+    commit({ ...data, checkIn: { ...data.checkIn, outAt: now }, activities: withActivity(data, act) }, [act.id]);
+    showToast(`Absen pulang tercatat pukul ${formatTime(now)} WIB`);
+  }, [commit, ctx, data, showToast]);
+
+  /** Laporan harian non-keuangan; di Lembaga sekaligus menandai unit staf sudah melapor. */
+  const submitReport = useCallback(
+    (text: string, kind = "Laporan harian") => {
+      const now = Date.now();
+      const cfg = CONFIG[ctx];
+      const act = activity(`${kind} ${cfg.staff.name}: ${text}`, "emerald", now, cfg.rlsUnit);
+      const units = ctx === "lembaga" ? data.units.map((u) => (u.id === cfg.staff.groupId ? { ...u, reported: true, updatedAt: now } : u)) : data.units;
+      commit(
+        { ...data, units, checkIn: { ...data.checkIn, reports: data.checkIn.reports + 1 }, activities: withActivity(data, act) },
+        [act.id, ...(ctx === "lembaga" ? [cfg.staff.groupId] : [])],
+      );
+      showToast(`${kind} terkirim ke ${ROLE_LABEL.kepala.replace(" (RLS)", "")} & Pimpinan`);
+    },
+    [commit, ctx, data, showToast],
+  );
 
   const approve = useCallback(
     (id: string) => {
@@ -409,5 +555,5 @@ export function useDemoActions() {
     showToast("Demo dikembalikan ke data awal");
   }, [dispatch, showToast]);
 
-  return { addTxn, liveTick, approve, complete, markUnitUpdated, reset };
+  return { addTxn, liveTick, approve, complete, markUnitUpdated, reset, checkIn, checkOut, submitReport };
 }

@@ -17,7 +17,9 @@ import {
   unitNeedsAttention,
 } from "./data";
 import { buildCsv, csvFileName, scopeLabel } from "./engine";
-import { useDashboardEngine, useDemo, useNow } from "./store";
+import { useDashboardEngine, useDemo, useNow, useRlsUnit, useScopeFilters } from "./store";
+import { LockedState } from "./RoleAccess";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { GHOST_BTN, ModuleHeader, PRIMARY_BTN } from "./ui";
 
 function Section({ no, title, children }: { no: number; title: string; children: React.ReactNode }) {
@@ -51,6 +53,25 @@ function CompositionTable({ rows, total }: { rows: [string, number][]; total: nu
 
 export function ModuleLaporan() {
   const { state } = useDemo();
+  if (state.role === "staf") {
+    const cfg = CONFIG[state.ctx];
+    return (
+      <div className="space-y-5">
+        <ModuleHeader title={cfg.modules.laporan.title} desc={cfg.modules.laporan.desc} />
+        <LockedState
+          title="Akses Laporan Terbatas"
+          desc="Ekspor laporan PDF/CSV memuat data keuangan, sehingga hanya tersedia untuk Pimpinan / Owner dan Kepala Unit sesuai cakupannya."
+        />
+      </div>
+    );
+  }
+  return <LaporanContent />;
+}
+
+function LaporanContent() {
+  const { state } = useDemo();
+  const rls = useRlsUnit();
+  const scopeF = useScopeFilters();
   const { showToast } = useToast();
   const now = useNow();
   const { ctx } = state;
@@ -69,12 +90,12 @@ export function ModuleLaporan() {
   const statuses: ProgramStatus[] = ["menunggu", "berjalan", "selesai"];
   const watchUnits = view.units.filter((u) => unitNeedsAttention(ctx, u));
   const latest = view.txns.slice(0, 10);
-  const scope = scopeLabel(state.period, f);
+  const scope = scopeLabel(state.period, scopeF);
   const periodPhrase = state.period === "hari" ? "Hari ini" : state.period === "minggu" ? "Dalam 7 hari terakhir" : "Dalam 30 hari terakhir";
 
   const downloadCsv = () => {
     const stamp = Date.now();
-    const blob = new Blob([buildCsv(ctx, view, f, state.period, stamp)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([buildCsv(ctx, view, scopeF, state.period, stamp, rls)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -113,9 +134,7 @@ export function ModuleLaporan() {
       >
         <header className="flex flex-col gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F4C3A] font-display text-lg font-extrabold text-white">
-              K
-            </span>
+            <BrandLogo variant="icon" size={40} roundedClass="rounded-xl" />
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0F4C3A]">Laporan Ringkas · {PERIOD_LABEL[state.period]}</p>
               <h2 className="font-display text-xl font-bold tracking-tight text-[#1D1D1F]">{cfg.orgName}</h2>
@@ -128,6 +147,14 @@ export function ModuleLaporan() {
             <dd className="font-medium text-[#1D1D1F]" data-report-scope="">
               {scope}
             </dd>
+            {rls && (
+              <>
+                <dt className="text-neutral-500">Terkunci RLS</dt>
+                <dd className="font-medium text-[#92400E]" data-report-rls="">
+                  {rls}
+                </dd>
+              </>
+            )}
             {f.cross && (
               <>
                 <dt className="text-neutral-500">Tersaring</dt>
