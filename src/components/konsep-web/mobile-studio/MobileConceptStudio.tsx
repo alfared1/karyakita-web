@@ -1,7 +1,8 @@
 "use client";
 
+import { DualBlueprintPicker } from "../DualBlueprintPicker";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, EyeOff, Hand, PenLine, Sparkles, X } from "lucide-react";
+import { ArrowDown, ArrowUp, EyeOff, Hand, Palette, PenLine, X } from "lucide-react";
 import type { SectionId } from "@/data/webConceptPresets";
 import { isDualPortal, moduleLabel } from "@/data/webConceptShells";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -185,7 +186,7 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
       className="flex items-center gap-0.5 rounded-full bg-white px-1 py-0.5 shadow-md border border-[#E2EAE6] whitespace-nowrap"
     >
       <button type="button" aria-label="Ganti gaya" title="Ganti gaya" onClick={() => setSheet({ kind: "tool", tool: "layout" })} className={PILL_BTN}>
-        <Sparkles className="w-4 h-4 text-[#B45309]" />
+        <Palette className="w-4 h-4 text-[#B45309]" />
       </button>
       <button type="button" aria-label="Edit teks" title="Edit teks" onClick={() => setSheet({ kind: "tool", tool: "text" })} className={PILL_BTN}>
         <PenLine className="w-4 h-4" />
@@ -328,7 +329,8 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
 
       {/* Dual-Portal: pindah sisi Website Publik ↔ Panel Hub, lebar penuh agar mudah diketuk ibu jari */}
       {!play && dual && (
-        <div className="shrink-0 px-3 pt-2 pb-1 bg-[#EEF2F0]">
+        <div className="shrink-0 px-3 pt-1.5 pb-1 bg-[#EEF2F0] space-y-1.5">
+          <DualBlueprintPicker state={state} onChange={studio.onDualBlueprintChange} variant="mobile" />
           <div
             role="radiogroup"
             aria-label="Sisi Dual-Portal"

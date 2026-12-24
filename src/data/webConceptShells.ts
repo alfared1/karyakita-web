@@ -76,8 +76,13 @@ export function availableSectionIds({ archetypeId, presetId }: ModuleScope): Sec
     return ALL_SECTION_IDS.filter((id) => id !== "form" && id !== "floatwa" && !SECTOR_SECTION_IDS.includes(id));
   }
   const { flow } = getPreset(presetId);
-  return ALL_SECTION_IDS.filter((id) => !SECTOR_SECTION_IDS.includes(id) || flow.includes(id));
+  const sector = ALL_SECTION_IDS.filter((id) => !SECTOR_SECTION_IDS.includes(id) || flow.includes(id));
+  // Dual-Portal: katalog, paket, artikel, dan kategori digantikan seksi Blueprint yang tersinkron dari Hub.
+  return archetypeId === "dualportal" ? sector.filter((id) => !DUAL_BLUEPRINT_SECTIONS.includes(id)) : sector;
 }
+
+/** Seksi bidang usaha yang digantikan seksi Blueprint pada Dual-Portal. */
+const DUAL_BLUEPRINT_SECTIONS: SectionId[] = ["catalog", "pricing", "articles", "categories", "simulation"];
 
 const ENTERPRISE_OFF: SectionId[] = ["hero"];
 

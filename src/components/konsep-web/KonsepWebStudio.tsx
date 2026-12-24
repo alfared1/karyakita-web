@@ -85,6 +85,7 @@ function DesktopStudio({ studio }: { studio: ConceptStudio }) {
               onReset={studio.reset}
               onRestoreModules={() => panelProps.onModulesAction("reset")}
               height={PREVIEW_HEIGHT}
+              onDualBlueprintChange={studio.onDualBlueprintChange}
             />
           </div>
 

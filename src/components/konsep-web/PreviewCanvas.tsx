@@ -11,6 +11,8 @@ import { LiveDashboardPreview } from "./LiveDashboardPreview";
 import { CompanyProfileShell } from "./shells/CompanyProfileShell";
 import { DashboardAppShell, type AppView } from "./shells/DashboardAppShell";
 import { DualPortalHubShell, DualPortalPublicShell } from "./shells/DualPortalShell";
+import { DualBlueprintPicker } from "./DualBlueprintPicker";
+import type { DualBlueprintId } from "@/data/webConceptDualPortal";
 import { EnterpriseCatalogShell } from "./shells/EnterpriseCatalogShell";
 import { LandingPageShell } from "./shells/LandingPageShell";
 import { PortalLembagaShell } from "./shells/PortalLembagaShell";
@@ -38,6 +40,8 @@ interface PreviewCanvasProps {
   onRestoreModules: () => void;
   /** Tinggi area pratinjau (nilai CSS). */
   height: string;
+  /** Dual-Portal: ganti Blueprint alur kerja (null = otomatis dari bidang usaha). */
+  onDualBlueprintChange?: (id: DualBlueprintId | null) => void;
 }
 
 const ADMIN_APP_MODULES: AppModuleId[] = ["ringkasan", "data", "laporan", "tim", "pengaturan"];
@@ -61,6 +65,7 @@ export function PreviewCanvas({
   onReset,
   onRestoreModules,
   height,
+  onDualBlueprintChange,
 }: PreviewCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -181,6 +186,7 @@ export function PreviewCanvas({
 
   return (
     <div className="space-y-3">
+      {dual && onDualBlueprintChange && <DualBlueprintPicker state={state} onChange={onDualBlueprintChange} variant="desktop" />}
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">

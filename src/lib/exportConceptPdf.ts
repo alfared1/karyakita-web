@@ -5,7 +5,7 @@ import type { jsPDF as JsPDF } from "jspdf";
 import { OFFICIAL_WA } from "@/config/contacts";
 import { OFFICIAL_BANK } from "@/config/official-payment";
 import { conceptAddons, getArchetype, getPreset, headingFonts, toDomainSlug } from "@/data/webConceptPresets";
-import { DUAL_PORTAL_CAPABILITIES } from "@/data/webConceptDualPortal";
+import { activeDualBlueprint, dualBlueprintFlow } from "@/data/webConceptDualPortal";
 import {
   conceptFieldLabel,
   conceptModuleList,
@@ -29,8 +29,8 @@ export interface ConceptPdfData {
   city: string;
   tagline: string;
   archetypeName: string;
-  /** Kapabilitas inti tipe arsitektur (Dual-Portal). */
-  capabilities: { title: string; desc: string }[];
+  /** Dual-Portal: blueprint alur kerja aktif + rincian modul Web Publik & Hub Internal. */
+  dual: { blueprint: string; flow: string; publicModules: string[]; hubModules: string[] } | null;
   /** Lapisan 2: nama gaya, warna dasar, dan font yang dipakai prototype. */
   styleName: string;
   swatches: [string, string][];
@@ -106,7 +106,13 @@ export function buildConceptPdfData(
     city: state.city.trim(),
     tagline: state.tagline.trim(),
     archetypeName: getArchetype(state.archetypeId).pdfName ?? getArchetype(state.archetypeId).name,
-    capabilities: state.archetypeId === "dualportal" ? DUAL_PORTAL_CAPABILITIES : [],
+    dual:
+      state.archetypeId === "dualportal"
+        ? (() => {
+            const bp = activeDualBlueprint(state);
+            return { blueprint: bp.name, flow: dualBlueprintFlow(bp), publicModules: bp.publicModules, hubModules: bp.hubModules };
+          })()
+        : null,
     styleName: styleLabel(state),
     swatches: [
       ["Latar", tokens.bg.toUpperCase()],
@@ -375,25 +381,31 @@ export async function buildConceptPdf(JsPdfCtor: PdfCtor, data: ConceptPdfData):
     }
     y += 3;
   };
-  if (data.capabilities.length) {
-    ensure(16);
-    eyebrow(`Kapabilitas Inti Dual-Portal (${data.capabilities.length})`);
-    data.capabilities.forEach((cap, i) => {
-      font(9.5, "bold", C.ink);
-      const titleLines = wrap(`${i + 1}. ${cap.title}`, CW - 5);
-      font(8.5, "normal", C.muted);
-      const descLines = wrap(cap.desc, CW - 5);
-      ensure(titleLines.length * lineH(9.5) + descLines.length * lineH(8.5) + 2);
-      doc.setFillColor(C.emerald);
-      doc.circle(M + 1.2, y - 1.15, 1, "F");
-      font(9.5, "bold", C.ink);
-      doc.text(titleLines, M + 4.2, y);
-      y += titleLines.length * lineH(9.5);
-      font(8.5, "normal", C.muted);
-      doc.text(descLines, M + 4.2, y);
-      y += descLines.length * lineH(8.5) + 2;
-    });
-    y += 3;
+  if (data.dual) {
+    const dual = data.dual;
+    ensure(22);
+    eyebrow("Blueprint Alur Kerja Terpilih");
+    font(11, "bold", C.ink);
+    const bpLines = wrap(`${dual.blueprint} — ${dual.flow}`, CW);
+    ensure(bpLines.length * lineH(11, 1.25) + 2);
+    doc.text(bpLines, M, y + 1, { lineHeightFactor: 1.25 });
+    y += bpLines.length * lineH(11, 1.25) + 4;
+    const moduleList = (title: string, items: string[]) => {
+      ensure(14);
+      eyebrow(`${title} (${items.length})`);
+      items.forEach((item, i) => {
+        font(9.5, "normal", C.ink);
+        const lines = wrap(`${i + 1}. ${item}`, CW - 5);
+        ensure(lines.length * lineH(9.5) + 1.5);
+        doc.setFillColor(C.emerald);
+        doc.circle(M + 1.2, y - 1.15, 1, "F");
+        doc.text(lines, M + 4.2, y);
+        y += lines.length * lineH(9.5) + 1.5;
+      });
+      y += 3;
+    };
+    moduleList("Rincian Modul Web Publik", dual.publicModules);
+    moduleList("Rincian Modul Hub Internal", dual.hubModules);
   }
   twoColumnList(data.moduleHeading, data.modules, "Belum ada modul yang diaktifkan di studio.");
   if (data.addons.length) twoColumnList("Fitur Tambahan Pilihan", data.addons, "");

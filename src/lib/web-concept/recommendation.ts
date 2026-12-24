@@ -23,7 +23,7 @@ import {
   type HeroLayout,
   type SectionId,
 } from "@/data/webConceptPresets";
-import { DUAL_PORTAL_CAPABILITIES } from "@/data/webConceptDualPortal";
+import { activeDualBlueprint, dualBlueprintFlow, type DualBlueprintId } from "@/data/webConceptDualPortal";
 import {
   activeAppModules,
   archetypeUsesHero,
@@ -65,6 +65,8 @@ export interface WebConceptState {
   references: ConceptReference[];
   /** Deskripsi konsep detail dari klien. */
   conceptNotes: string;
+  /** Blueprint alur kerja Dual-Portal pilihan manual; null = otomatis dari bidang usaha. */
+  dualBlueprint: DualBlueprintId | null;
 }
 
 export interface ConceptReference {
@@ -210,7 +212,7 @@ export function calculateWebRecommendation(state: WebConceptState): WebRecommend
   }
   if (state.archetypeId === "dualportal") {
     notes.push(
-      "Dual-Portal: website publik + Hub internal (artikel, QRIS dinamis dengan audit log, hak akses pimpinan/keuangan) dalam paket Custom Web App & Dashboard, termasuk domain Hostinger tahun pertama. Skala multi-cabang dapat naik ke Enterprise Custom."
+      `Dual-Portal Blueprint ${activeDualBlueprint(state).name}: website publik + Hub internal (alur ${dualBlueprintFlow(activeDualBlueprint(state))}, QRIS dinamis ber-RBAC & audit log) dalam paket Custom Web App & Dashboard, termasuk domain Hostinger tahun pertama. Skala multi-cabang dapat naik ke Enterprise Custom.`
     );
   }
   if (packageId === "web-app") {
@@ -299,7 +301,10 @@ export function buildConceptBrief(
     state.tagline.trim() ? `Tagline: ${state.tagline.trim()}` : null,
     `Tipe Website: ${archetype.briefName ?? archetype.name}`,
     state.archetypeId === "dualportal"
-      ? `Kapabilitas Dual-Portal: ${DUAL_PORTAL_CAPABILITIES.map((c) => c.title).join("; ")}`
+      ? `Blueprint Alur Kerja: ${activeDualBlueprint(state).name} (${dualBlueprintFlow(activeDualBlueprint(state))})`
+      : null,
+    state.archetypeId === "dualportal"
+      ? `Modul Hub Internal: ${activeDualBlueprint(state).hubModules.map((m) => m.split(" (")[0]).join("; ")}`
       : null,
     state.customColor ? `Warna Utama Kustom: ${state.customColor.toUpperCase()}` : null,
     state.headingFont ? `Gaya Huruf Judul: ${headingFonts.find((f) => f.id === state.headingFont)!.label}` : null,

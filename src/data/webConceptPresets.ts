@@ -229,9 +229,9 @@ export const archetypes: Archetype[] = [
     id: "dualportal",
     name: "Web Publik + Hub Internal",
     short: "Web Publik + Hub",
-    badge: "Dual-Portal · Artikel & QRIS Dinamis",
+    badge: "Dual-Portal · Adaptif Tupoksi & QRIS Dinamis",
     description:
-      "Website publik profesional yang terhubung langsung dengan dashboard internal untuk kelola artikel/berita, ganti QRIS pembayaran atau donasi sewaktu-waktu, kelola tugas tim, dan laporan transparansi.",
+      "Website publik profesional yang terhubung langsung ke dashboard internal sesuai alur kerja bidang usahamu—mulai dari kelola artikel, stok/jadwal/prospek, hingga ganti QRIS resmi sewaktu-waktu.",
     pages: "Website publik + Hub internal",
     refPrice: "Mulai Rp7.900.000",
     briefName: "Web Publik + Hub Internal (Dual-Portal)",

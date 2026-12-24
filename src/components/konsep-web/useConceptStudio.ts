@@ -18,6 +18,7 @@ import {
   type AppModuleId,
 } from "@/data/webConceptShells";
 import { DEFAULT_STYLE_ID, type StyleId } from "@/data/webConceptStyles";
+import type { DualBlueprintId } from "@/data/webConceptDualPortal";
 import { loadGoogleFont } from "@/lib/googleFonts";
 import { activeFonts } from "@/lib/web-concept/previewTokens";
 import {
@@ -77,6 +78,7 @@ export function initialConceptState(presetId: string = DEFAULT_PRESET_ID): WebCo
     appModules: defaultAppModules(),
     references: [{ url: "", note: "" }],
     conceptNotes: "",
+    dualBlueprint: null,
   };
 }
 
@@ -212,6 +214,8 @@ export function useConceptStudio() {
         heroLayout: preset.hero,
         customColor: null,
         sections: defaultSections({ archetypeId, presetId: preset.id }),
+        // Lapis 1: blueprint Dual-Portal kembali otomatis mengikuti bidang baru.
+        dualBlueprint: null,
       };
     });
     setSectorNotice(Boolean(state.heroTitle.trim() || state.heroSubtitle.trim() || state.ctaLabel.trim() || state.tagline.trim()));
@@ -232,6 +236,10 @@ export function useConceptStudio() {
     });
     setView("website");
   };
+
+  /** Lapis 2: pilih Blueprint alur kerja Dual-Portal secara manual (null = otomatis). */
+  const onDualBlueprintChange = (id: DualBlueprintId | null) =>
+    commit((s) => (s.dualBlueprint === id ? s : { ...s, dualBlueprint: id }));
 
   const onFieldChange = (field: ConceptTextField, value: string) =>
     commit((s) => (s[field] === value ? s : { ...s, [field]: value }), `field:${field}`);
@@ -346,6 +354,7 @@ export function useConceptStudio() {
     panelProps,
     onFieldChange,
     onHeadingFontChange,
+    onDualBlueprintChange,
     reset,
     undo,
     redo,
