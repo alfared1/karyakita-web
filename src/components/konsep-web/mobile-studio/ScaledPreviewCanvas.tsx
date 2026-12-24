@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { Info, LayoutTemplate, Lock, MessageCircle } from "lucide-react";
 import { toDomainSlug, type SectionId } from "@/data/webConceptPresets";
-import { activeAppModules, type AppModuleId } from "@/data/webConceptShells";
+import { activeAppModules, isDualPortal, type AppModuleId } from "@/data/webConceptShells";
 import { activeSectionIds, type WebConceptState } from "@/lib/web-concept/recommendation";
 import { previewLook } from "@/lib/web-concept/previewTokens";
 import { LiveDashboardPreview } from "../LiveDashboardPreview";
 import type { PreviewView } from "../PreviewCanvas";
 import { CompanyProfileShell } from "../shells/CompanyProfileShell";
 import { DashboardAppShell, type AppView } from "../shells/DashboardAppShell";
+import { DualPortalHubShell, DualPortalPublicShell } from "../shells/DualPortalShell";
 import { EnterpriseCatalogShell } from "../shells/EnterpriseCatalogShell";
 import { LandingPageShell } from "../shells/LandingPageShell";
 import { PortalLembagaShell } from "../shells/PortalLembagaShell";
@@ -18,7 +19,7 @@ import { SectionLabels, SelectableSection, type SectionRect } from "./Selectable
 
 export type MobilePreviewMode = "desktop" | "mobile";
 export type CanvasZoom = "fit" | "actual";
-type ShellKind = "landing" | "company" | "portal" | "app" | "enterprise" | "cms";
+type ShellKind = "landing" | "company" | "portal" | "app" | "enterprise" | "cms" | "dualpublic" | "dualhub";
 
 /** Lebar laptop virtual untuk mode Laptop di HP. */
 export const LAPTOP_WIDTH = 1280;
@@ -61,14 +62,17 @@ function resolveKind(state: WebConceptState, view: PreviewView, dashboardAvailab
   const isApp = state.archetypeId === "webapp";
   const effectiveView: PreviewView = !isApp && dashboardAvailable ? view : "website";
   const adminIsApp = state.archetypeId === "enterprise" || state.addons.includes("login");
-  const kind: ShellKind =
-    state.archetypeId === "webapp"
+  const kind: ShellKind = isDualPortal(state.archetypeId)
+    ? effectiveView === "dashboard"
+      ? "dualhub"
+      : "dualpublic"
+    : state.archetypeId === "webapp"
       ? "app"
       : effectiveView === "dashboard"
         ? adminIsApp
           ? "app"
           : "cms"
-        : state.archetypeId;
+        : (state.archetypeId as Exclude<ShellKind, "app" | "cms" | "dualpublic" | "dualhub">);
   return { isApp, kind };
 }
 
@@ -108,7 +112,7 @@ export function ScaledPreviewCanvas({
   const effectiveAppView: AppView = loginAvailable ? appView : "dashboard";
   const blocks = activeSectionIds(state);
   const desktop = mode === "desktop";
-  const selectable = kind !== "app" && kind !== "cms";
+  const selectable = kind !== "app" && kind !== "cms" && kind !== "dualhub";
   const noModules = isApp ? appModuleIds.length === 0 : selectable && blocks.length === 0;
 
   const virtualWidth = desktop ? LAPTOP_WIDTH : PHONE_WIDTH;
@@ -212,6 +216,16 @@ export function ScaledPreviewCanvas({
     (id: SectionId) => {
       const scroller = scrollRef.current;
       const index = rectsRef.current.findIndex((r) => r.id === id);
+      if (scroller && index < 0) {
+        // Penanda gulir di luar modul (mis. artikel & QRIS Dual-Portal).
+        const anchor = contentRef.current?.querySelector<HTMLElement>(`[data-kw-anchor="${id}"]`);
+        const box = boxRef.current;
+        if (anchor && box) {
+          const top = anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+          scroller.scrollTo({ top: Math.max(0, top - 12), behavior: "smooth" });
+        }
+        return;
+      }
       if (!scroller || index < 0) return;
       // Halaman pendek yang tidak perlu digulir tetap menunjukkan seksi tujuan.
       onActiveIndexChange(index);
@@ -269,7 +283,7 @@ export function ScaledPreviewCanvas({
   const showFloatingWa = !editing && kind === "landing" && blocks.includes("floatwa") && !noModules;
   const shellKey = `${kind}-${state.archetypeId}-${state.presetId}`;
   const addressPath =
-    kind === "app" ? (effectiveAppView === "login" ? "/login" : "/app") : kind === "cms" ? "/admin" : path;
+    kind === "app" ? (effectiveAppView === "login" ? "/login" : "/app") : kind === "cms" ? "/admin" : kind === "dualhub" ? "/hub" : path;
 
   return (
     <div className="relative h-full w-full">
@@ -358,6 +372,8 @@ export function ScaledPreviewCanvas({
                     />
                   )}
                   {kind === "cms" && <LiveDashboardPreview state={state} desktop={desktop} onNotify={notify} />}
+                  {kind === "dualpublic" && <DualPortalPublicShell {...shellProps} />}
+                  {kind === "dualhub" && <DualPortalHubShell {...shellProps} />}
                 </div>
               </div>
 

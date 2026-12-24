@@ -23,8 +23,10 @@ import {
   type HeroLayout,
   type SectionId,
 } from "@/data/webConceptPresets";
+import { DUAL_PORTAL_CAPABILITIES } from "@/data/webConceptDualPortal";
 import {
   activeAppModules,
+  archetypeUsesHero,
   availableSectionIds,
   getAppModule,
   moduleLabel,
@@ -148,6 +150,7 @@ const ARCHETYPE_BASE: Record<ArchetypeId, string> = {
   portal: "web-company",
   webapp: "web-app",
   enterprise: "enterprise",
+  dualportal: "web-app",
 };
 
 export function calculateWebRecommendation(state: WebConceptState): WebRecommendation {
@@ -203,6 +206,11 @@ export function calculateWebRecommendation(state: WebConceptState): WebRecommend
   if (state.archetypeId === "portal") {
     notes.push(
       "Acuan portal lembaga Rp5.100.000 – Rp7.900.000: dimulai dari Corporate Website, naik ke Web App bila butuh login atau dashboard."
+    );
+  }
+  if (state.archetypeId === "dualportal") {
+    notes.push(
+      "Dual-Portal: website publik + Hub internal (artikel, QRIS dinamis dengan audit log, hak akses pimpinan/keuangan) dalam paket Custom Web App & Dashboard, termasuk domain Hostinger tahun pertama. Skala multi-cabang dapat naik ke Enterprise Custom."
     );
   }
   if (packageId === "web-app") {
@@ -273,7 +281,8 @@ export function buildConceptBrief(
   const hero = heroLayouts.find((h) => h.id === state.heroLayout)!;
   const sectionList = conceptModuleList(state);
   const isApp = state.archetypeId === "webapp";
-  const usesHero = ["landing", "company", "portal"].includes(state.archetypeId) && activeSectionIds(state).includes("hero");
+  const usesHero = archetypeUsesHero(state.archetypeId) && activeSectionIds(state).includes("hero");
+  const archetype = getArchetype(state.archetypeId);
   const references = filledReferences(state);
   const notes = state.conceptNotes.trim();
   const addons = conceptAddons.filter((a) => state.addons.includes(a.id)).map((a) => a.label);
@@ -288,7 +297,10 @@ export function buildConceptBrief(
     `Gaya Tampilan: ${styleLabel(state)}`,
     `Kota/Wilayah: ${state.city.trim() || "-"}`,
     state.tagline.trim() ? `Tagline: ${state.tagline.trim()}` : null,
-    `Tipe Website: ${getArchetype(state.archetypeId).name}`,
+    `Tipe Website: ${archetype.briefName ?? archetype.name}`,
+    state.archetypeId === "dualportal"
+      ? `Kapabilitas Dual-Portal: ${DUAL_PORTAL_CAPABILITIES.map((c) => c.title).join("; ")}`
+      : null,
     state.customColor ? `Warna Utama Kustom: ${state.customColor.toUpperCase()}` : null,
     state.headingFont ? `Gaya Huruf Judul: ${headingFonts.find((f) => f.id === state.headingFont)!.label}` : null,
     usesHero ? `Gaya Hero: ${hero.label}` : null,

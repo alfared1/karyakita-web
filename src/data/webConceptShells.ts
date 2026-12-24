@@ -56,7 +56,17 @@ export interface ModuleScope {
 
 /** Tipe yang memakai struktur seksi milik bidang usaha. */
 export function usesSectorFlow(archetypeId: ArchetypeId): boolean {
-  return archetypeId === "landing" || archetypeId === "company" || archetypeId === "portal";
+  return archetypeId === "landing" || archetypeId === "company" || archetypeId === "portal" || archetypeId === "dualportal";
+}
+
+/** Tipe yang memakai hero halaman depan (Gaya Hero & teks hero bisa diatur). */
+export function archetypeUsesHero(archetypeId: ArchetypeId): boolean {
+  return usesSectorFlow(archetypeId);
+}
+
+/** Tipe dengan dua sisi pratinjau: Website Publik & Panel Hub Internal. */
+export function isDualPortal(archetypeId: ArchetypeId): boolean {
+  return archetypeId === "dualportal";
 }
 
 /** Modul yang bisa dinyalakan & diurutkan pada tipe dan bidang ini. */
@@ -196,6 +206,9 @@ export function shellModeLabel(
   presetId: string,
   adminView: boolean
 ): string {
+  if (archetypeId === "dualportal") {
+    return adminView ? "Dual-Portal · Panel Hub Internal" : "Dual-Portal · Website Publik (Sinkron dari Hub)";
+  }
   if (adminView) return "Panel Admin Pengelola Konten & Data";
   switch (archetypeId) {
     case "landing":

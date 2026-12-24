@@ -167,7 +167,7 @@ export interface ConceptPreset {
 
 // ── Pustaka 2: Tipe struktur website ─────────────────────────────────────────
 
-export type ArchetypeId = "landing" | "company" | "portal" | "webapp" | "enterprise";
+export type ArchetypeId = "landing" | "company" | "portal" | "webapp" | "enterprise" | "dualportal";
 
 export interface Archetype {
   id: ArchetypeId;
@@ -176,6 +176,12 @@ export interface Archetype {
   description: string;
   pages: string;
   refPrice: string;
+  /** Label kecil di kartu pilihan, mis. "Dual-Portal · Artikel & QRIS Dinamis". */
+  badge?: string;
+  /** Nama di ringkasan WhatsApp (bawaan: name). */
+  briefName?: string;
+  /** Nama di Blueprint PDF (bawaan: name). */
+  pdfName?: string;
 }
 
 export const archetypes: Archetype[] = [
@@ -218,6 +224,18 @@ export const archetypes: Archetype[] = [
     description: "Katalog 50–500+ produk dengan pencarian & filter, multi-admin WA, artikel SEO, dan pelatihan tim.",
     pages: "Skala korporasi",
     refPrice: "Mulai Rp15.000.000 – Rp30.000.000+",
+  },
+  {
+    id: "dualportal",
+    name: "Web Publik + Hub Internal",
+    short: "Web Publik + Hub",
+    badge: "Dual-Portal · Artikel & QRIS Dinamis",
+    description:
+      "Website publik profesional yang terhubung langsung dengan dashboard internal untuk kelola artikel/berita, ganti QRIS pembayaran atau donasi sewaktu-waktu, kelola tugas tim, dan laporan transparansi.",
+    pages: "Website publik + Hub internal",
+    refPrice: "Mulai Rp7.900.000",
+    briefName: "Web Publik + Hub Internal (Dual-Portal)",
+    pdfName: "Web Publik + Hub Internal (Dual-Portal Terintegrasi)",
   },
 ];
 

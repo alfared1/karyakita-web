@@ -11,7 +11,7 @@ import {
   heroLayouts,
   type SectionId,
 } from "@/data/webConceptPresets";
-import { moduleLabel } from "@/data/webConceptShells";
+import { archetypeUsesHero, moduleLabel } from "@/data/webConceptShells";
 import { activeTokens } from "@/lib/web-concept/previewTokens";
 import { previewContext } from "../shells/previewKit";
 import { ConceptNotesField, ReferencesField } from "../ConceptExtras";
@@ -68,22 +68,6 @@ const GROUP = "text-[10px] font-bold uppercase tracking-[0.08em] text-[#52645E] 
 const INPUT =
   "w-full min-h-[44px] rounded-xl bg-white border border-[#E2EAE6] px-3.5 text-[16px] text-[#1D1D1F] placeholder:text-slate-400 focus:outline-none focus:border-[#0F4C3A]/40 focus:ring-2 focus:ring-[#0F4C3A]/15";
 
-function Chip({ active, onClick, children, ariaLabel }: { active: boolean; onClick: () => void; children: React.ReactNode; ariaLabel?: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      aria-label={ariaLabel}
-      onClick={onClick}
-      className={`shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-semibold border transition-all apple-press cursor-pointer whitespace-nowrap ${
-        active ? "bg-[#0F4C3A] text-white border-[#0F4C3A]" : "bg-white text-[#1D1D1F] border-[#E2EAE6]"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
 // ── Lapisan 1: Bidang Usaha (+ tipe website) ────────────────────────────────
 
 export function SectorPanel({ studio }: { studio: ConceptStudio }) {
@@ -106,12 +90,27 @@ export function SectorPanel({ studio }: { studio: ConceptStudio }) {
       )}
       <div>
         <p className={GROUP}>Tipe Website</p>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
-          {archetypes.map((a) => (
-            <Chip key={a.id} active={a.id === state.archetypeId} onClick={() => panelProps.onArchetypeChange(a.id)}>
-              {a.name}
-            </Chip>
-          ))}
+        <div data-kw-archetype-grid className="grid grid-cols-2 gap-2.5">
+          {archetypes.map((a) => {
+            const active = a.id === state.archetypeId;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={active}
+                data-kw-archetype={a.id}
+                onClick={() => panelProps.onArchetypeChange(a.id)}
+                className={`min-h-[44px] min-w-0 text-left rounded-2xl border px-3 py-2 transition-all apple-press cursor-pointer ${
+                  active ? "bg-[#0F4C3A] text-white border-[#0F4C3A]" : "bg-white text-[#1D1D1F] border-[#E2EAE6]"
+                }`}
+              >
+                <span className="block text-[12px] font-semibold leading-snug">{a.short}</span>
+                {a.badge && (
+                  <span className={`block text-[10px] leading-snug mt-0.5 ${active ? "text-white/80" : "text-[#0F4C3A]"}`}>{a.badge}</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -293,11 +292,9 @@ export function InfoPanel({ studio }: { studio: ConceptStudio }) {
 
 // ── Alat kontekstual untuk seksi terpilih ───────────────────────────────────
 
-const HERO_ARCHETYPES = ["landing", "company", "portal"];
-
 export function LayoutPanel({ studio, selected }: { studio: ConceptStudio; selected: SectionId | null }) {
   const { state, panelProps } = studio;
-  const heroAvailable = HERO_ARCHETYPES.includes(state.archetypeId);
+  const heroAvailable = archetypeUsesHero(state.archetypeId);
   return (
     <div className="space-y-4">
       {heroAvailable && (
@@ -342,7 +339,7 @@ export function LayoutPanel({ studio, selected }: { studio: ConceptStudio; selec
               >
                 <span className="min-w-0">
                   <span className="block text-[12.5px] font-semibold text-[#1D1D1F]">{a.name}</span>
-                  <span className="block text-[10.5px] text-[#52645E] truncate">{a.pages}</span>
+                  <span className="block text-[10.5px] text-[#52645E] truncate">{a.badge ?? a.pages}</span>
                 </span>
                 {active && <Check className="w-4 h-4 text-[#0F4C3A] shrink-0" />}
               </button>
@@ -397,7 +394,7 @@ export function TextPanel({ studio }: { studio: ConceptStudio }) {
   const { state, onFieldChange } = studio;
   const preset = getPreset(state.presetId);
   const ctx = previewContext(state);
-  const heroAvailable = HERO_ARCHETYPES.includes(state.archetypeId);
+  const heroAvailable = archetypeUsesHero(state.archetypeId);
   const fields = [
     ...(heroAvailable
       ? ([

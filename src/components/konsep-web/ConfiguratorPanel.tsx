@@ -23,6 +23,7 @@ import {
   type SectionId,
 } from "@/data/webConceptPresets";
 import {
+  archetypeUsesHero,
   availableSectionIds,
   getAppModule,
   moduleLabel,
@@ -285,6 +286,11 @@ function StepAppearance({
                 <span className="flex items-start justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block text-[13px] font-semibold text-[#1D1D1F]">{a.name}</span>
+                    {a.badge && (
+                      <span data-kw-archetype-badge className="mt-1 inline-flex px-2 py-0.5 rounded-full bg-[#0F4C3A]/[0.08] text-[#0F4C3A] text-[10px] font-semibold">
+                        {a.badge}
+                      </span>
+                    )}
                     <span className="block text-[11px] text-[#5F6662] leading-relaxed mt-0.5">{a.description}</span>
                   </span>
                   <span
@@ -309,7 +315,7 @@ function StepAppearance({
 
       <CustomColorField state={state} onChange={onCustomColorChange} />
 
-      {["landing", "company", "portal"].includes(state.archetypeId) ? (
+      {archetypeUsesHero(state.archetypeId) ? (
       <div className="space-y-2">
         <GroupTitle>Gaya Hero</GroupTitle>
         <div role="radiogroup" aria-label="Gaya hero" className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#0F4C3A]/[0.06]">

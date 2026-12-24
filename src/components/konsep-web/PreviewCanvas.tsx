@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Info, Layers, LayoutTemplate, Lock, MessageCircle, Monitor, RotateCcw, Smartphone } from "lucide-react";
 import { toDomainSlug } from "@/data/webConceptPresets";
-import { activeAppModules, shellModeLabel, type AppModuleId } from "@/data/webConceptShells";
+import { activeAppModules, isDualPortal, shellModeLabel, type AppModuleId } from "@/data/webConceptShells";
 import { activeSectionIds, type WebConceptState } from "@/lib/web-concept/recommendation";
 import { previewLook } from "@/lib/web-concept/previewTokens";
 import { SegmentedControl } from "@/components/sections/harga/shared";
 import { LiveDashboardPreview } from "./LiveDashboardPreview";
 import { CompanyProfileShell } from "./shells/CompanyProfileShell";
 import { DashboardAppShell, type AppView } from "./shells/DashboardAppShell";
+import { DualPortalHubShell, DualPortalPublicShell } from "./shells/DualPortalShell";
 import { EnterpriseCatalogShell } from "./shells/EnterpriseCatalogShell";
 import { LandingPageShell } from "./shells/LandingPageShell";
 import { PortalLembagaShell } from "./shells/PortalLembagaShell";
@@ -17,7 +18,7 @@ import { formatWa, previewContext, type ShellProps } from "./shells/previewKit";
 
 export type PreviewDevice = "desktop" | "mobile";
 export type PreviewView = "website" | "dashboard";
-type ShellKind = "landing" | "company" | "portal" | "app" | "enterprise" | "cms";
+type ShellKind = "landing" | "company" | "portal" | "app" | "enterprise" | "cms" | "dualpublic" | "dualhub";
 
 const DESKTOP_VIRTUAL_WIDTH = 1024;
 const MOBILE_VIRTUAL_WIDTH = 375;
@@ -45,6 +46,7 @@ function initialPath(kind: ShellKind, appView: AppView, firstMenu: AppModuleId |
   if (kind === "app") return appView === "login" ? "/login" : firstMenu ? `/app/${firstMenu}` : "/app";
   if (kind === "enterprise") return "/katalog";
   if (kind === "cms") return "/admin";
+  if (kind === "dualhub") return "/hub";
   return "/";
 }
 
@@ -72,14 +74,18 @@ export function PreviewCanvas({
   const isApp = state.archetypeId === "webapp";
   const effectiveView: PreviewView = !isApp && dashboardAvailable ? view : "website";
   const adminIsApp = state.archetypeId === "enterprise" || state.addons.includes("login");
-  const kind: ShellKind =
-    state.archetypeId === "webapp"
+  const dual = isDualPortal(state.archetypeId);
+  const kind: ShellKind = dual
+    ? effectiveView === "dashboard"
+      ? "dualhub"
+      : "dualpublic"
+    : state.archetypeId === "webapp"
       ? "app"
       : effectiveView === "dashboard"
         ? adminIsApp
           ? "app"
           : "cms"
-        : state.archetypeId;
+        : (state.archetypeId as Exclude<ShellKind, "app" | "cms" | "dualpublic" | "dualhub">);
   const appModuleIds = isApp ? activeAppModules(state.appModules) : ADMIN_APP_MODULES;
   const firstMenu = appModuleIds.find((id) => id !== "login");
   const blocks = activeSectionIds(state);
@@ -130,7 +136,9 @@ export function PreviewCanvas({
 
   const scrollTo = useCallback(
     (id: string) => {
-      const target = contentRef.current?.querySelector<HTMLElement>(`[data-kw-section="${id}"]`);
+      const target =
+        contentRef.current?.querySelector<HTMLElement>(`[data-kw-section="${id}"]`) ??
+        contentRef.current?.querySelector<HTMLElement>(`[data-kw-anchor="${id}"]`);
       const viewport = viewportRef.current;
       if (!target || !viewport) return;
       viewport.scrollTo({ top: target.offsetTop * scale, behavior: "smooth" });
@@ -154,7 +162,7 @@ export function PreviewCanvas({
   const domain = `https://${toDomainSlug(previewContext(state).nama)}.id`;
   const modeLabel = shellModeLabel(state.archetypeId, blocks, state.presetId, !isApp && effectiveView === "dashboard");
   // Empty state: semua modul tipe ini dimatikan (tidak berlaku untuk panel admin).
-  const noModules = isApp ? appModuleIds.length === 0 : kind !== "cms" && kind !== "app" && blocks.length === 0;
+  const noModules = isApp ? appModuleIds.length === 0 : kind !== "cms" && kind !== "app" && kind !== "dualhub" && blocks.length === 0;
   // Menu dashboard yang dimatikan tidak lagi tampil di bilah alamat.
   const appPathMenu = path.startsWith("/app/") ? (path.slice(5) as AppModuleId) : null;
   const displayPath =
@@ -205,10 +213,17 @@ export function PreviewCanvas({
                   size="sm"
                   value={effectiveView}
                   onChange={onViewChange}
-                  options={[
-                    { value: "website", label: "Tampilan Website" },
-                    { value: "dashboard", label: "Dashboard Admin" },
-                  ]}
+                  options={
+                    dual
+                      ? [
+                          { value: "website", label: "Tampilan Website Publik" },
+                          { value: "dashboard", label: "Tampilan Panel Hub Internal" },
+                        ]
+                      : [
+                          { value: "website", label: "Tampilan Website" },
+                          { value: "dashboard", label: "Dashboard Admin" },
+                        ]
+                  }
                 />
               )}
         </div>
@@ -298,6 +313,8 @@ export function PreviewCanvas({
                       />
                     )}
                     {kind === "cms" && <LiveDashboardPreview state={state} desktop={isDesktop} onNotify={notify} />}
+                    {kind === "dualpublic" && <DualPortalPublicShell {...shellProps} />}
+                    {kind === "dualhub" && <DualPortalHubShell {...shellProps} />}
                   </div>
                 </div>
               </div>

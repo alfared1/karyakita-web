@@ -122,6 +122,7 @@ export function useConceptStudio() {
   const dashboardAvailable =
     state.archetypeId === "webapp" ||
     state.archetypeId === "enterprise" ||
+    state.archetypeId === "dualportal" ||
     state.addons.includes("cms") ||
     state.addons.includes("login");
 
@@ -201,14 +202,18 @@ export function useConceptStudio() {
   const onPresetChange = (id: string) => {
     if (id === state.presetId) return;
     const preset = getPreset(id);
-    commit((s) => ({
-      ...s,
-      presetId: preset.id,
-      archetypeId: preset.archetype,
-      heroLayout: preset.hero,
-      customColor: null,
-      sections: defaultSections({ archetypeId: preset.archetype, presetId: preset.id }),
-    }));
+    commit((s) => {
+      // Dual-Portal berlaku lintas bidang usaha, jadi tetap terpilih saat bidang berganti.
+      const archetypeId = s.archetypeId === "dualportal" ? s.archetypeId : preset.archetype;
+      return {
+        ...s,
+        presetId: preset.id,
+        archetypeId,
+        heroLayout: preset.hero,
+        customColor: null,
+        sections: defaultSections({ archetypeId, presetId: preset.id }),
+      };
+    });
     setSectorNotice(Boolean(state.heroTitle.trim() || state.heroSubtitle.trim() || state.ctaLabel.trim() || state.tagline.trim()));
     setView("website");
   };

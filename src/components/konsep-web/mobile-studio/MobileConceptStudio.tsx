@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, EyeOff, Hand, PenLine, Sparkles, X } from "lucide-react";
 import type { SectionId } from "@/data/webConceptPresets";
-import { moduleLabel } from "@/data/webConceptShells";
+import { isDualPortal, moduleLabel } from "@/data/webConceptShells";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ConceptActions } from "../ConceptActions";
 import type { ConceptStudio } from "../useConceptStudio";
@@ -100,6 +100,13 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
   const selected = selectedRaw && sectionIds.includes(selectedRaw) ? selectedRaw : null;
   const tool = sheet?.kind === "tool" ? sheet.tool : null;
   const isApp = state.archetypeId === "webapp";
+  const dual = isDualPortal(state.archetypeId);
+  // Saat Dual-Portal dipilih di HP, pratinjau beralih ke tampilan ponsel (1 kolom) agar kartu tidak menyempit.
+  const [prevDual, setPrevDual] = useState(dual);
+  if (prevDual !== dual) {
+    setPrevDual(dual);
+    if (dual) setMode("mobile");
+  }
 
   // Kunci gulir halaman di belakang editor layar penuh.
   useEffect(() => {
@@ -207,7 +214,7 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
   const topControls = (
     <>
       <div className="pointer-events-auto">
-        {!isApp && dashboardAvailable && (
+        {!isApp && !dual && dashboardAvailable && (
           <div role="radiogroup" aria-label="Jenis tampilan" className="flex p-0.5 rounded-full bg-white/95 border border-[#E2EAE6] shadow-sm">
             {(
               [
@@ -317,6 +324,41 @@ export function MobileConceptStudio({ studio }: { studio: ConceptStudio }) {
             setSheet({ kind: "share" });
           }}
         />
+      )}
+
+      {/* Dual-Portal: pindah sisi Website Publik ↔ Panel Hub, lebar penuh agar mudah diketuk ibu jari */}
+      {!play && dual && (
+        <div className="shrink-0 px-3 pt-2 pb-1 bg-[#EEF2F0]">
+          <div
+            role="radiogroup"
+            aria-label="Sisi Dual-Portal"
+            data-kw-dual-switch
+            className="grid grid-cols-2 w-full min-h-[44px] rounded-2xl p-1 bg-white border border-[#E2EAE6] shadow-sm"
+          >
+            {(
+              [
+                { id: "website", label: "Web Publik" },
+                { id: "dashboard", label: "Panel Hub" },
+              ] as const
+            ).map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={view === o.id}
+                onClick={() => {
+                  setView(o.id);
+                  setSelected(null);
+                }}
+                className={`min-h-[36px] rounded-xl text-[13px] font-semibold transition-colors cursor-pointer ${
+                  view === o.id ? "bg-[#0F4C3A] text-white" : "text-[#52645E]"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Zona 2 — kanvas utama */}

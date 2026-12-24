@@ -11,6 +11,7 @@ import { loadGoogleFont } from "@/lib/googleFonts";
 import { activeFonts, previewLook } from "@/lib/web-concept/previewTokens";
 import { CompanyProfileShell } from "./shells/CompanyProfileShell";
 import { DashboardAppShell } from "./shells/DashboardAppShell";
+import { DualPortalPublicShell } from "./shells/DualPortalShell";
 import { EnterpriseCatalogShell } from "./shells/EnterpriseCatalogShell";
 import { LandingPageShell } from "./shells/LandingPageShell";
 import { PortalLembagaShell } from "./shells/PortalLembagaShell";
@@ -59,6 +60,7 @@ function CaptureStage({
         {state.archetypeId === "company" && <CompanyProfileShell {...shellProps} />}
         {state.archetypeId === "portal" && <PortalLembagaShell {...shellProps} />}
         {state.archetypeId === "enterprise" && <EnterpriseCatalogShell {...shellProps} />}
+        {state.archetypeId === "dualportal" && <DualPortalPublicShell {...shellProps} />}
         {state.archetypeId === "webapp" && (
           <DashboardAppShell
             {...shellProps}
