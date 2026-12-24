@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSitePathname } from "@/lib/useSitePathname";
 import {
   ArrowUp,
   Brain,
@@ -803,7 +803,7 @@ const iconButton =
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function KaryaKitaConcierge() {
-  const pathname = usePathname();
+  const pathname = useSitePathname();
   const currentPath = sanitizeConciergePath(pathname ?? "/");
   const welcome = getConciergeWelcome(currentPath);
   const kind: ConciergePageKind = welcome.kind;

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSitePathname } from "@/lib/useSitePathname";
 import { Home, Tag, FolderKanban, MessageSquare, Menu, X, ChevronDown, MessageCircle } from "lucide-react";
 import { isStandaloneRoute } from "@/components/layout/Navbar";
 import { BrandLogo } from "@/components/layout/BrandLogo";
@@ -146,7 +146,7 @@ function MobileDrawer({ pathname }: { pathname: string }) {
 }
 
 export function MobileNav() {
-  const pathname = usePathname();
+  const pathname = useSitePathname();
   const sheetOpen = useSyncExternalStore(navDrawerStore.subscribe, navDrawerStore.get, () => false);
 
   // Tutup drawer saat berpindah halaman.

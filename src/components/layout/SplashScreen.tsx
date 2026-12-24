@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePathname } from "@/lib/useSitePathname";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 
 /** Kunci sessionStorage: splash pembuka hanya tampil sekali per sesi tab. */
@@ -69,7 +69,7 @@ export function SplashScreen() {
 
 /** Splash ringan saat berpindah halaman (dibungkus <Suspense> di layout). */
 export function RouteSplash() {
-  const pathname = usePathname();
+  const pathname = useSitePathname();
   const [phase, setPhase] = useState<RoutePhase>("idle");
   const [runId, setRunId] = useState(0);
   const [pendingNav, setPendingNav] = useState(false);

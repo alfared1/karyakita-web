@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useSitePathname } from "@/lib/useSitePathname";
 import { KeyRound, Loader2, MessageCircle } from "lucide-react";
 import { AcademyModal, inputClass } from "@/components/academy/AcademyModal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -140,7 +141,7 @@ export function AccessGate({
 }) {
   const params = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useSitePathname();
   const fromQuery = params.get("akses") === "login";
 
   const clearQuery = () => {

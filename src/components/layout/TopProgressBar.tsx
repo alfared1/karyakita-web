@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePathname } from "@/lib/useSitePathname";
 
 export function TopProgressBar() {
-  const pathname = usePathname();
+  const pathname = useSitePathname();
   const [widthPct, setWidthPct] = useState(0);
   const [visible, setVisible] = useState(false);
 

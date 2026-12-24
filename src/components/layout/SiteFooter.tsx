@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSitePathname } from "@/lib/useSitePathname";
 import {
   ArrowUpRight,
   Clock,
@@ -33,7 +33,7 @@ const SECONDARY_LINKS = [
 ];
 
 export function SiteFooter() {
-  const pathname = usePathname();
+  const pathname = useSitePathname();
 
   if (isStandaloneRoute(pathname)) {
     return null;

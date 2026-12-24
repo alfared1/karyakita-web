@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSitePathname } from "@/lib/useSitePathname";
 import { ChevronDown, MessageCircle, ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import {
@@ -110,7 +110,7 @@ function MegaPanel({ entry, onNavigate }: { entry: MenuEntry; onNavigate: () => 
 }
 
 export function Navbar() {
-  const pathname = usePathname() ?? "";
+  const pathname = useSitePathname() ?? "";
   const [openId, setOpenId] = useState<string | null>(null);
   const [shownId, setShownId] = useState<string | null>(null);
   const [prevPath, setPrevPath] = useState(pathname);
