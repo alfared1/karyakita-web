@@ -10,9 +10,14 @@ const MAGNET_RADIUS_SQ = MAGNET_RADIUS * MAGNET_RADIUS;
 const PULL = 0.7 * 0.032;
 const SPRING = 0.09;
 const FRICTION = 0.8;
-const BASE_RADIUS = 0.9;
+const BASE_RADIUS = 1.05;
 const MAX_RADIUS = 2.1;
-const IDLE_FILL = "rgba(148, 163, 184, 0.22)";
+// Titik diam: Slate #64748B 32% agar tekstur grid terbaca di atas latar zamrud terang.
+const IDLE_RGB = [100, 116, 139] as const;
+const IDLE_ALPHA = 0.32;
+const ACTIVE_RGB = [15, 76, 58] as const;
+const ACTIVE_ALPHA = 0.82;
+const IDLE_FILL = `rgba(${IDLE_RGB[0]}, ${IDLE_RGB[1]}, ${IDLE_RGB[2]}, ${IDLE_ALPHA})`;
 const REST_EPSILON = 0.01;
 const TAU = Math.PI * 2;
 // Margin area yang digambar ulang di sekitar titik bergerak; titik terbesar beradius 2.1px.
@@ -26,10 +31,10 @@ const LEVEL_FILLS: string[] = [];
 const LEVEL_RADII: number[] = [];
 for (let k = 0; k <= LEVELS; k++) {
   const t = k / LEVELS;
-  const r = Math.round(148 + (15 - 148) * t);
-  const g = Math.round(163 + (76 - 163) * t);
-  const b = Math.round(184 + (58 - 184) * t);
-  LEVEL_FILLS.push(`rgba(${r}, ${g}, ${b}, ${(0.22 + 0.6 * t).toFixed(3)})`);
+  const r = Math.round(IDLE_RGB[0] + (ACTIVE_RGB[0] - IDLE_RGB[0]) * t);
+  const g = Math.round(IDLE_RGB[1] + (ACTIVE_RGB[1] - IDLE_RGB[1]) * t);
+  const b = Math.round(IDLE_RGB[2] + (ACTIVE_RGB[2] - IDLE_RGB[2]) * t);
+  LEVEL_FILLS.push(`rgba(${r}, ${g}, ${b}, ${(IDLE_ALPHA + (ACTIVE_ALPHA - IDLE_ALPHA) * t).toFixed(3)})`);
   LEVEL_RADII.push(BASE_RADIUS + (MAX_RADIUS - BASE_RADIUS) * t);
 }
 
@@ -491,7 +496,7 @@ export function MagneticDotGrid() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden [-webkit-mask-image:radial-gradient(ellipse_85%_75%_at_50%_40%,black_45%,transparent_100%)] [mask-image:radial-gradient(ellipse_85%_75%_at_50%_40%,black_45%,transparent_100%)]"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden [-webkit-mask-image:radial-gradient(ellipse_85%_75%_at_50%_40%,black_62%,transparent_100%)] [mask-image:radial-gradient(ellipse_85%_75%_at_50%_40%,black_62%,transparent_100%)]"
     >
       <canvas ref={canvasRef} data-magnetic-grid="" className="block h-full w-full" />
     </div>
