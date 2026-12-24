@@ -86,7 +86,7 @@ export const serviceCategories: ServiceCategory[] = [
     hasWarranty: false,
     accent: "#0F4C3A",
     builderNote:
-      "Promo Workshop Publik Batch 1 Rp25rb tidak digabung dengan diskon bundling.",
+      "Promo Early Bird Workshop Publik Rp45rb tidak digabung dengan diskon bundling.",
   },
 ];
 
@@ -101,8 +101,8 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "Design",
     name: "Starter Brand Asset",
     akad: AKAD_IJARAH,
-    price: "Rp500.000",
-    priceIdr: 500_000,
+    price: "Rp750.000",
+    priceIdr: 750_000,
     period: "/ proyek",
     sla: "SLA 4–6 Hari Kerja · 2x Revisi Minor",
     description:
@@ -123,8 +123,8 @@ export const allPricingPackages: PricingPackage[] = [
     name: "Corporate Brand Guidelines",
     badge: "PALING DIMINATI",
     akad: AKAD_IJARAH,
-    price: "Rp1.250.000",
-    priceIdr: 1_250_000,
+    price: "Rp1.650.000",
+    priceIdr: 1_650_000,
     period: "/ proyek",
     sla: "SLA 7–12 Hari Kerja · 3x Revisi",
     description:
@@ -144,8 +144,8 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "Design",
     name: "UI/UX Prototype Studio",
     akad: AKAD_IJARAH,
-    price: "Rp1.500.000",
-    priceIdr: 1_500_000,
+    price: "Rp2.200.000",
+    priceIdr: 2_200_000,
     period: "/ proyek",
     sla: "SLA 10–14 Hari Kerja · 3x Revisi",
     description:
@@ -168,9 +168,10 @@ export const allPricingPackages: PricingPackage[] = [
     name: "High-Converting Landing Page",
     badge: "REKOMENDASI SCALE-UP",
     akad: AKAD_IJARAH_DP,
-    price: "Rp2.000.000",
-    priceIdr: 2_000_000,
+    price: "Rp2.700.000",
+    priceIdr: 2_700_000,
     period: "/ proyek",
+    note: "Belum termasuk domain baru · opsional +Rp750.000 untuk domain Hostinger tahun pertama",
     sla: "SLA 7–10 Hari Kerja · Garansi Teknis 1 Tahun",
     description:
       "Landing page modern berbasis Next.js & Tailwind CSS, super cepat di ponsel dan teroptimasi konversi.",
@@ -190,9 +191,10 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "WebTech",
     name: "Modern Corporate Website",
     akad: AKAD_IJARAH_DP,
-    price: "Rp4.000.000",
-    priceIdr: 4_000_000,
+    price: "Rp5.100.000",
+    priceIdr: 5_100_000,
     period: "/ proyek",
+    note: "Sudah termasuk domain Hostinger tahun pertama",
     sla: "SLA 14–21 Hari Kerja · Garansi Teknis 1 Tahun",
     description:
       "Website multi-halaman lengkap untuk membangun otoritas bisnis di mata klien korporat dan mitra.",
@@ -200,7 +202,7 @@ export const allPricingPackages: PricingPackage[] = [
       "5–7 Halaman Resmi (Home, About, Layanan, Portofolio, Kontak)",
       "Panel CMS Pengelolaan Konten Mandiri + Pendampingan",
       "Setup Email Domain Bisnis Resmi",
-      "Gratis Domain Resmi Tahun Pertama (.id / .com) + Garansi CMS & Bug 1 Tahun",
+      "Domain Hostinger Tahun Pertama (.id / .com) + Garansi CMS & Bug 1 Tahun",
     ],
     hasWarranty: true,
     bundleEligible: true,
@@ -212,10 +214,11 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "WebTech",
     name: "Custom Web App & Dashboard",
     akad: AKAD_IJARAH_DP,
-    price: "Rp6.000.000",
-    priceIdr: 6_000_000,
+    price: "Rp7.900.000",
+    priceIdr: 7_900_000,
     startingFrom: true,
     period: "/ sistem",
+    note: "Sudah termasuk domain Hostinger tahun pertama & Cloud DB Neon",
     sla: "SLA 21–30 Hari Kerja · Garansi Teknis 1 Tahun",
     description:
       "Sistem informasi berbasis web kustom: dashboard operasional, otomasi data, dan portal internal.",
@@ -236,10 +239,10 @@ export const allPricingPackages: PricingPackage[] = [
     name: "Fast-Track Dashboard Growth",
     badge: "FAST-TRACK 14–16 HARI",
     akad: AKAD_IJARAH_DP,
-    price: "Rp7.500.000",
-    priceIdr: 7_500_000,
+    price: "Rp9.200.000",
+    priceIdr: 9_200_000,
     period: "/ sistem",
-    note: "Opsi garansi 30 hari Rp5.500.000",
+    note: "Sudah termasuk domain Hostinger tahun pertama",
     sla: "SLA 14–16 Hari Kerja · Garansi Teknis 1 Tahun",
     description:
       "Dashboard operasional siap pakai dengan jalur pengerjaan cepat untuk tim yang perlu segera bergerak.",
@@ -260,10 +263,10 @@ export const allPricingPackages: PricingPackage[] = [
     name: "Fast-Track Dashboard Scale-Up",
     badge: "PRIORITAS BISNIS",
     akad: AKAD_IJARAH_DP,
-    price: "Rp9.500.000",
-    priceIdr: 9_500_000,
+    price: "Rp11.800.000",
+    priceIdr: 11_800_000,
     period: "/ sistem",
-    note: "Opsi garansi 30 hari Rp7.000.000",
+    note: "Sudah termasuk domain Hostinger tahun pertama",
     sla: "SLA 17–20 Hari Kerja · Garansi Teknis 1 Tahun",
     description:
       "Sistem dashboard terintegrasi untuk operasional penuh dengan alur persetujuan dan analitik real-time.",
@@ -285,8 +288,8 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "Assist & Data",
     name: "Data Cleaning & Statistical Analysis",
     akad: AKAD_IJARAH,
-    price: "Rp500.000",
-    priceIdr: 500_000,
+    price: "Rp750.000",
+    priceIdr: 750_000,
     startingFrom: true,
     period: "/ modul",
     sla: "SLA 2–4 Hari Kerja · 2x Revisi · Garansi Data 1 Tahun",
@@ -308,8 +311,8 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "Assist & Data",
     name: "Executive Pitch Deck & SOP",
     akad: AKAD_IJARAH,
-    price: "Rp850.000",
-    priceIdr: 850_000,
+    price: "Rp1.300.000",
+    priceIdr: 1_300_000,
     period: "/ dokumen",
     sla: "SLA 4–7 Hari Kerja · 2x Revisi · Garansi Teknis 1 Tahun",
     description:
@@ -329,8 +332,8 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "Assist & Data",
     name: "Feasibility Study & Market Research",
     akad: AKAD_IJARAH,
-    price: "Rp1.500.000",
-    priceIdr: 1_500_000,
+    price: "Rp2.200.000",
+    priceIdr: 2_200_000,
     period: "/ laporan",
     sla: "SLA 7–12 Hari Kerja · Garansi Model Keuangan 1 Tahun",
     description:
@@ -353,8 +356,8 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "Media & Affiliate",
     name: "Single Performance Video",
     akad: AKAD_IJARAH,
-    price: "Rp150.000",
-    priceIdr: 150_000,
+    price: "Rp300.000",
+    priceIdr: 300_000,
     period: "/ video",
     sla: "SLA 2–3 Hari Kerja · 2x Revisi Minor",
     description:
@@ -375,8 +378,8 @@ export const allPricingPackages: PricingPackage[] = [
     name: "Monthly Growth (10 Video)",
     badge: "PALING EFISIEN",
     akad: AKAD_IJARAH,
-    price: "Rp1.250.000",
-    priceIdr: 1_250_000,
+    price: "Rp2.200.000",
+    priceIdr: 2_200_000,
     period: "/ bulan",
     sla: "Distribusi Mingguan · Retainer Bulanan",
     description:
@@ -418,13 +421,13 @@ export const allPricingPackages: PricingPackage[] = [
     unitId: "academy",
     unitName: "AI Academy",
     name: "Workshop Publik AI One-to-Many",
-    badge: "DISKON BATCH 1",
+    badge: "EARLY BIRD 30 KURSI",
     akad: "Akad Ijarah (Upah Edukasi)",
-    originalPrice: "Rp75.000",
-    price: "Rp25.000",
-    priceIdr: 25_000,
+    originalPrice: "Rp55.000",
+    price: "Rp45.000",
+    priceIdr: 45_000,
     period: "/ peserta (lunas di muka)",
-    sla: "Batch 1 · Terbatas 30 Kursi",
+    sla: "Early Bird 30 Kursi Pertama · Normal Rp55.000",
     description:
       "Sesi live praktik interaktif menguasai prompt engineering praktis untuk efisiensi kerja harian.",
     deliverables: [
@@ -443,8 +446,8 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "AI Academy",
     name: "Executive AI Advisory (1-on-1)",
     akad: AKAD_IJARAH,
-    price: "Rp750.000",
-    priceIdr: 750_000,
+    price: "Rp1.300.000",
+    priceIdr: 1_300_000,
     period: "/ orang (sesi privat)",
     sla: "Sesi Eksklusif Terbatas",
     description:
@@ -465,8 +468,8 @@ export const allPricingPackages: PricingPackage[] = [
     unitName: "AI Academy",
     name: "In-House Corporate AI Training",
     akad: AKAD_IJARAH,
-    price: "Rp1.500.000",
-    priceIdr: 1_500_000,
+    price: "Rp3.000.000",
+    priceIdr: 3_000_000,
     period: "/ sesi (hingga 15 peserta)",
     sla: "Jadwal Fleksibel (Online / On-Site Bogor-Jabodetabek)",
     description:
@@ -720,8 +723,8 @@ export function bundlePresetLabel(preset: BundlePreset): string {
 
 /**
  * Katalog harga fixed-fee (paket satuan + 28 kartu bundling) untuk validasi
- * harga di server pembayaran dan formulir /order. Workshop Publik memakai
- * katalog batch Mayar tersendiri; skema bagi hasil tidak punya harga tetap.
+ * harga di server pembayaran dan formulir /order. Workshop Publik didaftarkan
+ * lewat alurnya sendiri; skema bagi hasil tidak punya harga tetap.
  */
 export function getFixedPriceCatalog(): Record<string, { price: number; label: string }> {
   const catalog: Record<string, { price: number; label: string }> = {};
@@ -742,7 +745,7 @@ export function getFixedPriceCatalog(): Record<string, { price: number; label: s
 // ─────────────────────────────────────────────────────────────────────────────
 // Sewa Terkelola (Akad Ijarah) — skema alternatif khusus KaryaKita WebTech.
 // Sengaja TIDAK masuk allPricingPackages: tidak ikut hitungan "17 paket satuan",
-// Bundle Builder, matriks bundling, maupun katalog harga pembayaran Mayar.
+// Bundle Builder, matriks bundling, maupun katalog harga pembayaran.
 // Pemesanan lewat konsultasi WhatsApp resmi.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -762,15 +765,22 @@ export interface ManagedRentalPackage {
   features: string[];
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Enterprise & PT Custom Proposal: rentang indikatif, final lewat proposal.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const ENTERPRISE_PRICE_RANGE = "Rp15.000.000 – Rp30.000.000+";
+export const ENTERPRISE_PRICE_SHORT = "Rp15 Jt";
+
 export const RENTAL_YEARLY_BADGE = "Hemat 2 Bulan";
 
 export const managedRentalPackages: ManagedRentalPackage[] = [
   {
     id: "sewa-landing",
     name: "Landing Page Terkelola",
-    setupIdr: 400_000,
-    monthlyIdr: 199_000,
-    yearlyIdr: 1_990_000,
+    setupIdr: 700_000,
+    monthlyIdr: 299_000,
+    yearlyIdr: 2_990_000,
     sla: "5–7 Hari Kerja",
     features: [
       "1 halaman konversi (CRO) berbasis template modular KaryaKita",
@@ -784,13 +794,13 @@ export const managedRentalPackages: ManagedRentalPackage[] = [
     id: "sewa-corporate",
     name: "Corporate Website Terkelola",
     badge: "PALING DIMINATI",
-    setupIdr: 750_000,
-    monthlyIdr: 349_000,
-    yearlyIdr: 3_490_000,
+    setupIdr: 1_100_000,
+    monthlyIdr: 549_000,
+    yearlyIdr: 5_490_000,
     sla: "7–10 Hari Kerja",
     features: [
       "5–7 halaman profil usaha & katalog + halaman admin (CMS)",
-      "Domain .id / .com, hosting & SSL termasuk dalam sewa",
+      "Domain Hostinger .id / .com, hosting & SSL termasuk dalam sewa",
       "Maintenance, backup & perbaikan bug selama masa sewa aktif",
       "Kuota 2x update konten ringan per bulan",
       "Opsi alih ke Kepemilikan Penuh (Buyout) kapan saja",
@@ -799,13 +809,13 @@ export const managedRentalPackages: ManagedRentalPackage[] = [
   {
     id: "sewa-katalog-app",
     name: "Katalog / Web App Standar Terkelola",
-    setupIdr: 1_500_000,
-    monthlyIdr: 599_000,
-    yearlyIdr: 5_990_000,
+    setupIdr: 1_800_000,
+    monthlyIdr: 899_000,
+    yearlyIdr: 8_990_000,
     sla: "10–14 Hari Kerja",
     features: [
       "Modul katalog atau dashboard standar KaryaKita (bukan custom berat dari nol)",
-      "Hosting, Cloud Database, SSL & monitoring uptime aktif",
+      "Domain Hostinger, hosting, Cloud Database Neon, SSL & monitoring uptime",
       "Maintenance & perbaikan bug selama masa sewa aktif",
       "Kuota 2x update ringan per bulan",
       "Opsi alih ke Kepemilikan Penuh (Buyout) kapan saja",
@@ -818,7 +828,7 @@ export function rentalYearlySavingsIdr(pkg: ManagedRentalPackage): number {
   return pkg.monthlyIdr * 12 - pkg.yearlyIdr;
 }
 
-/** Tarif aktif sesuai periode, mis. "Rp199.000/bulan". */
+/** Tarif aktif sesuai periode, mis. "Rp299.000/bulan". */
 export function rentalPriceLabel(pkg: ManagedRentalPackage, period: RentalPeriod): string {
   return period === "bulanan"
     ? `${formatRupiah(pkg.monthlyIdr)}/bulan`

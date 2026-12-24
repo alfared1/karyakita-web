@@ -47,7 +47,7 @@ export const workflowSteps: WorkflowStep[] = [
     title: "Pembayaran Uang Muka (DP 50%) & Konfirmasi",
     badge: "Transfer ke BSI resmi",
     summary:
-      "Proyek jasa dimulai setelah uang muka 50% ditransfer ke rekening resmi BSI dan bukti transfer dikonfirmasi via WhatsApp. Khusus Kelas Publik AI Academy dibayar penuh melalui Mayar.",
+      "Proyek jasa dimulai setelah uang muka 50% dibayar lewat transfer BSI resmi atau QRIS KaryaKita (0% biaya admin) dan bukti transfer dikonfirmasi via WhatsApp. Khusus Kelas Publik AI Academy dibayar penuh di muka lewat kanal yang sama.",
     points: ["Akad Ijarah tanpa bunga atau denda", "Bukti transfer dicek oleh tim keuangan"],
   },
   {

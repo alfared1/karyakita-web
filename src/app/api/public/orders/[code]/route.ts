@@ -42,7 +42,7 @@ export async function GET(
       rejectionReason: order.rejectionReason,
       verifiedById: order.verifiedById,
       verifiedAt: order.verifiedAt?.toISOString() || null,
-      mayarTransactionId: order.mayarTransactionId,
+      gatewayTransactionId: order.gatewayTransactionId,
       checkoutUrl: order.checkoutUrl,
       paymentType: order.paymentType,
       paidAt: order.paidAt?.toISOString() || null,

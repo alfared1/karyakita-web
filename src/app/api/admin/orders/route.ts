@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       rejectionReason: o.rejectionReason,
       verifiedById: o.verifiedById,
       verifiedAt: o.verifiedAt?.toISOString() || null,
-      mayarTransactionId: o.mayarTransactionId,
+      gatewayTransactionId: o.gatewayTransactionId,
       checkoutUrl: o.checkoutUrl,
       paymentType: o.paymentType,
       paidAt: o.paidAt?.toISOString() || null,

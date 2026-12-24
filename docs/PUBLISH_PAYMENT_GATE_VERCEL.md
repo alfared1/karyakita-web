@@ -11,7 +11,7 @@ Dokumen ini memuat panduan lengkap penerapan **KaryaKita Payment Gate Design Sys
   - Unggah bukti transfer (maksimal 5 MB).
   - Verifikasi cepat &lt; 30 detik oleh Novita Rani (CFO) atau Alfatih (CEO) melalui `/admin/payment-queue`.
 - **Mode Masa Depan (Plug-and-Play Gateway):** `AUTO_GATEWAY`
-  - Abstraksi `src/lib/payment/provider.ts` dan endpoint `POST /api/webhooks/payment` telah siap menerima webhook otomatis (QRIS / Virtual Account Midtrans / Xendit / Mayar) cukup dengan mengubah `PAYMENT_MODE="AUTO_GATEWAY"` tanpa merombak antarmuka pengguna.
+  - Abstraksi `src/lib/payment/provider.ts` dan endpoint `POST /api/webhooks/payment` telah siap menerima webhook otomatis (QRIS / Virtual Account Midtrans / Xendit) cukup dengan mengubah `PAYMENT_MODE="AUTO_GATEWAY"` tanpa merombak antarmuka pengguna.
 
 ---
 

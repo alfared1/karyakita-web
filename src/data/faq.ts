@@ -32,7 +32,7 @@ export const faqData: FaqItem[] = [
     category: "Proses & Akad",
     question: "Bagaimana skema pembayaran DP 50% dan akad syariah di KaryaKita?",
     answer:
-      "Untuk proyek B2B, kami menggunakan Akad Ijarah bi al-'Amal dengan pembayaran DP 50% di awal setelah ruang lingkup kerja disepakati, dan pelunasan 50% setelah hasil akhir disetujui bersama—tanpa bunga atau denda keterlambatan ribawi. Khusus Workshop Publik AI Academy Batch 1 dibayar lunas Rp25.000 di muka.",
+      "Untuk proyek B2B, kami menggunakan Akad Ijarah bi al-'Amal dengan pembayaran DP 50% di awal setelah ruang lingkup kerja disepakati, dan pelunasan 50% setelah hasil akhir disetujui bersama—tanpa bunga atau denda keterlambatan ribawi. Khusus Workshop Publik AI Academy dibayar lunas di muka: Rp55.000 per peserta, atau Rp45.000 untuk 30 kursi Early Bird pertama.",
   },
   {
     id: "faq-3",
@@ -67,7 +67,7 @@ export const faqData: FaqItem[] = [
     category: "Proses & Akad",
     question: "Ke mana saya membayar, dan bagaimana cara konfirmasinya?",
     answer:
-      "Proyek jasa dibayar bertahap (DP 50% di awal, pelunasan 50% setelah serah terima) hanya ke rekening resmi Bank Syariah Indonesia (BSI) 7350300672 a.n. Syauqi Muhammad Al Fatih, lalu bukti transfer dikonfirmasi via WhatsApp " + OFFICIAL_WA.display + ". Kelas Publik AI Academy dibayar lunas melalui tautan Mayar resmi. Panduan lengkapnya ada di halaman Cara Kerja.",
+      "Proyek jasa dibayar bertahap (DP 50% di awal, pelunasan 50% setelah serah terima) hanya ke rekening resmi Bank Syariah Indonesia (BSI) 7350300672 a.n. Syauqi Muhammad Al Fatih, atau lewat QRIS resmi KaryaKita (0% biaya admin), lalu bukti transfer dikonfirmasi via WhatsApp " + OFFICIAL_WA.display + ". Kelas Publik AI Academy dibayar lunas di muka lewat kanal yang sama. Panduan lengkapnya ada di halaman Cara Kerja.",
   },
   {
     id: "faq-7",

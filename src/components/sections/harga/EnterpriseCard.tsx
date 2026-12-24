@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Check, MessageCircle } from "lucide-react";
+import { ENTERPRISE_PRICE_RANGE, ENTERPRISE_PRICE_SHORT } from "@/data/pricing";
 import { kontakHref, whatsappHref } from "./shared";
 
 const SCOPE: { title: string; detail: string }[] = [
@@ -25,7 +26,7 @@ const SCOPE: { title: string; detail: string }[] = [
 
 const PROPOSAL_HREF = kontakHref(
   "Enterprise",
-  "Enterprise Custom Proposal (Mulai Rp12 Jt+)"
+  `Enterprise Custom Proposal (Mulai ${ENTERPRISE_PRICE_SHORT}+)`
 );
 
 const WHATSAPP_HREF = whatsappHref(
@@ -81,7 +82,7 @@ export function EnterpriseCard() {
           </p>
           <p className="mt-3 text-sm font-medium text-[#CFE0D8]">Mulai</p>
           <p className="font-display text-[26px] sm:text-[32px] leading-tight font-bold tabular-nums">
-            Rp12.000.000 – Rp25.000.000+
+            {ENTERPRISE_PRICE_RANGE}
           </p>
           <p className="text-xs text-[#CFE0D8] leading-relaxed mt-3">
             Proposal Kustom · Akad Ijarah bi al-&apos;Amal · Termin Fleksibel (DP 50%)

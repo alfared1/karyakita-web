@@ -29,8 +29,8 @@ type MenuEntry = Extract<NavEntry, { kind: "menu" }>;
 /** Kartu sorotan kecil di sisi kanan mega menu dua kolom. */
 const MENU_SPOTLIGHT: Record<string, { eyebrow: string; title: string; body: string; cta: string; href: string }> = {
   academy: {
-    eyebrow: "BATCH 1 · KUOTA 30 KURSI",
-    title: "Workshop AI Praktis Rp25.000",
+    eyebrow: "EARLY BIRD · 30 KURSI PERTAMA",
+    title: "Workshop AI Praktis Rp55.000",
     body: "Sekali bayar, rekaman video & Prompt Pack bisa dibuka sepuasnya. Tanpa langganan bulanan.",
     cta: "Lihat Program",
     href: "/ai-academy#program",

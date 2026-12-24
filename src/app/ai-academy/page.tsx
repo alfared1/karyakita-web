@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 import { AcademyClient } from "@/components/academy/AcademyClient";
 
 export const metadata: Metadata = {
-  title: "AI Academy — Workshop AI Praktis Rp25.000 | KaryaKita",
+  title: "AI Academy — Workshop AI Praktis Rp55.000 | KaryaKita",
   description:
-    "Kuasai AI praktis untuk kerja, bisnis & kuliah. Workshop Publik Batch 1 Rp25.000 sekali bayar: sesi live 2,5 jam, rekaman video sepuasnya, Prompt Pack KaryaKita, dan e-sertifikat.",
+    "Kuasai AI praktis untuk kerja, bisnis & kuliah. Workshop Publik Rp55.000 (Early Bird Rp45.000 untuk 30 kursi pertama) sekali bayar: sesi live 2,5 jam, rekaman video sepuasnya, Prompt Pack KaryaKita, dan e-sertifikat.",
   alternates: { canonical: "/ai-academy" },
 };
 

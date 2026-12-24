@@ -3,6 +3,8 @@
 
 import {
   computeBundleQuote,
+  ENTERPRISE_PRICE_RANGE,
+  ENTERPRISE_PRICE_SHORT,
   formatRupiah,
   getPackage,
   type BundleQuote,
@@ -113,8 +115,8 @@ export function activeModuleCount(state: WebConceptState): number {
   return state.archetypeId === "webapp" ? activeAppModules(state.appModules).length : activeSectionIds(state).length;
 }
 
-export const ENTERPRISE_PACKAGE_LABEL = "Enterprise Custom Proposal (Mulai Rp12 Jt+)";
-const ENTERPRISE_PRICE_LABEL = "Mulai Rp12.000.000 – Rp25.000.000+";
+export const ENTERPRISE_PACKAGE_LABEL = `Enterprise Custom Proposal (Mulai ${ENTERPRISE_PRICE_SHORT}+)`;
+const ENTERPRISE_PRICE_LABEL = `Mulai ${ENTERPRISE_PRICE_RANGE}`;
 
 export interface WebRecommendation {
   /** id paket di pricing.ts, atau "enterprise". */
@@ -200,12 +202,12 @@ export function calculateWebRecommendation(state: WebConceptState): WebRecommend
 
   if (state.archetypeId === "portal") {
     notes.push(
-      "Acuan portal lembaga Rp4.000.000 – Rp6.000.000: dimulai dari Corporate Website, naik ke Web App bila butuh login atau dashboard."
+      "Acuan portal lembaga Rp5.100.000 – Rp7.900.000: dimulai dari Corporate Website, naik ke Web App bila butuh login atau dashboard."
     );
   }
   if (packageId === "web-app") {
     notes.push(
-      "Butuh cepat? Opsi Fast-Track Rp7.500.000 (14–16 hari kerja) atau Rp9.500.000 (17–20 hari kerja)."
+      "Butuh cepat? Opsi Fast-Track Rp9.200.000 (14–16 hari kerja) atau Rp11.800.000 (17–20 hari kerja)."
     );
   }
   if (has("domain")) {

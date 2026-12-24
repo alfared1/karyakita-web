@@ -102,14 +102,14 @@ export function PaymentMethods() {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[#1D1D1F]">Kelas Publik AI Academy</p>
                 <p className="text-xs text-[#5F6662] leading-relaxed mt-0.5">
-                  Lunas 100% di muka secara otomatis melalui Mayar (QRIS, e-wallet, atau virtual account).
+                  Lunas 100% di muka lewat transfer BSI atau QRIS resmi (0% biaya admin), lalu bukti dikonfirmasi via WhatsApp.
                 </p>
                 <Link
                   href="/daftar/ai-academy"
                   prefetch={true}
                   className="inline-flex items-center gap-1.5 mt-2.5 text-xs font-semibold text-[#0F4C3A] hover:underline"
                 >
-                  Daftar kelas & bayar via Mayar <ArrowRight className="w-3.5 h-3.5" />
+                  Daftar kelas &amp; lihat cara bayar <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
@@ -142,7 +142,7 @@ export function PaymentMethods() {
               <p className="text-xs font-bold text-[#92400E]">Catatan Keamanan</p>
               <p className="text-xs text-[#92400E]/90 leading-relaxed mt-0.5">
                 KaryaKita hanya menerima pembayaran melalui rekening resmi {OFFICIAL_BANK.bankName.replace(/\s*\(BSI\)/, "")}{" "}
-                a.n. {OFFICIAL_BANK.accountHolder} dan tautan Mayar resmi. Abaikan permintaan transfer ke rekening lain.
+                a.n. {OFFICIAL_BANK.accountHolder} dan QRIS resmi KaryaKita. Abaikan permintaan transfer ke rekening lain.
               </p>
             </div>
           </div>

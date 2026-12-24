@@ -271,7 +271,7 @@ const TERMS: { icon: React.ElementType; title: string; body: React.ReactNode }[]
     body: (
       <>
         Transfer <strong className="font-semibold text-[#1D1D1F] tabular-nums">BSI {BANK_ACCOUNT.number}</strong>{" "}
-        (a.n. {BANK_ACCOUNT.holder}) atau tagihan berkala via <strong className="font-semibold text-[#1D1D1F]">Mayar</strong>.
+        (a.n. {BANK_ACCOUNT.holder}) atau <strong className="font-semibold text-[#1D1D1F]">QRIS resmi</strong> (0% biaya admin), konfirmasi via WhatsApp.
       </>
     ),
   },

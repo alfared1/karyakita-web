@@ -11,9 +11,11 @@ const workshopPkg = getPackage("academy-batch1");
 const advisoryPkg = getPackage("academy-advisory");
 const corporatePkg = getPackage("academy-corporate");
 
-export const ACADEMY_WORKSHOP_PRICE = workshopPkg?.priceIdr ?? 25_000;
-export const ACADEMY_WORKSHOP_PRICE_LABEL = workshopPkg?.price ?? "Rp25.000";
-export const ACADEMY_WORKSHOP_ORIGINAL = workshopPkg?.originalPrice ?? "Rp75.000";
+export const ACADEMY_WORKSHOP_PRICE = workshopPkg?.priceIdr ?? 45_000;
+export const ACADEMY_WORKSHOP_PRICE_LABEL = workshopPkg?.price ?? "Rp45.000";
+export const ACADEMY_WORKSHOP_ORIGINAL = workshopPkg?.originalPrice ?? "Rp55.000";
+/** Harga normal setelah kuota Early Bird habis. */
+export const ACADEMY_WORKSHOP_REGULAR_PRICE = 55_000;
 export const ACADEMY_SEATS = 30;
 export const ACADEMY_ADMIN_HOURS = "Senin–Sabtu, 09.00–20.00 WIB";
 export const ACADEMY_LOGIN_URL = "https://karyakita-ai.vercel.app/ai-academy?akses=login";
@@ -45,7 +47,7 @@ export const ACADEMY_PROGRAMS: AcademyProgram[] = [
   {
     id: "workshop",
     name: "Workshop Publik AI One-to-Many",
-    badge: `PROMO BATCH 1 · TERBATAS ${ACADEMY_SEATS} KURSI`,
+    badge: `EARLY BIRD · ${ACADEMY_SEATS} KURSI PERTAMA`,
     originalPrice: ACADEMY_WORKSHOP_ORIGINAL,
     price: ACADEMY_WORKSHOP_PRICE_LABEL,
     period: "/ peserta (sekali bayar, akses sepuasnya)",
@@ -62,7 +64,7 @@ export const ACADEMY_PROGRAMS: AcademyProgram[] = [
   {
     id: "advisory",
     name: advisoryPkg?.name ?? "Executive AI Advisory (1-on-1)",
-    price: advisoryPkg?.price ?? "Rp750.000",
+    price: advisoryPkg?.price ?? "Rp1.300.000",
     period: "/ orang",
     summary: "Sesi privat untuk pimpinan, pemilik usaha, dan profesional.",
     features: [
@@ -75,7 +77,7 @@ export const ACADEMY_PROGRAMS: AcademyProgram[] = [
       kind: "link",
       label: "Jadwalkan Sesi Privat",
       href: waLink(
-        "Halo Admin KaryaKita AI Academy, saya ingin menjadwalkan Executive AI Advisory (1-on-1) seharga Rp750.000. Mohon info jadwal yang tersedia."
+        `Halo Admin KaryaKita AI Academy, saya ingin menjadwalkan Executive AI Advisory (1-on-1) seharga ${advisoryPkg?.price ?? "Rp1.300.000"}. Mohon info jadwal yang tersedia.`
       ),
       external: true,
     },
@@ -83,7 +85,7 @@ export const ACADEMY_PROGRAMS: AcademyProgram[] = [
   {
     id: "corporate",
     name: corporatePkg?.name ?? "In-House Corporate AI Training",
-    price: corporatePkg?.price ?? "Rp1.500.000",
+    price: corporatePkg?.price ?? "Rp3.000.000",
     period: "/ sesi (hingga 15 peserta)",
     summary: "Pelatihan khusus untuk tim kantor, sekolah, atau lembaga.",
     features: [

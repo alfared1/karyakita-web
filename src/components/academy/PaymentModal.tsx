@@ -211,7 +211,7 @@ export function PaymentModal({ open, onClose, qrisAvailable, onOpenAccess }: Pay
                   <dt className="text-[#5F6662]">Nominal Transfer</dt>
                   <dd className="text-right">
                     <span className="block font-display text-lg font-bold text-[#0F4C3A]">{ACADEMY_WORKSHOP_PRICE_LABEL}</span>
-                    <span className="block text-[11px] text-[#B45309] font-semibold">Promo Batch 1 — 0% biaya admin</span>
+                    <span className="block text-[11px] text-[#B45309] font-semibold">Early Bird — 0% biaya admin</span>
                   </dd>
                 </div>
               </dl>

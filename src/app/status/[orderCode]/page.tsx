@@ -108,7 +108,7 @@ function OrderStatusContent({
     };
   }, [orderCode]);
 
-  // Auto-polling ringan setiap 4 detik (maks 60 detik) saat status masih pending / memverifikasi webhook Mayar
+  // Auto-polling ringan setiap 4 detik (maks 60 detik) saat status masih pending / menunggu verifikasi pembayaran
   const shouldAutoPoll =
     Boolean(order) &&
     (order!.paymentGateStatus === "WAITING_FULL_100" ||
@@ -251,7 +251,7 @@ function OrderStatusContent({
           requiredAmountIdr={order.requiredAmountIdr}
         />
 
-        {/* Banner Verifikasi Webhook Otomatis Setelah Checkout Mayar */}
+        {/* Banner verifikasi setelah klien kembali dari halaman pembayaran */}
         {(paymentCallbackState === "verifying" || paymentCallbackState === "pending") &&
           !isPaid &&
           !isDpVerified &&
@@ -263,12 +263,12 @@ function OrderStatusContent({
                 <div>
                   <p className="text-xs font-bold text-sky-950">
                     {paymentCallbackState === "verifying"
-                      ? "Memverifikasi pembayaran otomatis dengan Mayar..."
-                      : "Menunggu penyelesaian pembayaran di kanal Mayar..."}
+                      ? "Memverifikasi pembayaran Anda..."
+                      : "Menunggu penyelesaian pembayaran..."}
                   </p>
                   <p className="text-[11px] text-sky-800 mt-0.5">
                     {shouldAutoPoll
-                      ? `Halaman ini memeriksa status webhook Mayar otomatis setiap 4 detik (${autoPollRemainingSec}d tersisa) — akses terbuka otomatis setelah pembayaran masuk.`
+                      ? `Halaman ini memeriksa status pembayaran otomatis setiap 4 detik (${autoPollRemainingSec}d tersisa) — akses terbuka otomatis setelah pembayaran masuk.`
                       : "Klik tombol Cek Sekarang di kanan bila Anda baru saja menyelesaikan pembayaran."}
                   </p>
                 </div>

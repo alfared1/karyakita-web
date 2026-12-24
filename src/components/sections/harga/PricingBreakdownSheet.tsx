@@ -164,7 +164,7 @@ function SheetBody({
       ? `Garansi Teknis 1 Tahun untuk ${quote.warrantyLabel.replace(/^Garansi 1 Thn \((.*)\)$/, "$1")}`
       : "Kuota revisi sesuai ketentuan tiap paket",
   ];
-  const hasFreeDomain = quote.items.some((p) => p.deliverables.some((d) => /gratis domain/i.test(d)));
+  const hasFreeDomain = quote.items.some((p) => /domain hostinger tahun pertama/i.test([p.note ?? "", ...p.deliverables].join(" ")) && !/belum termasuk domain/i.test(p.note ?? ""));
   const excluded = [
     hasFreeDomain
       ? "Perpanjangan domain setelah tahun pertama dan server/hosting berbayar"

@@ -41,7 +41,7 @@ export const forumSeedThreads: ForumThreadItem[] = [
         author: "Ilham Akbar",
         role: "Tim KaryaKita",
         isTeam: true,
-        text: "Wa'alaikumussalam Kak Rizky! Jika belum memiliki panduan logo sama sekali dan ingin langsung siap jualan online dengan website Next.js, bundling Design + WebTech (Brand & Launchpad) seharga Rp2.925.000 lebih hemat Rp325.000 (diskon 10%) dibanding mengambil Corporate Brand Guidelines + Landing Page terpisah, dan Landing Page-nya sudah bergaransi teknis 1 tahun. Namun bila logo sudah ada, High-Converting Landing Page (Rp2.000.000) sudah sangat cukup untuk mulai mengalirkan order ke WhatsApp.",
+        text: "Wa'alaikumussalam Kak Rizky! Jika belum memiliki panduan logo sama sekali dan ingin langsung siap jualan online dengan website Next.js, bundling Design + WebTech (Brand & Launchpad) seharga Rp3.915.000 lebih hemat Rp435.000 (diskon 10%) dibanding mengambil Corporate Brand Guidelines + Landing Page terpisah, dan Landing Page-nya sudah bergaransi teknis 1 tahun. Namun bila logo sudah ada, High-Converting Landing Page (Rp2.700.000) sudah sangat cukup untuk mulai mengalirkan order ke WhatsApp.",
         createdAt: "2026-12-16T09:42:00.000Z",
       },
       {

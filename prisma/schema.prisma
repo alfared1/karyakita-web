@@ -45,7 +45,7 @@ model PublicOrder {
   rejectionReason   String?
   verifiedById       String?
   verifiedAt         DateTime?
-  mayarTransactionId String?
+  gatewayTransactionId String?
   checkoutUrl        String?           @db.Text
   paymentType        String?
   paidAt             DateTime?

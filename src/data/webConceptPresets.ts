@@ -185,7 +185,7 @@ export const archetypes: Archetype[] = [
     short: "Landing Page",
     description: "1 halaman fokus yang mengarahkan pengunjung langsung menghubungi WhatsApp.",
     pages: "1 halaman",
-    refPrice: "Rp2.000.000",
+    refPrice: "Rp2.700.000",
   },
   {
     id: "company",
@@ -193,7 +193,7 @@ export const archetypes: Archetype[] = [
     short: "Company Profile",
     description: "Profil lengkap, katalog produk/layanan, dan panel admin untuk ubah konten mandiri.",
     pages: "5–7 halaman + admin",
-    refPrice: "Rp4.000.000",
+    refPrice: "Rp5.100.000",
   },
   {
     id: "portal",
@@ -201,7 +201,7 @@ export const archetypes: Archetype[] = [
     short: "Portal Lembaga",
     description: "Berita & artikel, daftar program, formulir pendaftaran/donasi, dan panel admin.",
     pages: "Multi-halaman + admin",
-    refPrice: "Rp4.000.000 – Rp6.000.000",
+    refPrice: "Rp5.100.000 – Rp7.900.000",
   },
   {
     id: "webapp",
@@ -209,7 +209,7 @@ export const archetypes: Archetype[] = [
     short: "Web App & Dashboard",
     description: "Website publik plus dashboard internal: KPI, grafik tren, tabel data, dan akun tim.",
     pages: "Website + dashboard",
-    refPrice: "Mulai Rp6.000.000",
+    refPrice: "Mulai Rp7.900.000",
   },
   {
     id: "enterprise",
@@ -217,7 +217,7 @@ export const archetypes: Archetype[] = [
     short: "Korporasi",
     description: "Katalog 50–500+ produk dengan pencarian & filter, multi-admin WA, artikel SEO, dan pelatihan tim.",
     pages: "Skala korporasi",
-    refPrice: "Mulai Rp12.000.000 – Rp25.000.000+",
+    refPrice: "Mulai Rp15.000.000 – Rp30.000.000+",
   },
 ];
 
@@ -356,13 +356,13 @@ export const conceptAddons: ConceptAddon[] = [
   {
     id: "pdf",
     label: "Sekalian Dokumen Company Profile PDF",
-    hint: "+Rp850rb · masuk hitungan bundling",
+    hint: "+Rp1,3 Jt · masuk hitungan bundling",
     bundlePackageId: "data-pitchdeck",
   },
   {
     id: "logo",
     label: "Sekalian Perapian Logo & Setup Sosmed",
-    hint: "+Rp500rb · masuk hitungan bundling",
+    hint: "+Rp750rb · masuk hitungan bundling",
     bundlePackageId: "design-starter",
   },
 ];

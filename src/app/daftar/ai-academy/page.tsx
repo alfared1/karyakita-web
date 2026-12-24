@@ -14,6 +14,12 @@ import { KaryaKitaLogo } from "@/components/brand/KaryaKitaLogo";
 import { WhatsAppPayButton } from "@/components/payment-gate";
 import { formatRupiah } from "@/types/payment-gate";
 import { AcademySettings, DEFAULT_ACADEMY_SETTINGS } from "@/config/academy";
+import {
+  ACADEMY_WORKSHOP_ORIGINAL,
+  ACADEMY_WORKSHOP_PRICE,
+  ACADEMY_WORKSHOP_PRICE_LABEL,
+  ACADEMY_WORKSHOP_REGULAR_PRICE,
+} from "@/data/academy";
 
 export default function DaftarAIAcademyPage() {
   // Form State
@@ -41,7 +47,7 @@ export default function DaftarAIAcademyPage() {
     };
   }, []);
 
-  const ticketPrice = ticketOption === "batch1_promo" ? 25000 : 75000;
+  const ticketPrice = ticketOption === "batch1_promo" ? ACADEMY_WORKSHOP_PRICE : ACADEMY_WORKSHOP_REGULAR_PRICE;
 
   const validateFormFields = (): string | null => {
     if (name.trim().length < 2) {
@@ -191,12 +197,12 @@ export default function DaftarAIAcademyPage() {
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B45309] text-white">
-                            Diskon Batch 1
+                            Early Bird
                           </span>
-                          <span className="text-xs text-gray-400 line-through">Rp75.000</span>
+                          <span className="text-xs text-gray-400 line-through">{ACADEMY_WORKSHOP_ORIGINAL}</span>
                         </div>
                         <p className="text-base font-extrabold text-[#0F4C3A] tabular-nums">
-                          Rp25.000
+                          {ACADEMY_WORKSHOP_PRICE_LABEL}
                         </p>
                         <p className="text-[11px] text-[#4B5563]">Early bird 30 kursi pertama</p>
                       </div>
@@ -215,7 +221,7 @@ export default function DaftarAIAcademyPage() {
                           </span>
                         </div>
                         <p className="text-base font-extrabold text-[#1F2937] tabular-nums">
-                          Rp75.000
+                          {ACADEMY_WORKSHOP_ORIGINAL}
                         </p>
                         <p className="text-[11px] text-[#4B5563]">Harga normal workshop</p>
                       </div>
@@ -298,7 +304,7 @@ export default function DaftarAIAcademyPage() {
                         <WhatsAppPayButton
                           amountIdr={ticketPrice}
                           serviceTitle={`${academySettings.batchBadge} (${
-                            ticketOption === "batch1_promo" ? "Diskon Batch 1 Rp25.000" : "Reguler Rp75.000"
+                            ticketOption === "batch1_promo" ? `Early Bird ${ACADEMY_WORKSHOP_PRICE_LABEL}` : `Reguler ${ACADEMY_WORKSHOP_ORIGINAL}`
                           })`}
                           customerName={name.trim()}
                           label={`Daftar & Bayar via WhatsApp (${formatRupiah(ticketPrice)})`}

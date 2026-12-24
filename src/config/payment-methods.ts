@@ -17,7 +17,7 @@ export type PaymentMethodCode =
   | "VA_BSI"
   | "VA_PERMATA";
 
-export type GatewayProviderCode = "mayar" | "xendit" | "doku" | "faspay";
+export type GatewayProviderCode = "xendit" | "doku" | "faspay";
 
 export interface GatewayProviderProfile {
   id: GatewayProviderCode;
@@ -53,21 +53,6 @@ export interface PaymentMethodDefinition {
 }
 
 export const PAYMENT_PROVIDERS: GatewayProviderProfile[] = [
-  {
-    id: "mayar",
-    name: "Mayar",
-    ecosystem: "Payment Link & Headless API V2 Indonesia",
-    strength:
-      "Paling cepat tayang (5 menit via Payment Link) & otomatis penuh via Headless API V2 + Webhook payment.received untuk QRIS, E-Wallet, dan Virtual Account.",
-    mdrRates: {
-      ewallet: "1,5% – 2%",
-      virtualAccount: "Rp4.000 / transaksi",
-    },
-    settlementSla: "H+1 sampai H+2 hari kerja ke BSI 7350300672",
-    kybEstimate: "Verifikasi cepat dashboard Mayar.id",
-    supportsCustomApi: true,
-    supportsPaymentLink: true,
-  },
   {
     id: "xendit",
     name: "Xendit",
@@ -409,7 +394,7 @@ export const INTEGRATION_CHANNELS = [
     method: "Payment Link Otomatis",
     complexity: "Sangat Mudah (Tanpa Coding)",
     description:
-      "Asisten AI & Admin dapat mengirimkan tautan portal pembayaran unik (/pay/[token]) atau Mayar Payment Link langsung ke WhatsApp klien.",
+      "Asisten AI & Admin dapat mengirimkan tautan portal pembayaran unik (/pay/[token]) langsung ke WhatsApp klien.",
   },
   {
     id: "plugin_cms",
@@ -422,10 +407,10 @@ export const INTEGRATION_CHANNELS = [
   {
     id: "custom_api_sdk",
     platform: "Web Custom Next.js / Aplikasi Mobile (Sistem KaryaKita Saat Ini)",
-    method: "Mayar Headless API V2 + Webhook Integration",
+    method: "Payment Gate KaryaKita + Webhook",
     complexity: "Otomatis Penuh (Sudah Dibangun Terintegrasi)",
     description:
-      "KaryaKita menggunakan integrasi Mayar API V2 & Webhook resmi langsung ke database PostgreSQL Neon dan KaryaKita Hub OS untuk verifikasi real-time.",
+      "Portal /pay KaryaKita tersambung langsung ke database PostgreSQL Neon dan KaryaKita Hub OS; bukti transfer BSI/QRIS diverifikasi tim keuangan, dan endpoint webhook gateway siap dipakai bila diaktifkan.",
   },
 ];
 
@@ -435,7 +420,7 @@ export const GATEWAY_ACTIVATION_STAGES = [
     title: "Pendaftaran & Verifikasi Dokumen (KYB/KYC)",
     duration: "Estimasi 3 – 7 Hari Kerja",
     description:
-      "Unggah KTP & NPWP Pribadi (UMKM) atau Akta Pendirian, NIB & NPWP Badan (PT/CV) di dashboard Mayar.id.",
+      "Unggah KTP & NPWP Pribadi (UMKM) atau Akta Pendirian, NIB & NPWP Badan (PT/CV) di dashboard penyedia gateway.",
   },
   {
     step: 2,
@@ -449,7 +434,7 @@ export const GATEWAY_ACTIVATION_STAGES = [
     title: "Go-Live (Mode Produksi)",
     duration: "Ganti API Key ke Production",
     description:
-      "Setelah siap, pasang MAYAR_API_KEY / NEXT_PUBLIC_MAYAR_ACADEMY_URL mode Production pada Environment Variables Vercel.",
+      "Setelah siap, pasang kunci API gateway mode Production (mis. XENDIT_SECRET_KEY) pada Environment Variables Vercel.",
   },
   {
     step: 4,

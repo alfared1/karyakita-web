@@ -52,7 +52,7 @@ export const STATUS_CONFIG: Record<PaymentGateStatus, StatusMeta> = {
     hexText: "#92400E",
     hexBorder: "#F59E0B",
     iconName: "Clock",
-    description: "Tiket publik AI Academy Rp75.000 (atau promo Batch 1) menunggu pembayaran.",
+    description: "Tiket publik AI Academy Rp55.000 (atau Early Bird Rp45.000) menunggu pembayaran.",
   },
   VERIFYING_PROOF: {
     code: "VERIFYING_PROOF",
@@ -227,7 +227,7 @@ export interface PublicOrderDTO {
   rejectionReason?: string | null;
   verifiedById?: string | null;
   verifiedAt?: string | null;
-  mayarTransactionId?: string | null;
+  gatewayTransactionId?: string | null;
   checkoutUrl?: string | null;
   paymentType?: string | null;
   paidAt?: string | null;

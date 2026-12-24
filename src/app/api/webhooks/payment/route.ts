@@ -6,7 +6,6 @@ import { getAcademySettings } from "@/lib/academy/settings";
 
 /**
  * Webhook Endpoint Multi-Provider (Xendit, DOKU/Faspay & Sandbox CFO)
- * Catatan: Webhook khusus Mayar berada di POST /api/webhooks/mayar
  * Endpoint: POST /api/webhooks/payment
  */
 export async function POST(req: NextRequest) {

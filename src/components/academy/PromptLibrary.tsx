@@ -71,7 +71,7 @@ function PromptCard({ prompt, onUnlock }: { prompt: CatalogPrompt; onUnlock: () 
               onClick={onUnlock}
               className="rounded-full bg-[#0F4C3A] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#0B3D2E] apple-press"
             >
-              Daftar Workshop Rp25rb untuk Buka
+              Daftar Workshop Rp45rb untuk Buka
             </button>
           </div>
         </div>

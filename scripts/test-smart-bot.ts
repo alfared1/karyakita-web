@@ -36,8 +36,8 @@ async function runTests() {
   // 2. Test AI Academy
   const replyAi = getSmartKnowledgeReply("saya mau ikut workshop ai batch 1 dong");
   assert(
-    "Query AI Academy harus memuat info promo Rp25.000 dan link pendaftaran",
-    replyAi.includes("Rp25.000") && replyAi.includes("https://karyakita-ai.vercel.app/daftar/ai-academy")
+    "Query AI Academy harus memuat harga Early Bird Rp45.000 dan link pendaftaran",
+    replyAi.includes("Rp45.000") && replyAi.includes("https://karyakita-ai.vercel.app/daftar/ai-academy")
   );
 
   // 3. Test WebTech
@@ -91,12 +91,13 @@ async function runTests() {
     replyPay.includes("WhatsApp resmi") &&
       replyPay.includes(OFFICIAL_WA.display) &&
       replyPay.includes("Ijarah") &&
-      !replyPay.includes("Mayar")
+      replyPay.includes("7350300672") &&
+      replyPay.includes("QRIS")
   );
 
   // 9b. Test Incoming Pre-Filled Checkout Message (AI Academy & B2B Order Code)
   const replyWaAcademy = getSmartKnowledgeReply(
-    "Assalamu'alaikum / Halo tim KaryaKita, saya ingin mendaftar & membayar workshop:\n• Program: KARYAKITA AI ACADEMY · BATCH 1\n• Paket Tiket: Batch 1 Early Bird (Rp25.000)\n• Nama Lengkap: Ahmad"
+    "Assalamu'alaikum / Halo tim KaryaKita, saya ingin mendaftar & membayar workshop:\n• Program: KARYAKITA AI ACADEMY · BATCH 1\n• Paket Tiket: Early Bird (Rp45.000)\n• Nama Lengkap: Ahmad"
   );
   assert(
     "Pesan checkout pre-filled AI Academy harus disambut konfirmasi pembayaran langsung di WA (tanpa loop kembali ke form)",
@@ -127,7 +128,7 @@ async function runTests() {
     "generateGeminiReply saat offline/no-key TIDAK BOLEH mengembalikan pesan kendala teknis",
     !replyOffline.includes("sedang mengalami sedikit kendala teknis") &&
       replyOffline.includes("KaryaKita AI Academy") &&
-      replyOffline.includes("Rp25.000")
+      replyOffline.includes("Rp45.000")
   );
 
   // 12. Test Unrecognized Query Fallback

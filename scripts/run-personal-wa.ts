@@ -69,7 +69,7 @@ const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_AP
 if (!hasGeminiKey) {
   console.log("\n💡 INFO ENGINE: GEMINI_API_KEY belum terisi di .env.local.");
   console.log("   Bot otomatis berjalan dalam mode 'Smart Knowledge Engine' (Offline Cerdas).");
-  console.log("   Bot siap menjawab lengkap tentang 5 lini bisnis, harga resmi, workshop AI Rp25rb, dan link order.");
+  console.log("   Bot siap menjawab lengkap tentang 5 lini bisnis, harga resmi, workshop AI Rp55rb (Early Bird Rp45rb), dan link order.");
   console.log("   (Opsional) Pasang GEMINI_API_KEY dari https://aistudio.google.com/app/apikey untuk mengaktifkan AI Generatif.\n");
 } else {
   console.log("\n✅ ENGINE GEMINI AI AKTIF: Terhubung ke Google Gemini (" + (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite") + ") + Smart Fallback.\n");
