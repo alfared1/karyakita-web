@@ -102,7 +102,7 @@ function ProgramCard({ program, onPay }: { program: AcademyProgram; onPay: () =>
   );
 }
 
-export function AcademyClient({ qrisAvailable }: { qrisAvailable: boolean }) {
+export function AcademyClient() {
   const { showToast } = useToast();
   const [materials, setMaterials] = useState<MaterialsState>(INITIAL_MATERIALS);
   const [payOpen, setPayOpen] = useState(false);
@@ -406,7 +406,7 @@ export function AcademyClient({ qrisAvailable }: { qrisAvailable: boolean }) {
         </section>
       </div>
 
-      <PaymentModal open={payOpen} onClose={() => setPayOpen(false)} qrisAvailable={qrisAvailable} onOpenAccess={openAccess} />
+      <PaymentModal open={payOpen} onClose={() => setPayOpen(false)} onOpenAccess={openAccess} />
       <Suspense fallback={null}>
         <AccessGate
           manualOpen={accessOpen}

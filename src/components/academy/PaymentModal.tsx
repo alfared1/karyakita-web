@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
 import { Copy, Check, MessageCircle, Landmark, QrCode, Clock, KeyRound } from "lucide-react";
 import { AcademyModal, copyText, inputClass } from "@/components/academy/AcademyModal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -11,6 +10,7 @@ import {
   ACADEMY_WORKSHOP_PRICE_LABEL,
   academyPaymentWaUrl,
 } from "@/data/academy";
+import { useHubQris } from "@/components/academy/useHubQris";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -52,17 +52,18 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 interface PaymentModalProps {
   open: boolean;
   onClose: () => void;
-  qrisAvailable: boolean;
   onOpenAccess: () => void;
 }
 
-export function PaymentModal({ open, onClose, qrisAvailable, onOpenAccess }: PaymentModalProps) {
+export function PaymentModal({ open, onClose, onOpenAccess }: PaymentModalProps) {
   const { showToast } = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [method, setMethod] = useState<"bsi" | "qris">("bsi");
+  // QRIS diambil dari Hub saat modal dibuka; gagal dimuat → kembali ke Transfer BSI.
+  const [qris, markQrisFailed] = useHubQris(open);
   const [showErrors, setShowErrors] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState(false);
@@ -218,23 +219,33 @@ export function PaymentModal({ open, onClose, qrisAvailable, onOpenAccess }: Pay
             </div>
           ) : (
             <div className="rounded-2xl border border-[#0F4C3A]/15 bg-[#F8FAF9] p-4 text-center">
-              {qrisAvailable ? (
-                <>
-                  <Image
-                    src="/images/qris-karyakita.png"
-                    alt="Kode QRIS KaryaKita"
+              {qris.status === "loading" ? (
+                <div className="py-6" data-academy-qris="loading">
+                  <div className="mx-auto h-[200px] w-[200px] animate-pulse rounded-xl bg-white" aria-hidden="true" />
+                  <p className="mt-2 text-[13px] text-[#5F6662]">Memuat QRIS resmi…</p>
+                </div>
+              ) : qris.status === "ready" ? (
+                <div data-academy-qris="ready">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- QRIS dari KaryaKita Hub; ukuran asli dipertahankan agar mudah dipindai */}
+                  <img
+                    src={qris.qris.imageUrl}
+                    alt={`Kode QRIS ${qris.qris.merchantName}`}
                     width={240}
                     height={240}
-                    className="mx-auto h-auto w-full max-w-[240px] rounded-xl bg-white p-2"
+                    onError={markQrisFailed}
+                    className="mx-auto aspect-square h-auto w-full max-w-[240px] rounded-xl bg-white object-contain p-2"
                   />
                   <p className="mt-2 text-[13px] text-[#5F6662]">
                     Pindai dengan aplikasi bank atau dompet digital, lalu bayar{" "}
                     <strong className="text-[#0F4C3A] tabular-nums">{ACADEMY_WORKSHOP_PRICE_LABEL}</strong>.
                   </p>
-                </>
+                  <p className="mt-1.5 text-[12px] text-[#5F6662]">
+                    Pastikan nama merchant yang muncul: <strong className="text-[#1D1D1F]">{qris.qris.merchantName}</strong>
+                  </p>
+                </div>
               ) : (
-                <p className="py-4 text-[13px] text-[#5F6662]">
-                  Kode QRIS sedang disiapkan. Gunakan transfer BSI untuk proses tercepat.
+                <p className="py-4 text-[13px] text-[#5F6662]" data-academy-qris="unavailable">
+                  QRIS belum tersedia saat ini. Gunakan transfer BSI untuk proses tercepat.
                   <button
                     type="button"
                     onClick={() => setMethod("bsi")}
