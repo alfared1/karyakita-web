@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AntigravityFloatingBadges } from "@/components/home/AntigravityFloatingBadges";
-import { AntigravityHeroCanvas } from "@/components/home/AntigravityHeroCanvas";
 import { HeroShowcase } from "@/components/home/HeroShowcase";
 import { HOME_BUTTON_OUTLINE, HOME_BUTTON_PRIMARY, HOME_CONTAINER } from "@/components/home/homeStyles";
+import { MagneticDotGrid } from "@/components/home/MagneticDotGrid";
 
 export function HomeHero() {
   return (
     <section aria-labelledby="home-hero-title" className="kk-hero-surface relative min-h-[600px] overflow-hidden bg-transparent pb-20 pt-14 md:pb-28 md:pt-20">
-      <AntigravityHeroCanvas />
+      <MagneticDotGrid />
       <div className={`${HOME_CONTAINER} relative z-10`}>
         <div className="relative">
           {/* Halo putih lembut yang terfokus di area teks tengah agar headline tetap kontras. */}
