@@ -62,7 +62,7 @@ export const BOT_PERSONA: BotPersonaConfig = {
   handoverMessage: `Baik, pesan Anda telah kami teruskan langsung ke *Perwakilan Tim KaryaKita Studio*. 👤
 
 Berikut perwakilan tim resmi kami sesuai kebutuhan Anda:
-💼 *Alfatih (CEO / CTO)*: Konsultasi Web Next.js, Custom Web App & AI Academy
+💼 *Alfatih (Founder, CEO / CTO)*: Konsultasi Web Next.js, Custom Web App & AI Academy
 📋 *Hilwa Mufida (COO / PM)*: Operasional Studio, Timeline & SLA Pengerjaan
 📈 *Ilham Akbar (CBDO / CDO)*: Kemitraan B2B, Olah Data Statistik SPSS & Dokumen Bisnis
 🎨 *Ahmad Maulana / Joe (Creative Director)*: Brand Identity, Logo & Desain UI/UX
@@ -100,7 +100,7 @@ TUGAS UTAMA:
 
 4. FITUR HUBUNGI PERWAKILAN TIM (HUMAN ESCALATION):
    - Jika pengguna ingin berbicara langsung dengan manusia/perwakilan tim, sebutkan perwakilan tim resmi sesuai fokusnya:
-     * Alfatih (CEO / CTO) untuk WebTech & AI
+     * Alfatih (Founder, CEO / CTO) untuk WebTech & AI
      * Hilwa Mufida (COO / PM) untuk Operasional & Jadwal Proyek
      * Ilham Akbar (CBDO) untuk Bisnis, Kemitraan, & Olah Data
      * Ahmad Maulana (Creative Director) untuk Desain & Branding

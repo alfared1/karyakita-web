@@ -48,7 +48,7 @@ export const contacts: ContactConfig = {
     {
       id: "alfatih",
       name: "Syauqi Muhammad Al Fatih",
-      role: "CEO / CTO & Kepala AI R&D",
+      role: "Founder, CEO / CTO & Kepala AI R&D",
       unit: "KaryaKita WebTech & AI Academy",
       phone: OFFICIAL_WA.number,
       expertise: "Konsultasi Web Next.js, Custom Web App, & Workshop AI",

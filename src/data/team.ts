@@ -14,7 +14,7 @@ export const teamFounders: TeamFounder[] = [
     id: "alfatih",
     name: "Syauqi Muhammad Al Fatih",
     nickname: "Alfatih",
-    role: "CEO & CTO · Kepala AI Academy",
+    role: "Founder, CEO & CTO · Kepala AI Academy",
     focusArea: "WebTech Engineering & R&D AI",
     avatarPath: "/images/team/alfatih.webp",
     shortBio:
