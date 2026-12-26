@@ -444,7 +444,7 @@ Pembayaran hanya melalui dua kanal resmi, lalu bukti transfer dikonfirmasi di ch
   // 11. Intent: Portofolio & Sistem yang Sudah Dibuat
   const portfolioKeywords = [
     "portofolio", "portfolio", "contoh web", "hasil karya", "karya",
-    "project", "proyek", "studi kasus", "si26", "karyakita hub"
+    "project", "proyek", "studi kasus", "si26", "karyakita hub", "edulms"
   ];
   if (portfolioKeywords.some((k) => norm.includes(k))) {
     return `🌐 *Portofolio & Karya Nyata KaryaKita*
@@ -456,6 +456,9 @@ Pusat komando operasional internal venture studio untuk manajemen tugas 7 anggot
 
 2. *SI.26 Class Information Hub* (https://hub-si26.vercel.app/)
 Portal informasi kelas resmi untuk 41 mahasiswa Sistem Informasi STMIK Tazkia yang mengelola kas transparan, presensi berbasis NIM, dan deadline tugas.
+
+3. *EduLMS SMA* (https://edulms-sma.vercel.app/)
+Demo live white-label LMS & manajemen sekolah Kurikulum Merdeka: 4 peran, presensi QR, CBT, dan e-Rapor (memakai data sekolah demonstrasi).
 
 Lihat tampilan dan solusi lengkapnya di website kami:
 🔗 https://karyakita-ai.vercel.app/#portofolio`;

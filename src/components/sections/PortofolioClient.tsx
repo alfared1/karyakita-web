@@ -32,6 +32,16 @@ export function PortofolioClient() {
     return portfolioData.filter((item) => item.category === filter);
   }, [filter]);
 
+  // Grid desktop/tablet mengikuti jumlah kartu agar tidak ada kartu yatim:
+  // 1 = satu kartu proporsional, 2 & 4 = 2 kolom simetris, 3 = 3 kolom.
+  const count = filteredItems.length;
+  const gridLayout =
+    count === 1
+      ? "md:grid-cols-1 md:max-w-md md:mx-auto"
+      : count === 3
+        ? "md:grid-cols-2 md:mx-0 lg:grid-cols-3 lg:gap-6"
+        : "md:grid-cols-2 md:max-w-5xl md:mx-auto lg:gap-8";
+
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Filter Pills */}
@@ -43,7 +53,8 @@ export function PortofolioClient() {
               key={cat}
               type="button"
               onClick={() => setFilter(cat)}
-              className={`min-h-[40px] px-4 rounded-full text-xs font-semibold transition apple-press cursor-pointer ${
+              aria-pressed={active}
+              className={`min-h-[44px] px-4 rounded-full text-xs font-semibold transition apple-press cursor-pointer ${
                 active
                   ? "btn-emerald-grad text-white"
                   : "bg-white/75 hover:bg-white text-[#1D1D1F] border border-[#0F4C3A]/15"
@@ -57,11 +68,15 @@ export function PortofolioClient() {
 
       {/* Mobile: snap carousel dengan kartu berikutnya mengintip.
           Desktop: grid 2–3 kolom. */}
-      <div className="flex md:grid md:grid-cols-2 lg:grid-cols-3 overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none scroll-px-4 md:scroll-px-0 gap-4 md:gap-5 lg:gap-6 px-4 -mx-4 md:px-0 md:mx-0 pt-1 pb-4 no-scrollbar">
+      <div
+        data-portfolio-grid={count}
+        className={`flex md:grid ${gridLayout} overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none scroll-px-4 md:scroll-px-0 gap-4 md:gap-5 px-4 -mx-4 md:px-0 pt-1 pb-4 no-scrollbar`}
+      >
         {filteredItems.map((project) => (
           <article
             key={project.id}
-            className="w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none glass-card glass-card-hover rounded-[26px] overflow-hidden flex flex-col justify-between"
+            data-portfolio-card={project.id}
+            className="w-[84vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none glass-card glass-card-hover rounded-[26px] overflow-hidden h-full flex flex-col"
           >
             <div>
               {/* Visual Header */}
@@ -69,10 +84,10 @@ export function PortofolioClient() {
                 {project.imagePath ? (
                   <Image
                     src={project.imagePath}
-                    alt={project.title}
+                    alt={project.imageAlt ?? project.title}
                     fill
                     className="object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
-                    sizes="(max-width: 768px) 84vw, (max-width: 1024px) 50vw, 33vw"
+                    sizes={count === 3 ? "(max-width: 768px) 84vw, (max-width: 1024px) 50vw, 33vw" : "(max-width: 768px) 84vw, 50vw"}
                   />
                 ) : (
                   <div className="w-full h-full p-5 flex flex-col justify-between bg-gradient-to-br from-[#0F4C3A] via-[#135E48] to-[#0A3528] text-white">
@@ -128,11 +143,11 @@ export function PortofolioClient() {
             </div>
 
             {/* Footer CTAs */}
-            <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-[#0F4C3A]/10 flex items-center gap-2">
+            <div className="mt-auto px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-[#0F4C3A]/10 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedProject(project)}
-                className="flex-1 min-h-[42px] rounded-full bg-white hover:bg-[#0F4C3A]/5 border border-[#0F4C3A]/20 text-[#0F4C3A] text-xs font-semibold flex items-center justify-center gap-1.5 transition apple-press cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full bg-white hover:bg-[#0F4C3A]/5 border border-[#0F4C3A]/20 text-[#0F4C3A] text-xs font-semibold flex items-center justify-center gap-1.5 transition apple-press cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5" />
                 Lihat Detail
@@ -141,7 +156,7 @@ export function PortofolioClient() {
                 href={project.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 min-h-[42px] rounded-full btn-emerald-grad text-white px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
+                className="flex-1 min-h-[44px] rounded-full btn-emerald-grad text-white px-4 text-xs font-semibold flex items-center justify-center gap-1.5 apple-press"
               >
                 Live Site
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -168,7 +183,7 @@ export function PortofolioClient() {
               <div className="relative h-48 w-full rounded-2xl overflow-hidden border border-[#0F4C3A]/15">
                 <Image
                   src={selectedProject.imagePath}
-                  alt={selectedProject.title}
+                  alt={selectedProject.imageAlt ?? selectedProject.title}
                   fill
                   className="object-cover object-top"
                   sizes="520px"

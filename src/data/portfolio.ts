@@ -9,6 +9,8 @@ export interface PortfolioItem {
   description: string;
   liveUrl: string;
   imagePath?: string;
+  /** Teks alternatif gambar pratinjau; bawaan = judul proyek. */
+  imageAlt?: string;
   metrics: string;
   techStack: string[];
   accentColor: string;
@@ -59,5 +61,22 @@ export const portfolioData: PortfolioItem[] = [
     metrics: "42 mahasiswa aktif · Kas transparan & Presensi mandiri",
     techStack: ["Next.js", "Prisma", "Neon PostgreSQL", "Tailwind CSS"],
     accentColor: "#0D9488",
+  },
+  {
+    // Portal live memakai data sekolah fiktif (SMA Nusantara Cendekia) sebagai demo — bukan klien berbayar.
+    id: "edulms-sma",
+    title: "EduLMS SMA",
+    category: "Web Platform",
+    categoryBadge: "Platform EduTech",
+    tagline:
+      "Sistem LMS & manajemen sekolah terpadu Kurikulum Merdeka (Fase E & F) dengan portal publik, presensi QR, CBT, dan e-Rapor.",
+    description:
+      "Platform Learning Management System (LMS) dan School Management System (SMS) siap implementasi (white-label) untuk jenjang SMA berbasis Kurikulum Merdeka. Mendukung 4 peran utama (Admin, Kepala Sekolah, Guru/Wali Kelas, dan Siswa) dengan portal sekolah publik, alur persetujuan Modul Ajar, presensi QR dinamis, ujian CBT terintegrasi, hingga penerbitan e-Rapor A4 terverifikasi QR. Portal live menggunakan data demonstrasi SMA Nusantara Cendekia.",
+    liveUrl: "https://edulms-sma.vercel.app/",
+    imagePath: "/images/portfolio/edulms-sma.webp",
+    imageAlt: "Tampilan beranda EduLMS SMA — sistem LMS dan manajemen sekolah Kurikulum Merdeka",
+    metrics: "Demo Live White-Label · 4 Peran RBAC, Kurikulum Merdeka Fase E–F & e-Rapor",
+    techStack: ["Next.js", "TypeScript", "Prisma", "PostgreSQL"],
+    accentColor: "#0F4C3A",
   },
 ];
